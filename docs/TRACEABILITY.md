@@ -6,7 +6,7 @@ The table covers 254 source entries. Seven P2 entries are deferred. The remainin
 
 ## How to verify
 
-Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-tests). Each row gives the primary task, test action and expected result. Run dependent checks again at 1E. Replace Pending with a link to sanitized evidence and the tested commit. Use assertions and database comparisons for API work, screen recordings or screenshots for UI work and timed logs for benchmarks. No application checks have run yet.
+Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-tests). Each row gives the primary task, test action and expected result. Run dependent checks again at 1E. Replace Pending with a link to sanitized evidence and the tested commit. Use assertions and database comparisons for API work, screen recordings or screenshots for UI work and timed logs for benchmarks. Phase 1A model checks have started. The full release run remains pending.
 
 | Task | Work and verification |
 | --- | --- |
@@ -341,6 +341,6 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
 | E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | Pending |
 | E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Pending |
-| E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | Pending |
+| E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 2 on rs0](../backend/integration/models.test.js) · rerun at release |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Pending |

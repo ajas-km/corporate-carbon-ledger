@@ -12,6 +12,10 @@ Proposed acceptance checks include successful activation, single-use links, expi
 
 Keep [D6](DECISIONS.md) for individual and bulk changes. During pilot review, check whether reviewers can reconstruct the reason, actor and impact for each changed row. Evaluate extra controls only if the pilot or governance requirements justify them. Examples for discussion include a second reviewer for high-impact edits or supporting evidence for certain exclusions. No extra approval step or threshold has been approved.
 
+## Database permissions — before real data
+
+Mongoose guards audit and retirement history in the demo. For production, restrict the application database user to find and insert on audit_logs and offset_retirements. Verify direct edits and deletes are denied. Manage collection and index changes separately with deployment privileges.
+
 ## Other production readiness work
 
 Before real data or users, revisit approved factors and licensing, privacy and retention, backup restoration, monitoring, hosting and support under the [implementation plan](../IMPLEMENTATION_PLAN.md#after-local-approval). Live registry transactions require a separate decision.

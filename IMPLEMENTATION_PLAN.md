@@ -82,7 +82,8 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 ### 1A · Foundation and identity
 
 - [x] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
-- [ ] Implement nine models, indexes, append-only protection and repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
+- [x] Implement nine models, indexes and append-only protection. Verify against an isolated Docker test database.
+- [ ] Implement repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
 - [ ] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
 - [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
 

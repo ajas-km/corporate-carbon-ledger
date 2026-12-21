@@ -34,11 +34,28 @@ Run the following checks with both services running.
 
 ```sh
 npm --prefix backend test
+npm --prefix backend run test:db
 npm --prefix frontend run typecheck
 node scripts/check-health.mjs
 ```
 
 Stop each development server with Ctrl+C. Use `docker compose stop` to stop the database without deleting its volume. To resume, run `docker compose up -d --wait` and start the two servers again.
+
+## Database models
+
+The API initializes [nine Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
+
+To inspect the local collections without changing them, run the following command from the project root.
+
+```sh
+docker compose exec -T mongo mongosh carbon_ledger --quiet --eval "db.getCollectionNames().sort()"
+```
+
+- The ledger keeps repeat fingerprints for audit. The ingestion service will decide which rows are duplicates.
+- Manual decisions use `decisionReason` and `reviewNote`. The separate `reviewReason` describes why a row entered the queue.
+- Load a factor and save only changes to its active flag or end date. Publish a new version for changes to the calculation basis.
+- Audit logs and retirement records are append-only through the model hooks. Direct MongoDB writes bypass these hooks.
+- Document validation runs on create and save. Future query-based budget and inventory updates must use atomic bounds checks. Tenant authorization and reference ownership belong in the API and services.
 
 ## Try the prototype
 
