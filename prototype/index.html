@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon Ledger · Sample workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#173933;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{background:#103d37;color:white;padding:18px 5%}strong{font-size:20px}main{max-width:1150px;margin:auto;padding:24px}nav{justify-content:start;border-bottom:1px solid #d3dfda;padding-bottom:14px}button,input,select{font:inherit;border:1px solid #cedbd5;border-radius:9px;padding:10px 15px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #85bcb2}button.active{color:white;background:#006d60}nav button{background:transparent;border:none}h1{font-size:32px;letter-spacing:-1px;margin:24px 0 14px}h2{font-size:18px;margin:0 0 15px}small,footer{color:#506961;font-size:14px}section,article{background:white;border:1px solid #dce6e0;border-radius:17px;padding:22px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.grid article:first-child{background:#104a42;color:white}.value{font-size:clamp(24px,3vw,35px);font-weight:650;letter-spacing:-1px}.notice{background:#fff3d6;color:#694600;padding:14px 20px}.bar{display:block;background:#eef4f1;border-radius:6px;margin:6px 0 14px;height:9px}.bar i{display:block;background:#078877;height:100%;border-radius:6px}.line{padding:12px 0;border-top:1px solid #e0ebe5}label{display:block;margin:15px 0}input,select{display:block;width:100%;margin-top:5px}form{max-width:620px}footer{margin:20px 0}dialog{border:0;border-radius:18px;width:min(455px,95%);color:inherit;padding:28px}dialog::backdrop{background:#102f2b88}#message{color:#923400}button.link{padding:0;border:none;color:#006d60}header button{color:#173933;padding:6px 12px}
+@media(max-width:740px){main{padding:14px}.grid{grid-template-columns:1fr;gap:0}article,section{padding:15px}nav{gap:3px}nav button{padding:8px}h1{font-size:26px}}
+</style>
+<header><strong>◒ &nbsp; Carbon Ledger</strong><span>Demo Industries &nbsp; / &nbsp; Org admin &nbsp; / &nbsp; Q3 2026</span><button onclick="location.reload()">Reset demo</button></header>
+<main><nav id="tabs"></nav><div id="view"></div><footer>Sample workspace · Illustrative spend-based Scope 3 estimates · Simulated offsets only. Refreshing clears all changes.</footer></main>
+<dialog id="popup"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const names=['Overview','Ledger','Review','Hotspots','Treasury']
+const rows=[
+ ['FastTrack Cargo Ltd','Freight',205000,.42],
+ ['Bharat Steel & Alloys','Metals',984000,.68],
+ ['EcoPack Corrugated','Packaging',147600,.25],
+ ['CloudScale Systems','Cloud services',114800,.14],
+ ['GST Tax Treasury','Tax remittance',0,0],
+ ['Apex Global Supply','Needs review',180400,0],
+ ['SkyWay Corporate Travel','Business travel',90250,.31]]
+const money=x=>'₹'+x.toLocaleString('en-IN'), tonnes=x=>x.toFixed(4).replace(/0+$/,'').replace(/\.$/,'')
+const calc=r=>r[2]*r[3]/1000
+const gross=()=>rows.reduce((sum,r)=>sum+calc(r),0)
+const pending=()=>rows[5][1]==='Needs review'
+let retired=0,spent=0,reason='',receipts=[],vendor=false
+const action=(name,code)=>`<button class="active" onclick="${code}">${name}</button>`
+const card=(title,value,unit)=>`<article>${title}<div class="value">${value}</div>${unit}</article>`
+function show(i){
+ $('tabs').innerHTML=names.map((n,j)=>`<button class="${i===j?'active':''}" onclick="show(${j})">${n}${j===2&&pending()?' (1)':''}</button>`).join('')
+ $('view').innerHTML='<h1 tabindex="-1">'+['Emissions overview','Spending ledger','Review queue','Emissions hotspots','Green treasury'][i]+'</h1>'+[overview,ledger,review,chart,treasury][i]()
+ document.querySelector('h1').focus({preventScroll:true})
+}
+function overview(){
+ return `<div class="grid">${card('Gross estimate',tonnes(gross()),'tCO₂e · Scope 3')}${card('Simulated retirement',retired,'tCO₂e')}${card('Remaining footprint',tonnes(gross()-retired),'tCO₂e')}</div>
+ <section class="row ${pending()?'notice':''}"><div><b>${pending()?'1 invoice needs review':'Review complete'}</b><br>${pending()?'89.52% of eligible spend covered · ₹1,80,400 unresolved':'100% of eligible spend covered'}</div>${pending()?action('Review invoice →','show(2)'):action('View ledger','show(1)')}</section>${chart()}`
+}
+function chart(){
+ return `<section><div class="row"><h2>Largest contributors · tCO₂e</h2><button onclick="vendor=!vendor;show(3)">Group by ${vendor?'category':'vendor'}</button></div><p><small>Select a contributor to inspect its invoice and factor.</small></p>${rows.filter(r=>r[3]).sort((a,b)=>calc(b)-calc(a)).map(r=>`<div class="row"><button class="link" onclick="detail(${rows.indexOf(r)})">${r[vendor?0:1]}</button><b>${tonnes(calc(r))} · ${(100*calc(r)/gross()).toFixed(1)}%</b></div><span class="bar"><i style="width:${100*calc(r)/gross()}%"></i></span>`).join('')}</section>`
+}
+function detail(i){
+ const r=rows[i]
+ $('popup').innerHTML=`<small>INV-100${i+1} · ${r[1]}</small><h2>${r[0]}</h2>${r[3]?`Cleaned spend × illustrative factor v1.0<p>${money(r[2])} × ${r[3]} kg/₹</p><h2>${tonnes(calc(r))} tCO₂e</h2>`:'Excluded from calculations'}<p id="audit"></p><button onclick="document.getElementById('popup').close()">Close</button>`
+ $('audit').textContent=i===5?'Manual decision · '+reason:''
+ $('popup').showModal()
+}
+function ledger(){
+ return `<section><div class="row"><h2>Sample batch · 7 invoices</h2>${action('Preview sample upload','upload()')}</div><p>${rows.filter(r=>r[3]).length} calculated · ${rows[5][1]==='Excluded'?2:1} excluded · ${+pending()} pending</p>${rows.map((r,i)=>`<div class="row line"><span>INV-100${i+1} &nbsp; ${r[0]}</span><button class="link" onclick="${i===5&&pending()?'show(2)':'detail('+i+')'}">${r[1]} · ${r[3]?tonnes(calc(r))+' tCO₂e':i===4?'Excluded':'Open'}</button></div>`).join('')}</section>`
+}
+function upload(){
+ $('popup').innerHTML=`<h2>Sample upload preview</h2>sample_ledger_2026_q3.csv<p>Q3 2026 · INR · Exclude tax</p><p>Original upload result · 5 calculated, 1 excluded, 1 pending. Gross estimate 836.1695 tCO₂e.</p><p>Preview only. The sample is already loaded and will not be added again.</p>${action('View current batch','this.closest(&quot;dialog&quot;).close();show(1)')}`
+ $('popup').showModal()
+}
+function review(){
+ if(!pending())return `<section><h2>All invoices resolved</h2>INV-1006 · ${rows[5][1]}<p>Gross estimate changed from 836.1695 to ${tonnes(gross())} tCO₂e.</p>${action('See overview','show(0)')}</section>`
+ return `<section><form onsubmit="save(event)"><small>INV-1006 · 14 Aug 2026</small><h2>Apex Global Supply</h2>“Miscellaneous vendor supply & services” did not match a rule.<p>₹2,20,000 − ₹39,600 tax = <b>₹1,80,400</b></p>
+ <label>Decision<select required id="choice" onchange="preview()"><option value="">Choose a category or exclude</option><option value=".09">Professional services</option><option value=".25">Packaging</option><option value="0">Excluded</option></select></label>
+ <label>Reason<select required id="why" onchange="document.getElementById('note').required=this.value==='Other'"><option value="">Select reason</option><option>Verified against original invoice</option><option>Confirmed with finance</option><option>Accounting correction</option><option>Other</option></select></label>
+ <label>Notes (required for Other)<input id="note" maxlength="240" oninput="this.setCustomValidity('')"></label><p id="impact"></p>${action('Save decision','')}</form></section>`
+}
+function preview(){
+ $('impact').textContent=$('choice').value?'Estimated increase · '+tonnes(180.4*Number($('choice').value))+' tCO₂e':''
+ $('note').setCustomValidity('')
+}
+function save(e){
+ e.preventDefault()
+ if($('why').value==='Other'&&!$('note').value.trim())return $('note').reportValidity()&&alert('Enter a reason')
+ reason=$('why').value+' '+$('note').value.trim()
+ rows[5][1]=$('choice').selectedOptions[0].text
+ rows[5][3]=Number($('choice').value)
+ show(2)
+}
+function treasury(){
+ return `<div class="grid">${card('Demo budget left',money(500000-spent),'₹5,00,000 allocated')}${card('Simulated retirement',retired,'tCO₂e')}${card('Remaining footprint',tonnes(gross()-retired),'tCO₂e')}</div><section><h2>Sundarbans & Coastal Mangrove Restoration</h2>India · ₹1,150 per tonne · ${3200-retired} tonnes available<form onsubmit="quote(event)"><label>Tonnes to simulate<input id="qty" type="number" min="1" required value="10"></label><p id="message" role="alert"></p>${action('Preview quote','')}</form></section><section><h2>Simulation history</h2>${receipts.join('')||'No simulated retirements yet.'}</section>`
+}
+function quote(e){
+ e.preventDefault()
+ const n=Number($('qty').value),cost=n*1150
+ if(n>gross()-retired||n>3200-retired||cost>500000-spent){$('message').textContent='Quantity exceeds footprint, inventory or budget. Reduce tonnes and retry.';return}
+ $('popup').innerHTML=`<h2>Confirm simulated retirement</h2>${n} tonnes × ₹1,150 = <b>${money(cost)}</b><p>Remaining budget · ${money(500000-spent-cost)}</p>Gross stays at ${tonnes(gross())} tCO₂e.<p>No real payment or credit transfer occurs.</p><div class="row"><button id="cancel">Cancel</button><button class="active" id="confirm">Confirm simulation</button></div>`
+ $('cancel').onclick=()=>$('popup').close()
+ $('confirm').onclick=()=>{
+ retired+=n;spent+=cost
+ receipts.unshift(`<div class="line">SIM-${receipts.length+1} · ${n} tonnes · ${money(cost)}</div>`)
+ $('popup').close();show(4)
+ }
+ $('popup').showModal()
+}
+show(0)
+</script></html>

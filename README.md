@@ -2,7 +2,13 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — The local demo plan is approved. The [verification matrix](docs/TRACEABILITY.md) is ready for review. Application development has yet to start. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — The local demo plan is approved. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+
+## Try the prototype
+
+Open [prototype/index.html](prototype/index.html) locally in a browser. The sample is preloaded. Select Review, classify INV-1006 as Professional services, choose a reason and save. In Treasury, preview 10 tonnes and confirm the simulation. Return to Overview to compare gross and remaining estimates. Refresh to reset.
+
+This is an in-memory UI walkthrough. Upload previews, the demo budget and simulation history are illustrative. Authentication, file processing, bulk review and database persistence belong to the application build.
 
 ## Planned demo
 

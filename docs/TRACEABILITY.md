@@ -16,16 +16,9 @@ Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-test
 | 1D | Treasury. Compare inventory, funds, receipt and emissions under success, failure and concurrency. |
 | 1E | Governance and release. Check permissions, audit records and full regression. |
 
-## Decisions before affected work
+## Decision record
 
-| When | Issue and source | Proposed resolution awaiting review |
-| --- | --- | --- |
-| Before ledger intake | S43 cites PR-LED-06, but S23–24 ends at PR-LED-05. No definition found in either PDF. | Confirm whether the range ends at 05 or supply the missing requirement. No acceptance rule inferred. |
-| Before admin and reporting screens | S36–38 requires controlled audit exports, organization suspension, organization settings and platform configuration. E21–24 lacks explicit contracts for these operations. | Keep all in scope. Define role permissions, allowed settings, organization status and audit export fields before adding API contracts. |
-| Before account setup | S23 mentions invitations. S6 and E5 specify admin-created accounts with no email delivery. | Use administrator provisioning and manual handoff for the local demo. |
-| Before upload | E48 limits JSON request bodies to 1 MB. S11 allows ledger files up to 10 MB. | Accept CSV and JSON files up to 10 MB as multipart uploads. Keep direct JSON requests at 1 MB and explain the difference in the form. |
-| Before review | S39 requires traceable rationale. E22 makes the note optional and exposes no bulk note field. | Capture a reason on single and bulk manual classifications and retain it with the audit event. Confirm whether a selected category alone is sufficient. |
-| Before exports | S36 requires controlled audit exports. S6 permits ordinary analytics exports to every organization role. | Separate ordinary and audit exports. Restrict the latter to roles already allowed to read the relevant audit events. |
+See [D1–D6](DECISIONS.md) for the approved interpretation of S23–24, S36–39, S43, E5, E21–24 and E48. Include the extra checks for first-login password changes and per-row reasons in 1A and 1C. Confirm detailed administration API contracts and audit export fields before their implementation.
 
 ## Reference calculations
 
