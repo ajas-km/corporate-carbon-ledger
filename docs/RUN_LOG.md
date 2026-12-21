@@ -90,3 +90,30 @@ These entries summarize earlier recorded command results and Git history. They w
 **Test boundary** Browser tests used the running frontend with an isolated Express instance and a temporary Docker database for authenticated requests. The local test harness was kept outside Git. The seeded administrator was untouched. A live signed-in check through the normal proxy remains part of manual verification.
 
 **Manual check** Visit [Sign in](http://127.0.0.1:3000/login), register a synthetic organization, refresh the workspace and sign out. Alternatively, use the seeded administrator and replace its temporary password. Verify that revisiting /dashboard after sign-out returns to login.
+
+## 2026-12-22 · Phase 1A
+
+### Step 7 Integration review
+
+The owner verified the Step 6 screens. Starting revision e9e0fc9 on feat/phase-1a-foundation. Added a repeatable [browser integration test](../backend/integration/phase1a.browser.js). Its Next.js build uses the same rewrite configuration as the application, with a dedicated local Express instance and a new MongoDB test database. No Playwright API interception or demo credentials are used.
+
+| Run | Result |
+| --- | --- |
+| Install playwright-core 1.62.1 as a development dependency | First attempt could not resolve the npm registry. Authorized retry installed one package and reported zero vulnerabilities in the backend audit. |
+| npm --prefix frontend run typecheck | Passed. |
+| npm --prefix backend test | 17 passed, zero failed or skipped. Includes all five permission sets and the temporary-session restriction. |
+| npm --prefix backend run test:db | 22 reported passes including parent suites, zero failed or skipped. Verified transactions, repeatable seeds, account changes, role boundaries, tenant isolation and concurrent admin protection on the Docker replica set. |
+| node scripts/check-health.mjs | Both running services reported connected. A separate anonymous GET through port 3000 to /api/v1/ledger/batches returned 401 UNAUTHORIZED. |
+| npm --prefix backend run test:browser | One end-to-end test passed. Built Next.js in an isolated directory and opened Edge at desktop and mobile widths. Verified registration, HttpOnly and SameSite cookie flags, refresh, team and audit visibility, sign-out, forced password change, mismatch feedback, old password rejection and re-login. All five roles passed. No uncaught page errors. Temporary build and database cleanup completed. |
+
+**Phase 1A gate** Seven cases passed on the current implementation. Node test totals and PRD case counts measure different things.
+
+| PRD checks | Evidence |
+| --- | --- |
+| TC-01, TC-02, TC-17 | [Access tests](../backend/integration/access.test.js) verify anonymous denial, denied factor writes and last-admin protection. |
+| TC-19, TC-21 | [Auth tests](../backend/integration/auth.test.js) verify foreign origins, suspended sessions and login recovery after throttling. |
+| TC-23 | [Model tests](../backend/integration/models.test.js) verify immutable audit and retirement records. |
+| TC-25 | [Login validation](../backend/test/auth.test.js) rejects an object-valued email and the access tests reject an operator-shaped audit filter. Repeat on new filters as they ship. |
+| TC-18 partial | Auditor quote request returned 403. Successful export is pending the reporting handler in Phase 1C. Repeat both parts then. |
+
+**Manual check** Sign in, refresh the dashboard, sign out and revisit /dashboard. Expect a return to /login. Review the open TC-18 dependency before beginning Phase 1B.

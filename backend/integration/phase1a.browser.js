@@ -1,0 +1,180 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import { createApp } from '../src/app.js';
+import { authConfig } from '../src/config/auth.js';
+import { seedAdmin } from '../src/seed/admin.js';
+import { seedCatalog } from '../src/seed/catalog.js';
+import * as models from '../src/models/index.js';
+
+const frontend = fileURLToPath(new URL('../../frontend/', import.meta.url));
+const webRequire = createRequire(join(frontend, 'package.json'));
+
+async function listen(server) {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+// Build a separate copy so its API rewrite cannot point the normal app at test data.
+async function buildWeb(dir, api) {
+  for (const entry of ['src', 'public', 'next.config.mjs', 'tsconfig.json', 'package.json']) {
+    await cp(join(frontend, entry), join(dir, entry), { recursive: true });
+  }
+  process.env.API_INTERNAL_URL = api;
+  process.env.NEXT_TELEMETRY_DISABLED = '1';
+  process.env.NODE_ENV = 'production';
+  await promisify(execFile)(process.execPath, [webRequire.resolve('next/dist/bin/next'), 'build'], {
+    cwd: dir, windowsHide: true, timeout: 120000,
+  });
+  const app = webRequire('next')({ dev: false, dir });
+  await app.prepare();
+  return app;
+}
+
+test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+  const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
+  await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
+    { serverSelectionTimeoutMS: 5000 });
+  t.after(async () => {
+    try {
+      assert.equal(mongoose.connection.name, db);
+      await mongoose.connection.dropDatabase();
+    } finally {
+      await mongoose.disconnect();
+    }
+  });
+  await Promise.all(Object.values(models).map(Model => Model.init()));
+  const password = 'Local9' + randomUUID();
+  const adminEmail = 'admin@example.org';
+  await seedAdmin(adminEmail, password);
+  await seedCatalog(adminEmail);
+  const scratch = join(frontend, '.local');
+  await mkdir(scratch, { recursive: true });
+  const dir = await mkdtemp(join(scratch, 'phase1a-'));
+  const web = createServer();
+  let app, browser, api;
+  try {
+    const origin = await listen(web);
+    const config = authConfig({ CORS_ORIGIN: origin, JWT_SECRET: randomUUID() });
+    api = createServer(createApp(async () => {
+      const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+      assert.ok(hello.isWritablePrimary && hello.setName === 'rs0');
+    }, config));
+    app = await buildWeb(dir, await listen(api));
+    web.on('request', app.getRequestHandler());
+
+    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const page = await browser.newPage({ baseURL: origin, viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(15000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const fill = (name, value) => page.locator('input[name="' + name + '"]').fill(value);
+    const click = name => page.getByRole('button', { name, exact: true }).click();
+    const heading = name => page.getByRole('heading', { name, exact: true }).waitFor();
+    const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const signIn = async (email, secret) => {
+      await fill('email', email);
+      await fill('password', secret);
+      await click('Sign in');
+    };
+    const signOut = async () => {
+      await click('Sign out');
+      await heading('Welcome back');
+      assert.ok(!(await page.context().cookies()).some(c => c.name === 'accessToken'));
+    };
+
+    await page.goto('/status');
+    await page.getByText('Connected', { exact: true }).nth(1).waitFor();
+    await page.goto('/dashboard');
+    await heading('Welcome back');
+    await page.getByText('Create a workspace').click();
+    await heading('Create a workspace');
+    await fill('fullName', 'Test Owner');
+    await fill('organizationName', 'Fixture Industries');
+    await fill('email', 'owner@example.org');
+    await fill('password', password);
+    await click('Create workspace');
+    await heading('Overview');
+    const cookie = (await page.context().cookies()).find(c => c.name === 'accessToken');
+    assert.ok(cookie?.httpOnly && cookie.sameSite === 'Lax');
+    await page.reload();
+    await heading('Overview');
+    await fits();
+    await click('Team');
+    await page.getByText('owner@example.org').waitFor();
+    assert.equal(await page.getByText(adminEmail).count(), 0);
+    await click('Audit history');
+    await page.getByText('USER REGISTERED').waitFor();
+    await signOut();
+    await page.goto('/dashboard');
+    await heading('Welcome back');
+    t.diagnostic('Organization registration, session restore, team, audit and logout passed');
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await signIn(adminEmail, password);
+    await heading('Change your password');
+    await fits();
+    await page.goto('/dashboard');
+    await heading('Change your password');
+    const updated = 'New9' + randomUUID();
+    await fill('currentPassword', password);
+    await fill('newPassword', updated);
+    await fill('confirm', password);
+    await click('Update password');
+    await page.getByText('The new passwords do not match.').waitFor();
+    await fill('confirm', updated);
+    await click('Update password');
+    await heading('Overview');
+    await click('Team');
+    await page.getByText(adminEmail).waitFor();
+    await signOut();
+    await signIn(adminEmail, password);
+    await page.getByText('Email or password is incorrect.').waitFor();
+    await signIn(adminEmail, updated);
+    await heading('Overview');
+    await signOut();
+    t.diagnostic('System administrator first login, password replacement and old credential rejection passed');
+
+    const org = await models.Organization.findOne({ name: 'Fixture Industries' });
+    const passwordHash = await bcrypt.hash(password, 10);
+    for (const role of ['AUDITOR_VIEWER', 'TREASURY_MANAGER', 'SUSTAINABILITY_ANALYST']) {
+      const email = role.toLowerCase() + '@example.org';
+      await models.User.create({ role, fullName: 'Test User', email, passwordHash,
+        organizationId: org.id, mustChangePassword: false });
+      await signIn(email, password);
+      await heading('Overview');
+      await fits();
+      const nav = await page.locator('nav').innerText();
+      assert.ok(!nav.includes('Team'));
+      assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
+      assert.equal(await page.getByText('Review', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
+      if (role === 'AUDITOR_VIEWER') {
+        await click('Audit history');
+        await page.getByText('USER REGISTERED').waitFor();
+      }
+      await signOut();
+      t.diagnostic(role + ' mobile permissions passed');
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    web.close();
+    web.closeAllConnections();
+    api?.close();
+    api?.closeAllConnections();
+    await app?.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

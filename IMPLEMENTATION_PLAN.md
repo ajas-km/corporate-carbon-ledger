@@ -88,7 +88,9 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 - [x] Apply business permissions for all five roles. Test cross-tenant IDs, scoped administration, audit access and last-admin protection.
 - [x] Build session screens and role-aware navigation. Verify the visible actions for all five roles.
 
-Gate — connected health response and TC-01, 02, 17, 18, 19, 21, 23, 25. Recheck dependent cases once their screens exist.
+- [x] Run the [Step 7 integration review](docs/RUN_LOG.md#step-7-integration-review) through the actual Next.js rewrite, Express and an isolated MongoDB replica set.
+
+Gate — health connected. TC-01, 02, 17, 19, 21, 23 and 25 passed on current routes. TC-18 remains open until the auditor can download an export in Phase 1C. Recheck dependent cases once their features exist.
 
 ### 1B · Ledger and calculation
 
@@ -105,7 +107,7 @@ Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yie
 - [ ] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.
 - [ ] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
 
-Gate — TC-04, 07, 09, 24. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
+Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a successful export for TC-18. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
 
 ### 1D · Green treasury
 

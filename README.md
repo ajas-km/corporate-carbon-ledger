@@ -43,9 +43,12 @@ Run the following checks with both services running.
 ```sh
 npm --prefix backend test
 npm --prefix backend run test:db
+npm --prefix backend run test:browser
 npm --prefix frontend run typecheck
 node scripts/check-health.mjs
 ```
+
+The [Phase 1A browser test](backend/integration/phase1a.browser.js) needs both packages installed, Microsoft Edge and the running Docker replica set. It builds a separate copy of the frontend, uses the actual Next.js rewrite to an isolated Express instance and exercises all five roles against a temporary database. It does not need the normal development servers. The health script checks the normal running services separately.
 
 Stop each development server with Ctrl+C. Use `docker compose stop` to stop the database without deleting its volume. To resume, run `docker compose up -d --wait` and start the two servers again.
 
