@@ -58,7 +58,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Step 2 parser passed, HTTP ingestion pending |
 | S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | Pending |
 | S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Step 2 parser passed, integration pending |
-| S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | Pending |
+| S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Step 2 parser passed, integration pending |
 | S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | Pending |
 | S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | Pending |
@@ -103,7 +103,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | Pending |
 | S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | Pending |
-| S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | Pending |
+| S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S16 | US-204 | P0 | 1B | Categorize credit → reject and allow exclusion only | Pending |
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | Pending |
 | S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | Pending |
@@ -194,7 +194,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | Pending |
 | S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | Pending |
 | S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
-| S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | Pending |
+| S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | Pending |
@@ -328,7 +328,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
-| E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | Pending |
+| E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Pending |
 | E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | Pending |
 | E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Pending |

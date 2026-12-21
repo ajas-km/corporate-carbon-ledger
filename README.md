@@ -163,3 +163,21 @@ For another illustrative file, pass its absolute path, period and default curren
 Each transaction needs txnDate (YYYY-MM-DD), vendorName (nonblank text) and rawAmount. Optional text fields externalTxnId, description and accountCode default to empty strings. Use strings for identifiers to retain leading zeros. Optional taxAmount defaults to zero and must be nonnegative. Blank currency uses the batch default. Supported codes are INR, USD and EUR. Quote amounts containing commas in CSV. JSON supports numbers and numeric strings. Omit currency symbols.
 
 The parser checks up to 25,000 transactions and 10 MB per file or 1 MB for direct JSON (1 MB = 1,048,576 bytes). Transaction numbers start at 1, excluding CSV headers and empty lines. Correct structural errors first. For readable records the validator lists field errors across the batch and returns no partial result.
+
+## Verify Phase 1B Step 3
+
+With the local Docker replica set running, run this command from the repository root.
+
+~~~powershell
+npm --prefix backend run check:duplicates
+~~~
+
+The check uses the bundled sample and a temporary database on port 27018. It removes only that database after the run. Expect one passing test and zero failures.
+
+- The first seven rows are new. Replaying them excludes all seven and preserves the original amounts.
+- Changing four currencies leaves three duplicates and four new rows. A separate organization sees seven new rows.
+- Two identical payments in a fresh file receive distinct fingerprints. A 25,000-row check finds matches in the first and last lookup groups.
+
+The detector only reads stored fingerprints. Test fixtures simulate earlier uploads and verify that excluded rows fit the existing model. Browser submission, application writes and emissions totals are due in Step 6.
+
+Matching uses organization, date, normalized vendor, amount to two decimal places, normalized external ID and description, account code, effective currency and occurrence number. The counter restarts for each file. A separate file with an identical payment and no distinguishing identifier can match an earlier payment. Use distinct external transaction IDs when available.

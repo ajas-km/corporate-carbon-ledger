@@ -147,3 +147,14 @@ Owner confirmed Step 1 works as expected at e47f3cb. Reviewed git status -sb, th
 - npm --prefix backend test passed 26/26 including nine ledger tests for CSV, both JSON shapes, grouped numbers, dates, defaults, row errors and exact limits. npm --prefix backend run test:db passed 22/22. npm --prefix backend run test:browser passed the isolated production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
 - npm --prefix backend run check:ledger returned seven INR rows. Adding -- test/grouped-ledger.json returned two rows in INR and USD. Adding -- sample 2026-Q4 intentionally returned VALIDATION_ERROR with seven row dates and the expected range.
 - Await owner verification before Step 3. This checkpoint tests parser behavior only. Recheck TC-22 through HTTP and verify no partial persistence when Step 6 connects ingestion. TC-18 export stays open for Phase 1C.
+
+### Phase 1B Step 2 accepted · Step 3 review
+
+Owner confirmed all three manual checks at 2d05d10. Reviewed git status, tenant fingerprint index, FR-ING-04 and v4.0 pp. 38–41. The reference key omits currency and the reference text helper removes non-ASCII letters. Await owner choice before implementing duplicate detection. No Step 3 code or tests yet.
+
+### Phase 1B Step 3 · Duplicate detection
+
+- Owner approved D15 and D16. Implemented SHA-256 fingerprints, per-file occurrence numbering and organization-scoped reads in groups of 1,000. Duplicate results keep original amounts and carry EXCLUDED, DUPLICATE_ROW and zero contribution fields. No schema changes or application writes.
+- npm --prefix backend test passed 29/29. npm --prefix backend run check:duplicates passed against a temporary Docker database. Seven new rows, seven excluded on replay, three matches after changing four currencies, none for another organization. Fresh repeats had distinct keys. The 25,000-row case matched across lookup groups.
+- npm --prefix backend run test:db passed 23/23 including the duplicate check. npm --prefix backend run test:browser passed the isolated build and Edge regression. node scripts/check-health.mjs reported both services connected.
+- Wait for owner verification before Step 4. TC-10 detection verified, calculation and gross emissions checks due after Step 6. TC-18 export remains scheduled for Phase 1C.

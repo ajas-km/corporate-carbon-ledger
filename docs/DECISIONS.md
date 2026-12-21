@@ -18,3 +18,5 @@ These decisions apply to the local demo. Track later changes in [Production upgr
 | D12 | Keep MVP classification deterministic and rule-based with a 0.75 confidence threshold. Include AI-based classification in the production roadmap. | No AI service or ledger data transfer in Phase 1B. See [production upgrades](PRODUCTION_UPGRADES.md). |
 | D13 | Accept JSON files as an array or an object with a rows array. | File metadata cannot override separate upload settings. |
 | D14 | Accept plain amounts and correct Indian or international grouping. | Accept 2,50,000.50 and 250,000.50. Reject malformed grouping, currency symbols and trailing text. |
+| D15 | Include the effective currency in the SHA-256 row fingerprint. | Append the currency resolved by Step 2 after account code and before occurrence. Equal amounts in different currencies remain distinct. |
+| D16 | Preserve Unicode letters, combining marks and numbers during text normalization. | Lowercase, normalize to NFC and collapse punctuation and spacing. Preserve trimmed symbol-only vendor names when normalization would leave an empty vendor key. Keep the original row values. |

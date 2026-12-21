@@ -40,3 +40,7 @@ Before real data or users, revisit approved factors and licensing, privacy and r
 ## Ledger ingestion before production
 
 Evaluate streaming and memory limits for concurrent imports, precision checks against real finance exports and bounded error responses with access to complete correction reports. The local Step 2 checker reads files into memory. Keep financial data out of application logs.
+
+## Duplicate handling
+
+When connecting writes in Step 6, test simultaneous uploads for one organization. Prevent concurrent imports from both counting the same rows while retaining the non-unique fingerprint index for audit. Before changing normalization or fingerprint fields on a populated system, plan versioning and compatibility checks against historical imports.

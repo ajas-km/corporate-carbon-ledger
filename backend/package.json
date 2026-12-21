@@ -11,7 +11,8 @@
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",
     "seed": "npm run seed:admin && npm run seed:catalog",
-    "check:ledger": "node src/check-ledger.js"
+    "check:ledger": "node src/check-ledger.js",
+    "check:duplicates": "node --test integration/duplicates.test.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
