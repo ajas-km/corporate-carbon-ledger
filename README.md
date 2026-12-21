@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Planning complete for the local demo. Application development has yet to start. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — The local demo plan is approved. The [verification matrix](docs/TRACEABILITY.md) is ready for review. Application development has yet to start. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 ## Planned demo
 

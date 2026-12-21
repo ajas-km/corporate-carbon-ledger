@@ -10,7 +10,7 @@
 ## 0 · Before code
 
 - [x] Plan approved. Use a public GitHub repository and Docker-based local MongoDB replica set. Tooling inspected. Verify the Docker engine before bringing up the database in 1A.
-- [ ] Build a traceability table covering each Phase 1 requirement, story, standalone acceptance scenario and TC-01 through TC-25. Record source page, task, expected result, test and evidence. Resolve any conflicting definitions or missing API fields before the affected task.
+- [ ] Review the [verification matrix](docs/TRACEABILITY.md) and its open decisions. The matrix contains checks for each Phase 1 requirement, story, standalone acceptance scenario and TC-01 through TC-25. Record source page, task, expected result, test and evidence. Resolve any conflicting definitions or missing API fields before the affected task.
 - [ ] Review a clickable sample-data prototype of the dashboard, upload result, review and retirement confirmation. Verify that a first-time user can explain the numbers and identify the next action.
 
 ## UI direction

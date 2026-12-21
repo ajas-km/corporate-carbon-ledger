@@ -1,0 +1,353 @@
+# Phase 1 verification matrix
+
+Each **page + ID** identifies one check. S refers to the 49-page standalone PRD and E to the 60-page consolidated v4.0. Page numbers use the printed page where the entry begins. The standalone catalogue reuses 16 functional IDs from pages 11–14 on pages 33–37. Test both meanings independently.
+
+The table covers 254 source entries. Seven P2 entries are deferred. The remaining 247 include overlapping goals, requirements, scenarios and tests. They are not 247 separate features. A dash indicates no assigned priority. The approved plan includes P0 and P1 despite the narrower minimum release language on S30.
+
+## How to verify
+
+Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-tests). Each row gives the primary task, test action and expected result. Run dependent checks again at 1E. Replace Pending with a link to sanitized evidence and the tested commit. Use assertions and database comparisons for API work, screen recordings or screenshots for UI work and timed logs for benchmarks. No application checks have run yet.
+
+| Task | Work and verification |
+| --- | --- |
+| 1A | Identity, model safeguards, tenant isolation and shared navigation. Try each role and a second tenant. |
+| 1B | Ingestion, cleaning, classification and arithmetic. Reconcile source rows and stored snapshots. |
+| 1C | Review, reports and analytics. Compare before and after totals, exports and history. |
+| 1D | Treasury. Compare inventory, funds, receipt and emissions under success, failure and concurrency. |
+| 1E | Governance and release. Check permissions, audit records and full regression. |
+
+## Decisions before affected work
+
+| When | Issue and source | Proposed resolution awaiting review |
+| --- | --- | --- |
+| Before ledger intake | S43 cites PR-LED-06, but S23–24 ends at PR-LED-05. No definition found in either PDF. | Confirm whether the range ends at 05 or supply the missing requirement. No acceptance rule inferred. |
+| Before admin and reporting screens | S36–38 requires controlled audit exports, organization suspension, organization settings and platform configuration. E21–24 lacks explicit contracts for these operations. | Keep all in scope. Define role permissions, allowed settings, organization status and audit export fields before adding API contracts. |
+| Before account setup | S23 mentions invitations. S6 and E5 specify admin-created accounts with no email delivery. | Use administrator provisioning and manual handoff for the local demo. |
+| Before upload | E48 limits JSON request bodies to 1 MB. S11 allows ledger files up to 10 MB. | Accept CSV and JSON files up to 10 MB as multipart uploads. Keep direct JSON requests at 1 MB and explain the difference in the form. |
+| Before review | S39 requires traceable rationale. E22 makes the note optional and exposes no bulk note field. | Capture a reason on single and bulk manual classifications and retain it with the audit event. Confirm whether a selected category alone is sufficient. |
+| Before exports | S36 requires controlled audit exports. S6 permits ordinary analytics exports to every organization role. | Separate ordinary and audit exports. Restrict the latter to roles already allowed to read the relevant audit events. |
+
+## Reference calculations
+
+Use a clean test organization per scenario. E53–54 gives the seven-row fixture. Five calculated rows total 836.1695 tCO₂e, with ₹15,41,650 calculated out of ₹17,22,050 eligible spend (89.52%). One row is excluded and INV-1006 awaits review.
+
+- **Demo path (S10, E54)** — Professional services adds ₹1,80,400 × 0.09 kg/₹ = 16,236 kg. Expect 852.4055 tCO₂e.
+- **TC-04 (E50)** — Use a fresh copy for packaging. With the E54 sample packaging factor of 0.25 kg/₹, expect an additional 45.1 tCO₂e and a total of 881.2695 tCO₂e. This is a derived check. Do not apply both outcomes to the same run.
+
+## Cross-cutting checks without individual source IDs
+
+| Source | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- |
+| S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | Pending |
+| S4 | 1B | Measure initial spend coverage against 80% on representative data. Record fixture results separately from business validation. | Pending |
+| E48–49 | 1B | Process 10,000 rows in under 5 seconds. Retain six decimals internally and verify money to two and displayed tonnes to four. | Pending |
+| E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | Pending |
+| S4, E49 | 1E | Match every mutation to actor and before/after audit evidence. Trace request IDs end to end without secrets in logs. | Pending |
+| S26, S40–43, E49 | 1E | Walk upload, review, overview and checkout on desktop and tablet. Verify feedback, recovery, focus, labels, contrast and non-color status cues. | Pending |
+| S30, S44–47 | 1E | Rehearse role-specific handoff, disclose illustrative values and retention limits, and show that suspension preserves history. | Pending |
+| S10, E48–51 | 1E | Verify health, origin checks, rate limits and security controls. Run all 25 tests on a replica set with zero skips and zero critical dependency findings. | Pending |
+| E49, E51–52 | Later | Verify daily snapshots, recovery and hosting configuration before cloud release. | Deferred |
+
+## Product goals
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S3 | PG-01 | - | 1B | Import spend → see a Scope 3 estimate tied to the period | Pending |
+| S3 | PG-02 | - | 1B | Inspect cleaned spend → tax and exclusions reconcile to source | Pending |
+| S3 | PG-03 | - | 1C | Resolve an ambiguous row → reviewer and outcome remain traceable | Pending |
+| S3 | PG-04 | - | 1C | Rank vendors and categories → highest emissions appear first | Pending |
+| S3 | PG-05 | - | 1D | Simulate retirement → enforce budget and preserve gross | Pending |
+
+## Core functional requirements
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Pending |
+| S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | Pending |
+| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Pending |
+| S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | Pending |
+| S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Pending |
+| S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | Pending |
+| S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | Pending |
+| S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | Pending |
+| S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Pending |
+| S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | Pending |
+| S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | Pending |
+| S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | Pending |
+| S12 | FR-CLS-03 | P0 | 1B | Compare 0.75, lower and absent matches → only first qualifies automatically | Pending |
+| S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | Pending |
+| S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | Pending |
+| S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | Pending |
+| S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Pending |
+| S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Pending |
+| S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Pending |
+| S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Pending |
+| S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Pending |
+| S13 | FR-ANL-01 | P0 | 1C | Compare before and after retirement → gross, retired and remaining stay distinct | Pending |
+| S13 | FR-ANL-02 | P0 | 1C | Rank categories → descending totals with shares and cumulative percentages | Pending |
+| S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Pending |
+| S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Pending |
+| S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Pending |
+| S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Pending |
+| S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
+| S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Pending |
+| S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | Pending |
+| S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | Pending |
+| S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | Pending |
+| S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | Pending |
+| S14 | FR-ADM-05 | P1 | 1E | Inspect change history → scoped immutable events show before and after | Pending |
+
+## Role and workflow stories
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | Pending |
+| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | Pending |
+| S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | Pending |
+| S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | Pending |
+| S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | Pending |
+| S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | Pending |
+| S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | Pending |
+| S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | Pending |
+| S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | Pending |
+| S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | Pending |
+| S16 | US-204 | P0 | 1B | Categorize credit → reject and allow exclusion only | Pending |
+| S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | Pending |
+| S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | Pending |
+| S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | Pending |
+| S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Pending |
+| S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Pending |
+| S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Pending |
+| S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Pending |
+| S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Pending |
+| S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Pending |
+| S17 | US-501 | P0 | 1D | Set budget as treasury manager → show available balance | Pending |
+| S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Pending |
+| S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Pending |
+| S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Pending |
+| S18 | US-601 | P0 | 1E | Publish next factor version → historical rows retain original basis | Pending |
+| S18 | US-602 | P1 | 1E | Edit rules and project catalog → enforce scope and log changes | Pending |
+| S18 | US-603 | P1 | 1E | Submit backreference or pattern over 120 characters → 400 without saving | Pending |
+
+## Product catalogue
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S23 | PR-ACC-01 | P0 | 1A | Open protected page anonymously → no organization data exposed | Pending |
+| S23 | PR-ACC-02 | P0 | 1A | Switch tenant identifiers → data, actions and reports stay scoped | Pending |
+| S23 | PR-ACC-03 | P0 | 1A | Attempt restricted action → useful denial without sensitive detail | Pending |
+| S23 | PR-ACC-04 | P0 | 1A | Suspend or demote final administrator → blocked | Pending |
+| S23 | PR-ACC-05 | P1 | 1E | Provision, activate and suspend tenant users → scoped roles and audited changes | Pending |
+| S23 | PR-LED-01 | P0 | 1B | Submit supported ledger for a period → see scoped batch | Pending |
+| S23 | PR-LED-02 | P0 | 1B | Supply invalid required field → identify row and correction | Pending |
+| S23 | PR-LED-03 | P0 | 1B | Mix row outcomes → show each status separately | Pending |
+| S24 | PR-LED-04 | P0 | 1B | Inspect processed row → compare original and cleaned values | Pending |
+| S24 | PR-LED-05 | P1 | 1B | Replay input → visible duplicate warning | Pending |
+| S24 | PR-CAL-01 | P0 | 1B | Process eligible spend → show category or explicit review reason | Pending |
+| S24 | PR-CAL-02 | P0 | 1B | Inspect estimate → show factor source, version and unit | Pending |
+| S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | Pending |
+| S24 | PR-CAL-04 | P0 | 1C | Compare estimates and offsets → three distinct totals | Pending |
+| S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | Pending |
+| S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Pending |
+| S24 | PR-GOV-02 | P0 | 1D | View simulation → distinguish from emissions calculation | Pending |
+| S24 | PR-GOV-03 | P0 | 1E | Change platform factors → system role required | Pending |
+| S24 | PR-GOV-04 | P0 | 1E | Manage tenant users → no global privileges | Pending |
+| S25 | PR-GOV-05 | P1 | 1E | Edit mapping → show scope and audit change | Pending |
+| S25 | PR-UX-01 | P0 | 1A | Navigate pages → organization, period and role remain clear | Pending |
+| S25 | PR-UX-02 | P0 | 1A | Inspect each primary page → next permitted action obvious | Pending |
+| S25 | PR-UX-03 | P0 | 1C | Compare statuses across views → consistent names and cues | Pending |
+| S25 | PR-UX-04 | P0 | 1A | Exercise empty, loading, success, warning and failure states → clear next action | Pending |
+| S25 | PR-UX-05 | P0 | 1A | Use keyboard and screen reader → controls labeled and reachable | Pending |
+| S25 | PR-UX-06 | P1 | 1C | Open details and return → retain filters | Pending |
+| S25 | PR-UX-07 | P1 | 1C | Inspect ambiguous terms → contextual guidance available | Pending |
+| S26 | PR-RPT-01 | P0 | 1C | Compare dashboard and export → same selected scope | Pending |
+| S27 | PR-RPT-02 | P0 | 1C | Leave pending rows → report coverage and unresolved count | Pending |
+| S27 | PR-RPT-03 | P0 | 1C | Inspect downloaded report → method and limitations present | Pending |
+| S27 | PR-RPT-04 | P0 | 1D | Inspect treasury UI and export → simulated label on both | Pending |
+| S27 | PR-RPT-05 | P1 | 1C | Compare periods → warn about incompatible bases | Pending |
+| S27 | PR-RPT-06 | P1 | 1C | Read operational report → external use limitations visible | Pending |
+
+## Standalone acceptance scenarios
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S28 | AC-01 | - | 1B | Upload valid file → scoped summary appears | Pending |
+| S28 | AC-02 | - | 1B | Omit required value → actionable validation | Pending |
+| S28 | AC-03 | - | 1B | Submit ambiguous description → review without estimated contribution | Pending |
+| S29 | AC-04 | - | 1B | Open calculated row → inspect factor and unit | Pending |
+| S29 | AC-05 | - | 1B | Publish later factor → prior result remains explainable | Pending |
+| S29 | AC-06 | - | 1C | Exclude transaction → reason and actor recorded | Pending |
+| S29 | AC-07 | - | 1C | Change period → only permitted organization data shown | Pending |
+| S29 | AC-08 | - | 1C | Open category → underlying rows match total | Pending |
+| S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Pending |
+| S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Pending |
+| S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Pending |
+| S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | Pending |
+| S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
+| S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Pending |
+| S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Pending |
+| S29 | AC-16 | - | 1E | Edit tenant user → enforce scope and log actor | Pending |
+| S30 | AC-17 | - | 1E | Change global configuration → system action visible in audit | Pending |
+| S30 | AC-18 | - | 1E | Remove last administrator → refused | Pending |
+
+## Detailed feature controls
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S33 | FR-ING-01 | P0 | 1B | Omit period → require selection before upload | Pending |
+| S33 | FR-ING-02 | P0 | 1B | Inspect batch → submitter, file, time, period and status visible | Pending |
+| S33 | FR-ING-03 | P0 | 1B | Open each rejected record → identify failed field or condition | Pending |
+| S33 | FR-ING-04 | P0 | 1B | Inspect row → authorized users can trace original values | Pending |
+| S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | Pending |
+| S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | Pending |
+| S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
+| S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | Pending |
+| S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Pending |
+| S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
+| S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | Pending |
+| S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | Pending |
+| S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
+| S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
+| S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Pending |
+| S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | Pending |
+| S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | Pending |
+| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Pending |
+| S34 | FR-CLS-09 | P2 | Later | Related rule suggestions | Deferred |
+| S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | Pending |
+| S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | Pending |
+| S34 | FR-FAC-03 | P0 | 1B | Change active factor → previous calculation remains intact | Pending |
+| S35 | FR-FAC-04 | P0 | 1B | Compare views → kg and tonnes labeled consistently | Pending |
+| S35 | FR-FAC-05 | P0 | 1B | Use zero, credit or incompatible basis → prevent unsupported calculation | Pending |
+| S35 | FR-FAC-06 | P1 | 1E | Schedule future factor → inactive before effective period | Pending |
+| S35 | FR-FAC-07 | P1 | 1C | Open aggregate → explain estimation method | Pending |
+| S35 | FR-FAC-08 | P2 | Later | Activity-based overrides | Deferred |
+| S35 | FR-ANL-01 | P0 | 1C | Load overview → show gross, coverage, review and mitigation context | Pending |
+| S35 | FR-ANL-02 | P0 | 1C | Select top supplier or category → drill through to supporting rows | Pending |
+| S35 | FR-ANL-03 | P0 | 1C | Compare empty scope with zero result → distinct labels | Pending |
+| S35 | FR-ANL-04 | P0 | 1C | Switch scope → visible organization and period | Pending |
+| S35 | FR-ANL-05 | P0 | 1C | Leave data unresolved → material limitations displayed | Pending |
+| S35 | FR-ANL-06 | P1 | 1C | Apply approved filters → charts and totals agree | Pending |
+| S36 | FR-ANL-07 | P1 | 1C | Compare dissimilar periods → show comparability limits | Pending |
+| S36 | FR-ANL-08 | P1 | 1C | Rank contributors → explain basis without implying causation | Pending |
+| S36 | FR-ANL-09 | P2 | Later | Saved report views | Deferred |
+| S36 | FR-EXP-01 | P0 | 1C | Export filtered results → include tenant, period, timestamp, method and limitations | Pending |
+| S36 | FR-EXP-02 | P0 | 1C | Export mixed outcomes → distinguish gross, exclusions, pending and simulation | Pending |
+| S36 | FR-EXP-03 | P0 | 1C | Export sample → warn that factors require replacement | Pending |
+| S36 | FR-EXP-04 | P0 | 1C | Inspect report labels → no assurance or certification claim | Pending |
+| S36 | FR-EXP-05 | P1 | 1C | Request audit export → enforce governance permissions | Pending |
+| S36 | FR-EXP-06 | P1 | 1C | Export sensitive data → trace scope and actor in audit | Pending |
+| S36 | FR-EXP-07 | P2 | Later | Report templates | Deferred |
+| S36 | FR-TRS-01 | P0 | 1D | Inspect budget → separate governance from gross emissions | Pending |
+| S36 | FR-TRS-02 | P0 | 1D | Browse catalog → simulated status apparent | Pending |
+| S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Pending |
+| S37 | FR-TRS-04 | P0 | 1D | Exceed permitted balance or quantity → block execution | Pending |
+| S37 | FR-TRS-05 | P0 | 1D | Retrieve receipt → unique reference linked to audit | Pending |
+| S37 | FR-TRS-06 | P0 | 1D | Record mitigation → original gross remains visible | Pending |
+| S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Pending |
+| S37 | FR-TRS-08 | P2 | Later | Verified provider integration | Deferred |
+| S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | Pending |
+| S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | Pending |
+| S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | Pending |
+| S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
+| S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
+| S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | Pending |
+| S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | Pending |
+| S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | Pending |
+| S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | Pending |
+| S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | Pending |
+| S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | Pending |
+| S38 | FR-OAD-05 | P0 | 1E | Demote last active org admin → no change | Pending |
+| S38 | FR-OAD-06 | P1 | 1C | View tenant quality indicators → backlog matches review queue | Pending |
+| S38 | FR-AUD-01 | P0 | 1E | Perform material actions → identify actor, target and changes | Pending |
+| S38 | FR-AUD-02 | P0 | 1E | Inspect event → readable description of impact | Pending |
+| S38 | FR-AUD-03 | P0 | 1E | Inspect routine audit → mask unnecessary sensitive values | Pending |
+| S38 | FR-AUD-04 | P1 | 1E | Filter by period, actor, action and target → matching events only | Pending |
+| S38 | FR-AUD-05 | P1 | 1E | Compare manual, configuration and automated actions → provenance distinguishable | Pending |
+
+## Business rules
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S38 | BR-01 | - | 1B | Omit period → no contribution to period totals | Pending |
+| S39 | BR-02 | - | 1B | Mix eligible and unsupported rows → only calculated amounts count | Pending |
+| S39 | BR-03 | - | 1B | Submit weak match → hold for review | Pending |
+| S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Pending |
+| S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Pending |
+| S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Pending |
+| S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Pending |
+| S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
+| S39 | BR-09 | - | 1A | Attempt final admin removal → organization retains administrator | Pending |
+| S39 | BR-10 | - | 1D | Exceed budget or footprint → reject | Pending |
+| S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Pending |
+| S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Pending |
+| S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Pending |
+| S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | Pending |
+| S39 | BR-15 | - | 1E | Cancel sensitive admin confirmation → no change | Pending |
+| S39 | BR-16 | - | 1A | Trigger error → safe explanation and recovery step | Pending |
+
+## Additional user stories
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S39 | US-01 | - | 1B | Choose period before upload → batch uses selection | Pending |
+| S39 | US-02 | - | 1C | Open pending transaction → show cause | Pending |
+| S40 | US-03 | - | 1C | Exclude non-emission spend → preserve stated reason | Pending |
+| S40 | US-04 | - | 1C | Select major vendor → trace contributing rows | Pending |
+| S40 | US-05 | - | 1C | View summary → baseline includes coverage | Pending |
+| S40 | US-06 | - | 1B | Inspect estimate → identify applicable factor | Pending |
+| S40 | US-07 | - | 1E | Manage team → restrict to own tenant | Pending |
+| S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | Pending |
+| S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Pending |
+| S40 | US-10 | - | 1C | Open download → estimation limits understandable | Pending |
+| S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |
+| S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | Pending |
+
+## Security and claims
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| S45 | PR-SEC-01 | P0 | 1A | Access tenant data → require valid role and identity | Pending |
+| S45 | PR-SEC-02 | P0 | 1A | Request another scope → deny disclosure | Pending |
+| S45 | PR-SEC-03 | P0 | 1A | Sign out → clear session and show confirmation | Pending |
+| S45 | PR-SEC-04 | P0 | 1A | Disable account → clear access notice | Pending |
+| S45 | PR-SEC-05 | P0 | 1A | Inspect lists and errors → minimize sensitive fields | Pending |
+| S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | Pending |
+| S46 | PR-SEC-07 | P1 | 1E | Review memberships → roles and active status visible | Pending |
+| S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Pending |
+| S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | Pending |
+| S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | Pending |
+| S46 | PR-CMP-03 | P0 | 1B | Trace estimate → source and decision basis preserved | Pending |
+| S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Pending |
+| S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | Pending |
+| S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | Pending |
+| S46 | PR-CMP-07 | P2 | Later | Jurisdiction-specific guidance | Deferred |
+
+## Engineering regression suite
+
+| Page | ID | Priority | Task | Test and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | Pending |
+| E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | Pending |
+| E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | Pending |
+| E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Pending |
+| E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
+| E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
+| E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
+| E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
+| E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | Pending |
+| E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | Pending |
+| E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Pending |
+| E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | Pending |
+| E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Pending |
+| E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Pending |
+| E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Pending |
+| E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Pending |
+| E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | Pending |
+| E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | Pending |
+| E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | Pending |
+| E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
+| E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | Pending |
+| E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Pending |
+| E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | Pending |
+| E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
+| E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Pending |
