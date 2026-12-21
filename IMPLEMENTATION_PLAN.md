@@ -11,7 +11,7 @@
 
 - [x] Plan approved. Use a public GitHub repository and Docker-based local MongoDB replica set. Tooling inspected. Verify the Docker engine before bringing up the database in 1A.
 - [x] Review the [verification matrix](docs/TRACEABILITY.md) and record [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md).
-- [ ] Review a clickable sample-data prototype of the dashboard, upload result, review and retirement confirmation. Verify that a first-time user can explain the numbers and identify the next action.
+- [x] Owner approved the clickable sample-data prototype for development. Validate first-time usability in the application walkthrough.
 
 ## UI direction
 
@@ -81,7 +81,7 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 
 ### 1A · Foundation and identity
 
-- [ ] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
+- [x] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
 - [ ] Implement nine models, indexes, append-only protection and repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
 - [ ] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
 - [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
