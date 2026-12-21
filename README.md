@@ -34,7 +34,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-Open [System status](http://127.0.0.1:3000) and select **Check again**. Both rows should say **Connected**. The [proxied health endpoint](http://127.0.0.1:3000/api/v1/health) checks the API and writable database primary. No user accounts or seeds are needed at this checkpoint.
+Open [System status](http://127.0.0.1:3000/status) and select **Check again**. Both rows should say **Connected**. The [proxied health endpoint](http://127.0.0.1:3000/api/v1/health) checks the API and writable database primary. No user accounts or seeds are needed at this checkpoint.
 
 For frontend overrides, copy frontend/.env.example to frontend/.env.local. Keep PORT and API_INTERNAL_URL in sync. Restart after editing.
 
@@ -76,6 +76,12 @@ Login, registration, password changes and session restoration return data.permis
 | GET /admin/audit-logs | Administrators and auditors. Paginated event metadata without raw snapshots. |
 
 Only system administrators can select another organization with the organizationId query parameter on user administration and audit history. Ledger and treasury scope never changes. Permissions for future modules are defined ahead of the handlers. An allowed request to an unfinished route still returns 404.
+
+## Try the authentication screens
+
+Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
+
+The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Live ledger calculations start in Phase 1B.
 
 ## Database models
 

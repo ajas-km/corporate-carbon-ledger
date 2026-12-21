@@ -75,3 +75,18 @@ These entries summarize earlier recorded command results and Git history. They w
 **Manual check** While signed out, open the [batch endpoint](http://127.0.0.1:3000/api/v1/ledger/batches) and confirm UNAUTHORIZED. Check [system status](http://127.0.0.1:3000) for both connections.
 
 **Remaining** Role-aware screens are Step 6. TC-18 still needs a successful report download in Phase 1C. Repeat the permission checks as each business handler is implemented.
+
+### Step 6 Authentication screens
+
+**Scope** Local Next.js login, organization registration, mandatory password change, session restoration, sign-out, role-aware workspace and read-only team and audit views. The connection screen moved to /status.
+
+| Run | Result |
+| --- | --- |
+| npm --prefix frontend run build and npm --prefix frontend run typecheck | Both passed before and after the final layout and sign-out adjustments. |
+| Headless Edge, first attempt | The live signed-out dashboard redirected to login and both status checks connected. The test harness then changed the API port and lost the session cookie after registration. |
+| Browser retry | Forwarding requests through a same-origin test proxy fixed cookie handling. Registration, refresh, team list, audit history and logout passed. Password mismatch appeared, but the test selector also matched the Next.js route announcer. Scoped the selector to the form. |
+| Full walkthrough and final repeat | Passed twice with disposable accounts for all five roles. Checked rejected credentials, forced password change, mismatched confirmation, navigation restrictions and sign-out. Inspected 1280 px desktop and 375 px mobile layouts. |
+
+**Test boundary** Browser tests used the running frontend with an isolated Express instance and a temporary Docker database for authenticated requests. The local test harness was kept outside Git. The seeded administrator was untouched. A live signed-in check through the normal proxy remains part of manual verification.
+
+**Manual check** Visit [Sign in](http://127.0.0.1:3000/login), register a synthetic organization, refresh the workspace and sign out. Alternatively, use the seeded administrator and replace its temporary password. Verify that revisiting /dashboard after sign-out returns to login.

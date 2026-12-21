@@ -94,8 +94,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | [API passed, UI pending](RUN_LOG.md#step-4-authentication-api) |
-| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | [Identity and permissions passed, UI pending](RUN_LOG.md#step-4-authentication-api) |
+| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | [API and UI passed](RUN_LOG.md#step-6-authentication-screens) |
+| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | [Identity, permissions and UI passed](RUN_LOG.md#step-6-authentication-screens) |
 | S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
 | S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
