@@ -94,10 +94,16 @@ Gate — health connected. TC-01, 02, 17, 19, 21, 23 and 25 passed on current ro
 
 ### 1B · Ledger and calculation
 
-- [ ] Implement period selection, CSV and JSON ingestion, sample loader, validation, size limits and SHA-256 duplicate checks. Explain invalid rows and prevent duplicate totals.
-- [ ] Implement tax treatment, exclusions, rule priority, whole-word and RE2 matching, confidence and missing-factor handling. Test ambiguous, zero, negative and unsupported rows.
-- [ ] Snapshot factors and calculate cleaned spend × factor in kg CO₂e. Convert to tonnes and aggregate without premature rounding. Verify each sample row independently.
-- [ ] Build upload results, batch history, filters and transaction details. Check that excluded and pending spend remain visible.
+Follow [D4 and D7–D12](docs/DECISIONS.md). Stop for owner verification after each numbered checkpoint.
+
+- [ ] **1. Upload interface.** Add an authorized Ledger entry and upload screen in the existing workspace. Select month or calendar quarter, batch currency, tax exclusion and CSV, JSON or sample source. Show file details, limits and the selected date range. Use the approved prototype as a visual reference. Keep server submission disabled until implemented. Never show simulated upload success.
+- [ ] **2. Parsing and validation.** Parse CSV and JSON and route the sample through the same validation. Enforce limits, required fields and date boundaries. Reject an invalid batch as a whole with row-specific feedback. Preserve explicit row currencies.
+- [ ] **3. Duplicate detection.** Implement the PRD SHA-256 row fingerprint and occurrence counter. Distinguish legitimate repeats within a file from prior uploads in the same tenant. Retain excluded duplicates for audit.
+- [ ] **4. Cleaning.** Apply exclusions, flag non-positive amounts and strip applicable tax in the defined order. Preserve original amounts and reasons.
+- [ ] **5. Classification.** Apply priority, tenant tie-breaks, exact codes, normalized whole words and RE2. Use the first match and send unresolved or below-0.75 cases to review. AI is reserved for production.
+- [ ] **6. Calculation and persistence.** Select period-end factors by category, country and currency. Save factor snapshots, kg and tonnes, and separate spend totals and coverage per currency. Flag unavailable factors. Wire the real upload pipeline and verify rollback, tenant isolation and audit events.
+- [ ] **7. Ledger views.** Show results, history, filters and transaction details. Keep pending and excluded rows visible and distinguish spend by currency.
+- [ ] **8. Integration testing.** Reconcile the fixture row by row. Exercise file limits, replay, mixed currencies, out-of-period rejection and the 10,000-row processing target under five seconds. Record results and outstanding checks.
 
 Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yield five calculated, one excluded and one pending. Gross spend ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650, coverage 89.52%, gross **836.1695 tCO₂e**.
 

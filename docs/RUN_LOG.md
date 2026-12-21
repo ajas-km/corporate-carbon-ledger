@@ -117,3 +117,11 @@ The owner verified the Step 6 screens. Starting revision e9e0fc9 on feat/phase-1
 | TC-18 partial | Auditor quote request returned 403. Successful export is pending the reporting handler in Phase 1C. Repeat both parts then. |
 
 **Manual check** Sign in, refresh the dashboard, sign out and revisit /dashboard. Expect a return to /login. Review the open TC-18 dependency before beginning Phase 1B.
+
+### Phase 1B planning
+
+Reviewed the ledger intake and calculation requirements against the technical contracts and sample data at 67a157a. Recorded unresolved period and currency questions in the handoff. Planning only. No application or database changes, builds or test runs.
+
+### Phase 1B decisions and branch preparation
+
+The owner approved D8–D12, including the Phase 1A pull request workflow and production AI classification. Opened [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) from feat/phase-1a-foundation to main. Reviewed the tested foundation at 67a157a, checked the scoped files and credential exclusions, and recorded eight Phase 1B checkpoints. This planning update changes documentation only. Step 7 results remain the evidence for the app revision. TC-18 export stays pending.

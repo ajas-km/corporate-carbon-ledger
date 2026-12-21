@@ -12,6 +12,17 @@ Proposed acceptance checks include successful activation, single-use links, expi
 
 Keep [D6](DECISIONS.md) for individual and bulk changes. During pilot review, check whether reviewers can reconstruct the reason, actor and impact for each changed row. Evaluate extra controls only if the pilot or governance requirements justify them. Examples for discussion include a second reviewer for high-impact edits or supporting evidence for certain exclusions. No extra approval step or threshold has been approved.
 
+## AI-based transaction classification — planned for production
+
+The owner approved AI-based classification for production. The MVP continues to use deterministic rules. Proposed first use is to suggest categories for unresolved transactions and let reviewers accept or correct suggestions with a reason. Keep tax, duplicate and exclusion checks deterministic.
+
+Before integration, decide on data handling, model hosting, review thresholds and whether automatic acceptance is permitted. Evaluate on labeled examples against the rule-based baseline. Measure category accuracy, review workload and the effect of errors on reported emissions. Preserve model version, suggested category, decision history and human overrides. No model or provider has been selected.
+
+## Reporting calendars and currency conversion
+
+- **Planned** — Allow organizations to choose a fiscal calendar, including an April–March year. Preserve the original period definitions on historical batches and test boundaries before enabling comparisons.
+- **Evaluate** — Verified exchange-rate integration. Decide on source, rate date, rounding and version history before introducing converted totals. Preserve the original amounts and currencies. D10 applies until then.
+
 ## Database permissions — before real data
 
 Mongoose guards audit and retirement history in the demo. For production, restrict the application database user to find and insert on audit_logs and offset_retirements. Verify direct edits and deletes are denied. Manage collection and index changes separately with deployment privileges.
