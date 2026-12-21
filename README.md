@@ -4,6 +4,118 @@ An internship project for estimating Scope 3 emissions from spending records and
 
 **Status** — The local demo plan is approved. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
+See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
+
+## Run the Phase 1A foundation
+
+Use Node.js 24, npm and Docker Desktop with Linux containers. From the project root run the following commands once for setup.
+
+```sh
+npm --prefix backend ci
+npm --prefix frontend ci
+docker compose up -d --wait
+```
+
+The database uses a named volume and initializes a single-node replica set named rs0. Port 27018 is bound to loopback. This unauthenticated local database is for synthetic data only. The application uses direct connection mode because the replica member's Docker hostname is private to the Compose network.
+
+Before starting the API, copy backend/.env.example to backend/.env **only if absent**. Set JWT_SECRET to a unique random value. The following command generates one for local use. Keep it private and preserve any existing seed credentials.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+In separate terminals from the root run:
+
+```sh
+npm --prefix backend run dev
+```
+
+```sh
+npm --prefix frontend run dev
+```
+
+Open [System status](http://127.0.0.1:3000/status) and select **Check again**. Both rows should say **Connected**. The [proxied health endpoint](http://127.0.0.1:3000/api/v1/health) checks the API and writable database primary. No user accounts or seeds are needed at this checkpoint.
+
+For frontend overrides, copy frontend/.env.example to frontend/.env.local. Keep PORT and API_INTERNAL_URL in sync. Restart after editing.
+
+Run the following checks with both services running.
+
+```sh
+npm --prefix backend test
+npm --prefix backend run test:db
+npm --prefix backend run test:browser
+npm --prefix frontend run typecheck
+node scripts/check-health.mjs
+```
+
+The [Phase 1A browser test](backend/integration/phase1a.browser.js) needs both packages installed, Microsoft Edge and the running Docker replica set. It builds a separate copy of the frontend, uses the actual Next.js rewrite to an isolated Express instance and exercises all five roles against a temporary database. It does not need the normal development servers. The health script checks the normal running services separately.
+
+Stop each development server with Ctrl+C. Use `docker compose stop` to stop the database without deleting its volume. To resume, run `docker compose up -d --wait` and start the two servers again.
+
+## Authentication API
+
+Use /api/v1/auth through the Next.js origin. Send JSON and a matching Origin on writes. Browser requests use the HttpOnly accessToken cookie. Responses include a sanitized user and organization except on logout.
+
+| Route | Input and behavior |
+| --- | --- |
+| POST /register | fullName, organizationName, email, password and optional baseCurrency and country. Creates a workspace and signs in its ORG_ADMIN. |
+| POST /login | email and password. Inspect user.mustChangePassword before opening business pages. |
+| GET /me | Restore current identity and check user and organization status. |
+| POST /change-password | currentPassword and newPassword. Replaces the cookie and invalidates earlier sessions. |
+| POST /logout | Clears the browser cookie and records a logout for an active session. A separately copied token remains valid until expiry or password change. |
+
+Local defaults are a 12-hour session, 10 failed credential submissions per 15 minutes and 300 total auth requests per 15 minutes per server-observed IP. Local proxy clients share that IP. Bearer fallback is off by default. Only session management accepts temporary-password sessions.
+
+## Role and organization access
+
+Login, registration, password changes and session restoration return data.permissions alongside the user and organization. The server derives [permissions](backend/src/config/permissions.js) from live membership on each request. Temporary sessions have no business permissions. Auditors can manage their own sessions and read permitted business data.
+
+| Available API under /api/v1 | Scope |
+| --- | --- |
+| GET /org/current | Own organization |
+| GET /ledger/batches/:batchId and /ledger/transactions/:txnId | All roles, own organization only. Foreign and missing records both return 404. |
+| GET /admin/users | System and organization administrators. Paginated account summaries. |
+| PATCH /admin/users/:userId | Administrators can change role or status. Changes and audit entries commit together. The last active administrator is protected. |
+| GET /admin/audit-logs | Administrators and auditors. Paginated event metadata without raw snapshots. |
+
+Only system administrators can select another organization with the organizationId query parameter on user administration and audit history. Ledger and treasury scope never changes. Permissions for future modules are defined ahead of the handlers. An allowed request to an unfinished route still returns 404.
+
+## Try the authentication screens
+
+Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
+
+The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Live ledger calculations start in Phase 1B.
+
+## Database models
+
+The API initializes [nine Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
+
+To inspect the local collections without changing them, run the following command from the project root.
+
+```sh
+docker compose exec -T mongo mongosh carbon_ledger --quiet --eval "db.getCollectionNames().sort()"
+```
+
+- The ledger keeps repeat fingerprints for audit. The ingestion service will decide which rows are duplicates.
+- Manual decisions use `decisionReason` and `reviewNote`. The separate `reviewReason` describes why a row entered the queue.
+- Load a factor and save only changes to its active flag or end date. Publish a new version for changes to the calculation basis.
+- Audit logs and retirement records are append-only through the model hooks. Direct MongoDB writes bypass these hooks.
+- Document validation runs on create and save. Future query-based budget and inventory updates must use atomic bounds checks. Tenant authorization and reference ownership belong in the API and services.
+
+## Load the local demo
+
+For a fresh setup, copy backend/.env.example to backend/.env if absent. Set SEED_ADMIN_PASSWORD there to a unique temporary password with at least eight characters, an uppercase letter and a digit (maximum 72 bytes). Keep the file private. Never commit it. Run from the repository root with Docker running.
+
+```sh
+npm --prefix backend run seed
+```
+
+This runs `seed:admin` and then `seed:catalog`. Each command commits its changes and audit entries in one transaction. The commands target only the default local Docker URI. Rerunning preserves existing passwords, edited rules and project balances. Changing the environment password does not reset an existing account.
+
+On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions.
+
+The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is reserved for Phase 1B. Upload it for 2026-Q3 with INR and tax exclusion enabled once ingestion is available. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
+
 ## Try the prototype
 
 Open [prototype/index.html](prototype/index.html) locally in a browser. The sample is preloaded. Select Review, classify INV-1006 as Professional services, choose a reason and save. In Treasury, preview 10 tonnes and confirm the simulation. Return to Overview to compare gross and remaining estimates. Refresh to reset.

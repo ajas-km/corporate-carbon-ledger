@@ -1,0 +1,33 @@
+import { roles } from '../models/fields.js';
+
+const platform = ['SYSTEM_ADMIN'];
+const admins = [...platform, 'ORG_ADMIN'];
+const treasury = [...admins, 'TREASURY_MANAGER'];
+const analysts = [...admins, 'SUSTAINABILITY_ANALYST'];
+const contributors = [...treasury, 'SUSTAINABILITY_ANALYST'];
+
+// A missing permission always denies access. Session management is separate.
+const grants = {
+  'organization.read': roles,
+  'ledger.read': roles,
+  'ledger.upload': contributors,
+  'ledger.review': contributors,
+  'ledger.recalculate': analysts,
+  'analytics.read': roles,
+  'reports.export': roles,
+  'treasury.read': roles,
+  'treasury.quote': contributors,
+  'treasury.budget': treasury,
+  'treasury.retire': treasury,
+  'factors.read': admins,
+  'factors.manage': platform,
+  'projects.manage': platform,
+  'rules.manage': admins,
+  'users.manage': admins,
+  'audit.read': [...admins, 'AUDITOR_VIEWER'],
+};
+
+export function permissionsFor(user) {
+  if (user.mustChangePassword) return [];
+  return Object.keys(grants).filter(key => grants[key].includes(user.role));
+}

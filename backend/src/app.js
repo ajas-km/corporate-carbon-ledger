@@ -1,0 +1,33 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { authConfig } from './config/auth.js';
+import { authRouter } from './routes/auth.js';
+import { authenticate } from './middleware/session.js';
+import { denyAuditorWrites } from './middleware/access.js';
+import { business } from './routes/business.js';
+import { ApiError, errorHandler, requestContext, success, verifyOrigin } from './middleware/http.js';
+
+export function createApp(checkDatabase, config = authConfig()) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(requestContext, helmet(), cors({ origin: config.origins, credentials: true }));
+  app.use(cookieParser(), verifyOrigin(config), express.json({ limit: '1mb' }));
+  async function ready(_req, _res, next) {
+    try {
+      await checkDatabase();
+    } catch {
+      throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.');
+    }
+    next();
+  }
+  app.get('/api/v1/health', ready, (req, res) => success(req, res, { database: 'connected' }));
+  app.use('/api/v1/auth', ready, authRouter(config));
+  app.use('/api/v1', ready, authenticate(config), denyAuditorWrites, business);
+  app.use(() => {
+    throw new ApiError(404, 'NOT_FOUND', 'Endpoint not found.');
+  });
+  app.use(errorHandler);
+  return app;
+}

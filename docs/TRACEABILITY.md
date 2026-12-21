@@ -6,7 +6,7 @@ The table covers 254 source entries. Seven P2 entries are deferred. The remainin
 
 ## How to verify
 
-Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-tests). Each row gives the primary task, test action and expected result. Run dependent checks again at 1E. Replace Pending with a link to sanitized evidence and the tested commit. Use assertions and database comparisons for API work, screen recordings or screenshots for UI work and timed logs for benchmarks. No application checks have run yet.
+Use the [build checklist](../IMPLEMENTATION_PLAN.md#build-sequence-and-exit-tests). Each row gives the primary task, test action and expected result. Run dependent checks again at 1E. Replace Pending with a link to sanitized evidence and the tested commit. Use assertions and database comparisons for API work, screen recordings or screenshots for UI work and timed logs for benchmarks. Phase 1A model checks have started. The full release run remains pending.
 
 | Task | Work and verification |
 | --- | --- |
@@ -94,13 +94,13 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | Pending |
-| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | Pending |
-| S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | Pending |
-| S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | Pending |
-| S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | Pending |
-| S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | Pending |
-| S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | Pending |
+| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | [API and UI passed](RUN_LOG.md#step-6-authentication-screens) |
+| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | [Identity, permissions and UI passed](RUN_LOG.md#step-6-authentication-screens) |
+| S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
+| S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
+| S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
+| S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | [Denial passed, export pending](RUN_LOG.md#step-5-role-based-access-control) |
+| S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | Pending |
 | S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | Pending |
 | S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | Pending |
@@ -319,15 +319,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | Pending |
-| E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | Pending |
+| E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
+| E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | Pending |
 | E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Pending |
 | E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
 | E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
-| E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | Pending |
+| E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | Pending |
 | E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Pending |
 | E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | Pending |
@@ -335,12 +335,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Pending |
 | E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Pending |
 | E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Pending |
-| E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | Pending |
-| E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | Pending |
-| E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | Pending |
+| E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
+| E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | [Denial passed, export pending in Phase 1C](RUN_LOG.md#step-7-integration-review) |
+| E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
-| E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | Pending |
+| E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Pending |
-| E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | Pending |
+| E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
-| E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Pending |
+| E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |

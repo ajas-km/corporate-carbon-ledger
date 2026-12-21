@@ -1,0 +1,127 @@
+# Development run log
+
+Use this file to track each checkpoint, including failed attempts and repeat runs. Dates use the development machine’s local calendar. Commands run at the repository root unless specified. Report test counts as emitted by Node, which include parent suites in database runs. Exclude credentials, tokens, private paths, and raw request bodies.
+
+## 2026-12-21 · Reconstructed history
+
+These entries summarize earlier recorded command results and Git history. They were added during Step 4. No earlier tests were rerun solely to reconstruct this history.
+
+### Phase 0 · Planning and prototype
+
+| Checkpoint | Run and outcome |
+| --- | --- |
+| Repository setup · 898c27d | Initialized main and verified the remote commit. The GitHub CLI was unavailable, so setup used the signed-in Git account. |
+| Requirements · 09b082e | Checked 254 page and requirement references across the two PDFs. Preserved 16 reused IDs by page. Recorded the missing PR-LED-06 reference and resolved it as a documentation error in D2. |
+| Prototype · 97d6efb | Headless Edge closed in the sandbox. The authorized local rerun passed the sample upload preview, required review reason, Other note, gross change from 836.1695 to 852.4055 tCO₂e, cancellation, 10-tonne simulation and 375 px width check. Owner approved the prototype. |
+
+### Phase 1A Step 1 · Local foundation
+
+**Commit** a405875
+
+- Started Docker Desktop and installed pinned dependencies. The first MongoDB download ended early. A subsequent registry lookup failed. Retrying Docker Compose completed the download and established rs0 as writable primary.
+- Ran docker compose up -d --wait, npm --prefix frontend run build, npm --prefix frontend run typecheck and npm --prefix backend test. Build, types and two health tests passed.
+- The sandbox closed the background processes. Started both servers outside it. The browser showed API connected and MongoDB unavailable while the image downloaded. After automatic reconnection, node scripts/check-health.mjs and the browser refresh showed both connected.
+- Owner verified both connections. No feature data was present.
+
+### Phase 1A Step 2 · Models and indexes
+
+**Commit** 4a8a659
+
+- npm --prefix backend test reported 9 passes. The database command timed out in the sandbox. With local Docker access, the first run exposed an emission factor changing from 0.25 to 1 despite an immutable field setting.
+- Added explicit write guards and checked that publishing a new version preserves the original. Repeated npm --prefix backend run test:db with 8 passes. TC-23 verified append-only history through Mongoose operations.
+- Checked the live database and both health endpoints. Confirmed 9 empty collections, 32 secondary indexes and a writable replica set. Owner verified the collection list.
+
+### Phase 1A Step 3 · Demo seeds
+
+**Commit** 73d5f5d
+
+- Installed bcryptjs after the sandbox registry lookup failed. Confirmed the local credential file was ignored. Ran npm --prefix backend run seed:admin twice. First run created one administrator, second created zero.
+- Applied D7 after approval. Ran npm --prefix backend test and npm --prefix backend run test:db. Each reported 9 passes. An intentional invalid project fixture caused the expected transaction rollback. The rerun preserved changed rule details, project balance and password hash.
+- Ran npm --prefix backend run seed twice. Both final counts were 1 platform organization, 1 user, 7 factors, 11 rules, 3 projects and 23 audit events. The second run added nothing. All factors started on 1 January 2026. Opening balances were 3,200, 5,400 and 9,100 tonnes.
+- Health checks passed. The seven-row CSV remains a fixture for Phase 1B. No ledger or retirement records were seeded.
+
+## 2026-12-21 · Recorded during development
+
+### Step 4 Authentication API
+
+**Scope** Phase 1A on feat/phase-1a-foundation. Registration, login, session restoration, password change and logout. Tests used disposable databases on the local Docker replica set. No sign-in or password change was performed on the demo administrator.
+
+| Run | Result | Evidence or action |
+| --- | --- | --- |
+| Install authentication dependencies | Retried successfully | Sandbox npm lookup returned ENOTFOUND. Authorized install added 22 packages and reported zero vulnerabilities. |
+| Configure backend | Passed | Generated a local JWT secret without printing it. Verified backend/.env stays ignored. Server reloaded and initialized indexes. |
+| npm --prefix backend test | 9 passed initially, 11 after new tests | Existing health and model checks passed. Added production cookie configuration, malformed input, disallowed origins, login input validation and rate-limit recovery. |
+| npm --prefix backend run test:db | 13 passed initially | Verified atomic registration, rollback of duplicate workspace creation, login, session restore, logout audit, suspension checks, forced password change and invalidation of previous sessions. |
+| Live Next.js proxy | Passed | GET /api/v1/auth/me returned 401 without a cookie. Empty login JSON returned 400. Signed-out logout returned 401 with a cookie-clearing header. |
+| Rate-limit refinement | Passed | Excluded successful attempts from the stricter credential quota. Added a successful login after the shortened test window expired. |
+| Final unit and database runs | 11 and 14 passed, zero failed or skipped | [Unit checks](../backend/test/auth.test.js) and [database checks](../backend/integration/auth.test.js). TC-19 and TC-21 passed. TC-25 covers login here. Filter validation remains pending. |
+| node scripts/check-health.mjs | Passed | Both the Express and Next.js health endpoints returned connected after the final change. |
+
+**Manual check** Open the [session endpoint](http://127.0.0.1:3000/api/v1/auth/me) while signed out. Expect HTTP 401 and UNAUTHORIZED. This verifies anonymous access is denied. The browser login UI and role-specific permissions are still pending.
+
+**Follow-up** Run the full role and UI flows after Steps 5 and 6. See [production upgrades](PRODUCTION_UPGRADES.md) for logout and deployment limitations.
+
+### Step 5 Role-based access control
+
+**Scope** Phase 1A on feat/phase-1a-foundation. Added [permission definitions](../backend/src/config/permissions.js), protected business routes, scoped ledger reads, user access changes and audit metadata. The replica-set tests used two synthetic companies and one platform organization in a separate temporary database.
+
+| Run | Outcome |
+| --- | --- |
+| npm --prefix backend test | 17 passed on both runs. [Permission tests](../backend/test/access.test.js) checked all five roles, unknown roles and temporary sessions. |
+| npm --prefix backend run test:db | 22 passed initially. Mongoose warned about the deprecated new option. Switched to returnDocument after, applied the auditor write guard across business routes and added a DELETE check. |
+| Database rerun | 22 passed, none skipped. [Access tests](../backend/integration/access.test.js) covered TC-01, TC-02, TC-09, TC-17 and the quote denial in TC-18. Two concurrent suspensions produced one 200 and one 409 with one active admin left and one audit event. |
+| node scripts/check-health.mjs and anonymous GET /api/v1/ledger/batches | Both services connected. The Next.js proxy returned 401 UNAUTHORIZED on both signed-out checks. |
+
+**Manual check** While signed out, open the [batch endpoint](http://127.0.0.1:3000/api/v1/ledger/batches) and confirm UNAUTHORIZED. Check [system status](http://127.0.0.1:3000) for both connections.
+
+**Remaining** Role-aware screens are Step 6. TC-18 still needs a successful report download in Phase 1C. Repeat the permission checks as each business handler is implemented.
+
+### Step 6 Authentication screens
+
+**Scope** Local Next.js login, organization registration, mandatory password change, session restoration, sign-out, role-aware workspace and read-only team and audit views. The connection screen moved to /status.
+
+| Run | Result |
+| --- | --- |
+| npm --prefix frontend run build and npm --prefix frontend run typecheck | Both passed before and after the final layout and sign-out adjustments. |
+| Headless Edge, first attempt | The live signed-out dashboard redirected to login and both status checks connected. The test harness then changed the API port and lost the session cookie after registration. |
+| Browser retry | Forwarding requests through a same-origin test proxy fixed cookie handling. Registration, refresh, team list, audit history and logout passed. Password mismatch appeared, but the test selector also matched the Next.js route announcer. Scoped the selector to the form. |
+| Full walkthrough and final repeat | Passed twice with disposable accounts for all five roles. Checked rejected credentials, forced password change, mismatched confirmation, navigation restrictions and sign-out. Inspected 1280 px desktop and 375 px mobile layouts. |
+
+**Test boundary** Browser tests used the running frontend with an isolated Express instance and a temporary Docker database for authenticated requests. The local test harness was kept outside Git. The seeded administrator was untouched. A live signed-in check through the normal proxy remains part of manual verification.
+
+**Manual check** Visit [Sign in](http://127.0.0.1:3000/login), register a synthetic organization, refresh the workspace and sign out. Alternatively, use the seeded administrator and replace its temporary password. Verify that revisiting /dashboard after sign-out returns to login.
+
+## 2026-12-22 · Phase 1A
+
+### Step 7 Integration review
+
+The owner verified the Step 6 screens. Starting revision e9e0fc9 on feat/phase-1a-foundation. Added a repeatable [browser integration test](../backend/integration/phase1a.browser.js). Its Next.js build uses the same rewrite configuration as the application, with a dedicated local Express instance and a new MongoDB test database. No Playwright API interception or demo credentials are used.
+
+| Run | Result |
+| --- | --- |
+| Install playwright-core 1.62.1 as a development dependency | First attempt could not resolve the npm registry. Authorized retry installed one package and reported zero vulnerabilities in the backend audit. |
+| npm --prefix frontend run typecheck | Passed. |
+| npm --prefix backend test | 17 passed, zero failed or skipped. Includes all five permission sets and the temporary-session restriction. |
+| npm --prefix backend run test:db | 22 reported passes including parent suites, zero failed or skipped. Verified transactions, repeatable seeds, account changes, role boundaries, tenant isolation and concurrent admin protection on the Docker replica set. |
+| node scripts/check-health.mjs | Both running services reported connected. A separate anonymous GET through port 3000 to /api/v1/ledger/batches returned 401 UNAUTHORIZED. |
+| npm --prefix backend run test:browser | One end-to-end test passed. Built Next.js in an isolated directory and opened Edge at desktop and mobile widths. Verified registration, HttpOnly and SameSite cookie flags, refresh, team and audit visibility, sign-out, forced password change, mismatch feedback, old password rejection and re-login. All five roles passed. No uncaught page errors. Temporary build and database cleanup completed. |
+
+**Phase 1A gate** Seven cases passed on the current implementation. Node test totals and PRD case counts measure different things.
+
+| PRD checks | Evidence |
+| --- | --- |
+| TC-01, TC-02, TC-17 | [Access tests](../backend/integration/access.test.js) verify anonymous denial, denied factor writes and last-admin protection. |
+| TC-19, TC-21 | [Auth tests](../backend/integration/auth.test.js) verify foreign origins, suspended sessions and login recovery after throttling. |
+| TC-23 | [Model tests](../backend/integration/models.test.js) verify immutable audit and retirement records. |
+| TC-25 | [Login validation](../backend/test/auth.test.js) rejects an object-valued email and the access tests reject an operator-shaped audit filter. Repeat on new filters as they ship. |
+| TC-18 partial | Auditor quote request returned 403. Successful export is pending the reporting handler in Phase 1C. Repeat both parts then. |
+
+**Manual check** Sign in, refresh the dashboard, sign out and revisit /dashboard. Expect a return to /login. Review the open TC-18 dependency before beginning Phase 1B.
+
+### Phase 1B planning
+
+Reviewed the ledger intake and calculation requirements against the technical contracts and sample data at 67a157a. Recorded unresolved period and currency questions in the handoff. Planning only. No application or database changes, builds or test runs.
+
+### Phase 1B decisions and branch preparation
+
+The owner approved D8–D12, including the Phase 1A pull request workflow and production AI classification. Opened [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) from feat/phase-1a-foundation to main. Reviewed the tested foundation at 67a157a, checked the scoped files and credential exclusions, and recorded eight Phase 1B checkpoints. This planning update changes documentation only. Step 7 results remain the evidence for the app revision. TC-18 export stays pending.

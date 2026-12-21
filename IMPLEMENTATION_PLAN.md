@@ -5,13 +5,13 @@
 
 **Scope** — Both supplied PDFs, covering all Phase 1 P0 and P1 requirements. Use the standalone PRD (49 pages) for product behavior, including §§21–30, and consolidated v4.0 (60 pages) for contracts and verification. Raise conflicts for the owner's decision before implementing affected behavior. P2 and Phase 2 features such as saved views and supplier-specific calculations remain outside this milestone.
 
-**Working agreement** — Each checkbox is a checkpoint. Present the intended change and any decisions first. After each task, show the diff summary, automated results and a short manual check. Wait for owner verification before continuing. Delivery priority is as soon as possible. No fixed date was specified.
+**Working agreement** — Each checkbox is a checkpoint. Update the [development run log](docs/RUN_LOG.md) with commands, results, failures, fixes and remaining checks at every step. Present the intended change and any decisions first. After each task, show the diff summary, automated results and a short manual check. Wait for owner verification before continuing. Delivery priority is as soon as possible. No fixed date was specified.
 
 ## 0 · Before code
 
 - [x] Plan approved. Use a public GitHub repository and Docker-based local MongoDB replica set. Tooling inspected. Verify the Docker engine before bringing up the database in 1A.
 - [x] Review the [verification matrix](docs/TRACEABILITY.md) and record [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md).
-- [ ] Review a clickable sample-data prototype of the dashboard, upload result, review and retirement confirmation. Verify that a first-time user can explain the numbers and identify the next action.
+- [x] Owner approved the clickable sample-data prototype for development. Validate first-time usability in the application walkthrough.
 
 ## UI direction
 
@@ -81,19 +81,29 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 
 ### 1A · Foundation and identity
 
-- [ ] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
-- [ ] Implement nine models, indexes, append-only protection and repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
-- [ ] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
-- [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
+- [x] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
+- [x] Implement nine models, indexes and append-only protection. Verify against an isolated Docker test database.
+- [x] Implement repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
+- [x] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
+- [x] Apply business permissions for all five roles. Test cross-tenant IDs, scoped administration, audit access and last-admin protection.
+- [x] Build session screens and role-aware navigation. Verify the visible actions for all five roles.
 
-Gate — connected health response and TC-01, 02, 17, 18, 19, 21, 23, 25. Recheck dependent cases once their screens exist.
+- [x] Run the [Step 7 integration review](docs/RUN_LOG.md#step-7-integration-review) through the actual Next.js rewrite, Express and an isolated MongoDB replica set.
+
+Gate — health connected. TC-01, 02, 17, 19, 21, 23 and 25 passed on current routes. TC-18 remains open until the auditor can download an export in Phase 1C. Recheck dependent cases once their features exist.
 
 ### 1B · Ledger and calculation
 
-- [ ] Implement period selection, CSV and JSON ingestion, sample loader, validation, size limits and SHA-256 duplicate checks. Explain invalid rows and prevent duplicate totals.
-- [ ] Implement tax treatment, exclusions, rule priority, whole-word and RE2 matching, confidence and missing-factor handling. Test ambiguous, zero, negative and unsupported rows.
-- [ ] Snapshot factors and calculate cleaned spend × factor in kg CO₂e. Convert to tonnes and aggregate without premature rounding. Verify each sample row independently.
-- [ ] Build upload results, batch history, filters and transaction details. Check that excluded and pending spend remain visible.
+Follow [D4 and D7–D12](docs/DECISIONS.md). Stop for owner verification after each numbered checkpoint.
+
+- [ ] **1. Upload interface.** Add an authorized Ledger entry and upload screen in the existing workspace. Select month or calendar quarter, batch currency, tax exclusion and CSV, JSON or sample source. Show file details, limits and the selected date range. Use the approved prototype as a visual reference. Keep server submission disabled until implemented. Never show simulated upload success.
+- [ ] **2. Parsing and validation.** Parse CSV and JSON and route the sample through the same validation. Enforce limits, required fields and date boundaries. Reject an invalid batch as a whole with row-specific feedback. Preserve explicit row currencies.
+- [ ] **3. Duplicate detection.** Implement the PRD SHA-256 row fingerprint and occurrence counter. Distinguish legitimate repeats within a file from prior uploads in the same tenant. Retain excluded duplicates for audit.
+- [ ] **4. Cleaning.** Apply exclusions, flag non-positive amounts and strip applicable tax in the defined order. Preserve original amounts and reasons.
+- [ ] **5. Classification.** Apply priority, tenant tie-breaks, exact codes, normalized whole words and RE2. Use the first match and send unresolved or below-0.75 cases to review. AI is reserved for production.
+- [ ] **6. Calculation and persistence.** Select period-end factors by category, country and currency. Save factor snapshots, kg and tonnes, and separate spend totals and coverage per currency. Flag unavailable factors. Wire the real upload pipeline and verify rollback, tenant isolation and audit events.
+- [ ] **7. Ledger views.** Show results, history, filters and transaction details. Keep pending and excluded rows visible and distinguish spend by currency.
+- [ ] **8. Integration testing.** Reconcile the fixture row by row. Exercise file limits, replay, mixed currencies, out-of-period rejection and the 10,000-row processing target under five seconds. Record results and outstanding checks.
 
 Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yield five calculated, one excluded and one pending. Gross spend ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650, coverage 89.52%, gross **836.1695 tCO₂e**.
 
@@ -103,7 +113,7 @@ Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yie
 - [ ] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.
 - [ ] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
 
-Gate — TC-04, 07, 09, 24. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
+Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a successful export for TC-18. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
 
 ### 1D · Green treasury
 

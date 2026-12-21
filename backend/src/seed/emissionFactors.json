@@ -1,0 +1,72 @@
+[
+  {
+    "factorCode": "EF-IN-FREIGHT-2026-V1",
+    "category": "FREIGHT_LOGISTICS",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.42,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-METALS-2026-V1",
+    "category": "RAW_MATERIALS_METALS",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.68,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-PACKAGING-2026-V1",
+    "category": "PACKAGING",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.25,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-CLOUD-2026-V1",
+    "category": "CLOUD_IT_SERVICES",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.14,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-TRAVEL-2026-V1",
+    "category": "BUSINESS_TRAVEL",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.31,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-OFFICE-2026-V1",
+    "category": "OFFICE_FACILITIES",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.18,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  },
+  {
+    "factorCode": "EF-IN-PROFSERV-2026-V1",
+    "category": "PROFESSIONAL_SERVICES",
+    "region": "IN",
+    "currencyOrUnit": "INR",
+    "factorValueKgCo2e": 0.09,
+    "version": "v1.0",
+    "sourceName": "Curated India Spend-Based Baseline",
+    "isActive": true
+  }
+]

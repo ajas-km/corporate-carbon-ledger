@@ -1,0 +1,84 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { roles } from '../models/fields.js';
+import { AuditLog, LedgerBatch, LedgerTransaction, Organization, User } from '../models/index.js';
+import { authorize, notFound, objectId } from '../middleware/access.js';
+import { success } from '../middleware/http.js';
+import { scopedRecord, updateAccess, userView } from '../services/access.js';
+import { validate } from '../validators/auth.js';
+
+const id = z.string().regex(/^[a-f0-9]{24}$/i);
+const pagination = z.strictObject({
+  page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int()).default(1),
+  limit: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int().max(100)).default(25),
+  organizationId: id.optional(),
+});
+const auditQuery = pagination.extend({
+  actorId: id.optional(), actionType: z.string().trim().max(60).optional(),
+  targetCollection: z.string().trim().max(60).optional(),
+  from: z.string().pipe(z.coerce.date()).optional(), to: z.string().pipe(z.coerce.date()).optional(),
+});
+const edit = z.strictObject({
+  role: z.enum(roles).optional(), status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
+}).refine(data => data.role || data.status, 'Provide a role or status.');
+
+async function list(req, res, Model, schema, projection, format) {
+  const { page, limit, actorId, actionType, targetCollection, from, to } = validate(schema, req.query);
+  const filter = { ...req.scope };
+  if (actorId) filter.actorId = actorId;
+  if (actionType) filter.actionType = actionType;
+  if (targetCollection) filter.targetCollection = targetCollection;
+  if (from || to) filter.createdAt = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
+  const [records, total] = await Promise.all([
+    Model.find(filter).select(projection).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+    Model.countDocuments(filter),
+  ]);
+  success(req, res, records.map(format), 200, { page, limit, total, totalPages: Math.ceil(total / limit) });
+}
+
+export const business = Router();
+business.get('/org/current', authorize('organization.read'), async (req, res) => {
+  const org = await Organization.findById(req.scope.organizationId).select('-__v').lean();
+  if (!org) throw notFound();
+  success(req, res, org);
+});
+business.get('/ledger/batches/:batchId', authorize('ledger.read'), async (req, res) => {
+  success(req, res, await scopedRecord(LedgerBatch, req.scope, objectId(req.params.batchId)));
+});
+business.get('/ledger/transactions/:txnId', authorize('ledger.read'), async (req, res) => {
+  success(req, res, await scopedRecord(LedgerTransaction, req.scope, objectId(req.params.txnId)));
+});
+business.get('/admin/users', authorize('users.manage'), async (req, res) => {
+  await list(req, res, User, pagination, 'fullName email organizationId role status lastLoginAt mustChangePassword', userView);
+});
+business.patch('/admin/users/:userId', authorize('users.manage'), async (req, res) => {
+  const changes = validate(edit, req.body);
+  success(req, res, await updateAccess(req.identity.user, req.scope, objectId(req.params.userId), changes));
+});
+business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
+  await list(req, res, AuditLog, auditQuery,
+    'organizationId actorId actorRole actionType targetCollection targetId createdAt', event => event.toJSON());
+});
+
+// Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
+business.patch('/org/treasury-budget', authorize('treasury.budget'));
+business.get('/ledger/batches', authorize('ledger.read'));
+business.get('/ledger/transactions', authorize('ledger.read'));
+business.post(['/ledger/batches/upload', '/ledger/batches/sample'], authorize('ledger.upload'));
+business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'));
+business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'));
+business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));
+business.get(['/analytics/overview', '/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
+business.get('/analytics/export', authorize('reports.export'));
+business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
+business.post('/treasury/quotes', authorize('treasury.quote'));
+business.post('/treasury/retirements', authorize('treasury.retire'));
+business.get('/admin/emission-factors', authorize('factors.read'));
+business.post('/admin/emission-factors', authorize('factors.manage'));
+business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'));
+business.post('/admin/projects', authorize('projects.manage'));
+business.patch('/admin/projects/:projectId', authorize('projects.manage'));
+business.get('/admin/mapping-rules', authorize('rules.manage'));
+business.post('/admin/mapping-rules', authorize('rules.manage'));
+business.patch('/admin/mapping-rules/:ruleId', authorize('rules.manage'));
+business.post('/admin/users', authorize('users.manage'));
