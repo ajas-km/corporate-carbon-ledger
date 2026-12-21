@@ -18,4 +18,6 @@ Mongoose guards audit and retirement history in the demo. For production, restri
 
 ## Other production readiness work
 
+Replace the [D7 demo defaults](DECISIONS.md) with documented effective dates for approved factors. Verify issued, previously used and available quantities independently before any real inventory import. Keep the local bootstrap account and credentials out of production.
+
 Before real data or users, revisit approved factors and licensing, privacy and retention, backup restoration, monitoring, hosting and support under the [implementation plan](../IMPLEMENTATION_PLAN.md#after-local-approval). Live registry transactions require a separate decision.

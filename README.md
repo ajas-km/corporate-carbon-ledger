@@ -57,6 +57,20 @@ docker compose exec -T mongo mongosh carbon_ledger --quiet --eval "db.getCollect
 - Audit logs and retirement records are append-only through the model hooks. Direct MongoDB writes bypass these hooks.
 - Document validation runs on create and save. Future query-based budget and inventory updates must use atomic bounds checks. Tenant authorization and reference ownership belong in the API and services.
 
+## Load the local demo
+
+For a fresh setup, copy backend/.env.example to backend/.env if absent. Set SEED_ADMIN_PASSWORD there to a unique temporary password with at least eight characters, an uppercase letter and a digit (maximum 72 bytes). Keep the file private. Never commit it. Run from the repository root with Docker running.
+
+```sh
+npm --prefix backend run seed
+```
+
+This runs `seed:admin` and then `seed:catalog`. Each command commits its changes and audit entries in one transaction. The commands target only the default local Docker URI. Rerunning preserves existing passwords, edited rules and project balances. Changing the environment password does not reset an existing account.
+
+On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions. Authentication comes in the next step.
+
+The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is reserved for Phase 1B. Upload it for 2026-Q3 with INR and tax exclusion enabled once ingestion is available. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
+
 ## Try the prototype
 
 Open [prototype/index.html](prototype/index.html) locally in a browser. The sample is preloaded. Select Review, classify INV-1006 as Professional services, choose a reason and save. In Treasury, preview 10 tonnes and confirm the simulation. Return to Overview to compare gross and remaining estimates. Refresh to reset.

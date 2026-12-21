@@ -1,0 +1,41 @@
+[
+  {
+    "projectCode": "PRJ-VCS-2041",
+    "name": "Sundarbans & Coastal Mangrove Restoration",
+    "registry": "VERRA_VCS",
+    "projectType": "REFORESTATION_NATURE",
+    "country": "India",
+    "vintageYear": 2025,
+    "pricePerTonne": 1150,
+    "currency": "INR",
+    "availableTonnes": 3200,
+    "verificationStatus": "VERIFIED",
+    "isActive": true
+  },
+  {
+    "projectCode": "PRJ-GS-3089",
+    "name": "Rural Improved Clean Cookstoves Initiative",
+    "registry": "GOLD_STANDARD",
+    "projectType": "CLEAN_COOKSTOVES",
+    "country": "India",
+    "vintageYear": 2025,
+    "pricePerTonne": 950,
+    "currency": "INR",
+    "availableTonnes": 5400,
+    "verificationStatus": "VERIFIED",
+    "isActive": true
+  },
+  {
+    "projectCode": "PRJ-GS-4112",
+    "name": "Utility Solar & Wind Grid Transition Bundle",
+    "registry": "GOLD_STANDARD",
+    "projectType": "CLEAN_ENERGY",
+    "country": "India",
+    "vintageYear": 2024,
+    "pricePerTonne": 780,
+    "currency": "INR",
+    "availableTonnes": 9100,
+    "verificationStatus": "VERIFIED",
+    "isActive": true
+  }
+]

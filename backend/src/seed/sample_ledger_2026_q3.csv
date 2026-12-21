@@ -1,0 +1,8 @@
+externalTxnId,txnDate,vendorName,description,accountCode,rawAmount,taxAmount,currency
+INV-1001,2026-07-05,FastTrack Cargo Ltd,Interstate freight shipping batch #14,5110,250000,45000,INR
+INV-1002,2026-07-12,Bharat Steel & Alloys,Cold-rolled steel coils procurement,5120,1200000,216000,INR
+INV-1003,2026-07-18,EcoPack Corrugated,Carton boxes and protective mailers,5130,180000,32400,INR
+INV-1004,2026-07-25,CloudScale Systems,Production cloud hosting and DB cluster,5210,140000,25200,INR
+INV-1005,2026-08-03,GST Tax Treasury,Quarterly GST remittance payment,2190,318600,0,INR
+INV-1006,2026-08-14,Apex Global Supply,Miscellaneous vendor supply & services,5990,220000,39600,INR
+INV-1007,2026-08-29,SkyWay Corporate Travel,Domestic flight bookings for sales team,5310,95000,4750,INR
