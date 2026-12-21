@@ -2,7 +2,7 @@
 
 ## Resume here · Phase 1B
 
-**Next action** — Implement Step 1 (upload interface) only on `feat/phase-1b-ledger` after verifying it descends from the merged [Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1). Phase 1A application code was tested at 67a157a. Phase 1B planning is approved. No Phase 1B application code has been written.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. The local and remote `feat/phase-1b-ledger` branches started at that commit. **Next action** — Verify the branch and implement Step 1 (upload interface) only. Phase 1A application code was tested at 67a157a. Phase 1B planning is approved. No Phase 1B application code has been written.
 
 Read [D1–D12](DECISIONS.md), the [eight checkpoints](../IMPLEMENTATION_PLAN.md#1b--ledger-and-calculation), the matrix and run log. Inspect frontend/AGENTS.md, the current workspace, session permissions, /org/current, and prototype/index.html. The source PDFs are corporate_carbon_ledger_standalone_prd.pdf and corporate_carbon_ledger_prd_v4_0.pdf. Refer to §§6–7, 15–19 and Appendices A–B as needed.
 

@@ -125,3 +125,7 @@ Reviewed the ledger intake and calculation requirements against the technical co
 ### Phase 1B decisions and branch preparation
 
 The owner approved D8–D12, including the Phase 1A pull request workflow and production AI classification. Opened [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) from feat/phase-1a-foundation to main. Reviewed the tested foundation at 67a157a, checked the scoped files and credential exclusions, and recorded eight Phase 1B checkpoints. This planning update changes documentation only. Step 7 results remain the evidence for the app revision. TC-18 export stays pending.
+
+### Phase 1B branch ready
+
+GitHub merged [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) at 6fa053b after planning commit c4c3e79. GitHub reported no automated check runs. Verification relied on the local Step 7 run and review of the documentation-only changes since that run. Fast-forwarded local main, created feat/phase-1b-ledger and confirmed both remote branches pointed at 6fa053b before this handoff update. No deployment or Phase 1B application changes.
