@@ -1,0 +1,127 @@
+# Corporate Carbon Ledger & Green Treasury Manager
+## Local MVP implementation plan · Approved
+
+**Goal** — Demonstrate the entire Phase 1 workflow on a local machine with illustrative data. Keep the real database, permissions, calculations, transactions and audit history. Simulate the offset provider. No live purchases, registry claims, deployment or real customer data.
+
+**Scope** — Both supplied PDFs, covering all Phase 1 P0 and P1 requirements. Use the standalone PRD (49 pages) for product behavior, including §§21–30, and consolidated v4.0 (60 pages) for contracts and verification. Raise conflicts for the owner's decision before implementing affected behavior. P2 and Phase 2 features such as saved views and supplier-specific calculations remain outside this milestone.
+
+**Working agreement** — Each checkbox is a checkpoint. Present the intended change and any decisions first. After each task, show the diff summary, automated results and a short manual check. Wait for owner verification before continuing. Delivery priority is as soon as possible. No fixed date was specified.
+
+## 0 · Before code
+
+- [x] Plan approved. Use a public GitHub repository and Docker-based local MongoDB replica set. Tooling inspected. Verify the Docker engine before bringing up the database in 1A.
+- [ ] Build a traceability table covering each Phase 1 requirement, story, standalone acceptance scenario and TC-01 through TC-25. Record source page, task, expected result, test and evidence. Resolve any conflicting definitions or missing API fields before the affected task.
+- [ ] Review a clickable sample-data prototype of the dashboard, upload result, review and retirement confirmation. Verify that a first-time user can explain the numbers and identify the next action.
+
+## UI direction
+
+Public product documentation reviewed for workflow ideas, without hands-on benchmarking.
+
+| Reference | Useful pattern | Application to this demo |
+| --- | --- | --- |
+| [Watershed](https://watershed.com/blog/climate-data-engine) | Automatic categorization, anomaly flags and drill-down | After upload, show what was calculated, excluded and unresolved. Open the exact rows from each count. |
+| [Persefoni](https://www.persefoni.com/business/carbon-footprint-measurement-analytics) | Detailed emissions ledger | A transaction panel shows original amount, tax adjustment, rule, factor version, arithmetic and review history together. |
+| [Microsoft Sustainability Manager](https://learn.microsoft.com/en-us/industry/sustainability/report-dashboard) | Filtered executive overview | Keep organization and period visible throughout. Carry the same filters into detail and export. |
+
+Use a light background, dark text, teal actions, amber review labels and text alongside color. Use Indian currency formatting for INR, aligned numbers and explicit units. Prioritize readable tables and ranked horizontal bars. Provide keyboard navigation, visible focus, chart alternatives, mobile layouts and actionable empty, loading, error and forbidden states.
+
+**Navigation** — Login and registration lead to Overview, Ledger (upload, batches, transactions), Review with pending count, Treasury (budget, projects, history) and permitted Administration pages. Place export next to the filtered results. Show a persistent sample-data notice and label simulated retirements everywhere.
+
+**First visit** — Offer “Load sample ledger” or “Upload file” to authorized users. An empty dashboard explains how data arrives. After loading, lead with gross estimated emissions and spend coverage. Show “1 transaction needs review” beside the estimate. Keep simulated retired tonnes and remaining footprint separate. After review, explain the change and link back to the updated breakdown.
+
+**Usability check** — Without coaching, can a reviewer find the unresolved invoice, explain the factor, correct it and verify the change? Can a manager explain why a simulated retirement leaves gross emissions unchanged? Record points of confusion and revise before demo sign-off.
+
+## Architecture and data
+
+Next.js App Router with React and TypeScript → same-origin /api/v1 proxy → Node.js and Express in JavaScript ES modules → Mongoose → local MongoDB replica set. Validate requests with Zod. Use HttpOnly JWT cookies, origin checks on writes and server-side tenant and role enforcement. Follow v4.0 §§14–19 for schemas, indexes, errors and session behavior.
+
+- frontend/src/ — app, components, lib, types
+- backend/src/ — config, middleware, models, validators, services, controllers, routes, utils, seed, app.js and server.js
+- Proposed supporting files — tests and fixtures per package, root README, environment examples and docs for verification evidence.
+
+| Collection | Relationships and safeguards |
+| --- | --- |
+| organizations | Tenant root with currency, platform flag and treasury budget |
+| users | One organization per user, role and active status. Protect the last administrator. |
+| ledger_batches | Organization, uploader, period, file fingerprint, status and summary. Enforce duplicate policy. |
+| ledger_transactions | Parent batch and tenant, original row, cleaned amount, decision, review metadata and factor snapshot |
+| category_mapping_rules | Global or tenant rules with priority and safe matching |
+| emission_factors | Versioned category, geography, currency, unit, effective dates and source |
+| offset_projects | Unique project code, eligibility, price and available tonnes |
+| offset_retirements | Organization, actor, period, project, price snapshot and unique simulated certificate and retirement references |
+| audit_logs | Append-only actor, tenant, action, target, time and safe before/after evidence |
+
+### Permissions
+
+All five roles can read scoped ledger, dashboard and retirement data and export permitted reports. Enforce scope on direct API requests as well as navigation. System administrators use their platform organization for ordinary operations and explicit cross-organization scope only where permitted.
+
+| Role | Additional capabilities |
+| --- | --- |
+| SYSTEM_ADMIN | All operational actions, global factors, rules, projects, users and audit access |
+| ORG_ADMIN | Upload, review, recalculate, quote, manage budget, retire, manage tenant users and rules, read factors and tenant audit |
+| TREASURY_MANAGER | Upload, review, quote, manage budget and retire |
+| SUSTAINABILITY_ANALYST | Upload, review, recalculate and preview quotes |
+| AUDITOR_VIEWER | Read-only including tenant audit. No quote requests or business writes. |
+
+### API inventory
+
+Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, response envelopes, validation, permissions and error codes.
+
+| Area | Methods and paths |
+| --- | --- |
+| Service and session | GET /health, /auth/me · POST /auth/register, /auth/login, /auth/logout |
+| Organization | GET /org/current · PATCH /org/treasury-budget |
+| Batches | POST /ledger/batches/upload, /ledger/batches/sample, /ledger/batches/:batchId/recalculate · GET /ledger/batches, /ledger/batches/:batchId |
+| Transactions | GET /ledger/transactions, /ledger/transactions/:txnId · PATCH /ledger/transactions/:txnId/review · POST /ledger/transactions/bulk-review |
+| Analytics | GET /analytics/overview, /analytics/hotspots/categories, /analytics/hotspots/vendors, /analytics/export |
+| Treasury | GET /treasury/projects, /treasury/retirements · POST /treasury/quotes, /treasury/retirements |
+| Administration | GET and POST /admin/emission-factors, /admin/mapping-rules, /admin/users · POST /admin/projects · PATCH each of these four resources by ID · GET /admin/audit-logs |
+
+## Build sequence and exit tests
+
+### 1A · Foundation and identity
+
+- [ ] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
+- [ ] Implement nine models, indexes, append-only protection and repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
+- [ ] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Test invalid credentials, disabled accounts and forbidden origins.
+- [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
+
+Gate — connected health response and TC-01, 02, 17, 18, 19, 21, 23, 25. Recheck dependent cases once their screens exist.
+
+### 1B · Ledger and calculation
+
+- [ ] Implement period selection, CSV and JSON ingestion, sample loader, validation, size limits and SHA-256 duplicate checks. Explain invalid rows and prevent duplicate totals.
+- [ ] Implement tax treatment, exclusions, rule priority, whole-word and RE2 matching, confidence and missing-factor handling. Test ambiguous, zero, negative and unsupported rows.
+- [ ] Snapshot factors and calculate cleaned spend × factor in kg CO₂e. Convert to tonnes and aggregate without premature rounding. Verify each sample row independently.
+- [ ] Build upload results, batch history, filters and transaction details. Check that excluded and pending spend remain visible.
+
+Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yield five calculated, one excluded and one pending. Gross spend ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650, coverage 89.52%, gross **836.1695 tCO₂e**.
+
+### 1C · Review, analytics and reports
+
+- [ ] Add single and bulk categorization and exclusion, notes, actor history and recalculation. Test manual decisions and factor history across reruns.
+- [ ] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.
+- [ ] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
+
+Gate — TC-04, 07, 09, 24. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
+
+### 1D · Green treasury
+
+- [ ] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
+- [ ] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
+- [ ] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.
+
+Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. No overspend, excess retirement, negative inventory or partial writes.
+
+### 1E · Administration and local acceptance
+
+- [ ] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
+- [ ] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.
+- [ ] Run all 25 PRD cases against a replica set with zero skips, plus standalone acceptance scenarios, end-to-end role workflows, performance checks against §23, accessibility checks and dependency audit. Resolve critical findings and record results.
+- [ ] Document fresh setup, seed commands, sample walkthrough, role-specific instructions, limitations and deployment configuration examples. Rehearse from a clean local database without touching existing data.
+
+**Local sign-off** requires evidence for every P0/P1 row, reconciled sample values, all tests passing and owner walkthrough. Hosting is deferred by request.
+
+## After local approval
+
+Decide hosting and release process separately. Before real-user use, review approved emission-factor licensing and provenance, organization scope, privacy, operational security, backup restoration, monitoring and support. Real registry integration requires a separate decision. The demo makes no assurance or verified retirement claims.
