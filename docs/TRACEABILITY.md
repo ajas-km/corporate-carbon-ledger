@@ -55,15 +55,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Selection only, ingestion pending |
+| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Step 2 parser passed, HTTP ingestion pending |
 | S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | Pending |
-| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Pending |
+| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Step 2 parser passed, integration pending |
 | S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | Pending |
-| S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Pending |
+| S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Step 2 parser passed, integration pending |
 | S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | Pending |
 | S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | Pending |
 | S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | Pending |
-| S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Pending |
+| S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Step 2 parser passed, integration pending |
 | S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | Pending |
 | S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | Pending |
 | S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | Pending |
@@ -132,7 +132,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S23 | PR-ACC-04 | P0 | 1A | Suspend or demote final administrator → blocked | Pending |
 | S23 | PR-ACC-05 | P1 | 1E | Provision, activate and suspend tenant users → scoped roles and audited changes | Pending |
 | S23 | PR-LED-01 | P0 | 1B | Submit supported ledger for a period → see scoped batch | Pending |
-| S23 | PR-LED-02 | P0 | 1B | Supply invalid required field → identify row and correction | Pending |
+| S23 | PR-LED-02 | P0 | 1B | Supply invalid required field → identify row and correction | Step 2 parser passed, integration pending |
 | S23 | PR-LED-03 | P0 | 1B | Mix row outcomes → show each status separately | Pending |
 | S24 | PR-LED-04 | P0 | 1B | Inspect processed row → compare original and cleaned values | Pending |
 | S24 | PR-LED-05 | P1 | 1B | Replay input → visible duplicate warning | Pending |
@@ -165,7 +165,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | S28 | AC-01 | - | 1B | Upload valid file → scoped summary appears | Pending |
-| S28 | AC-02 | - | 1B | Omit required value → actionable validation | Pending |
+| S28 | AC-02 | - | 1B | Omit required value → actionable validation | Step 2 parser passed, integration pending |
 | S28 | AC-03 | - | 1B | Submit ambiguous description → review without estimated contribution | Pending |
 | S29 | AC-04 | - | 1B | Open calculated row → inspect factor and unit | Pending |
 | S29 | AC-05 | - | 1B | Publish later factor → prior result remains explainable | Pending |
@@ -187,15 +187,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S33 | FR-ING-01 | P0 | 1B | Omit period → require selection before upload | Pending |
+| S33 | FR-ING-01 | P0 | 1B | Omit period → require selection before upload | Step 2 parser passed, integration pending |
 | S33 | FR-ING-02 | P0 | 1B | Inspect batch → submitter, file, time, period and status visible | Pending |
-| S33 | FR-ING-03 | P0 | 1B | Open each rejected record → identify failed field or condition | Pending |
+| S33 | FR-ING-03 | P0 | 1B | Open each rejected record → identify failed field or condition | Step 2 parser passed, integration pending |
 | S33 | FR-ING-04 | P0 | 1B | Inspect row → authorized users can trace original values | Pending |
 | S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | Pending |
 | S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | Pending |
 | S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
 | S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | Pending |
-| S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | UI implemented, owner check pending |
+| S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | Pending |
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | Pending |
@@ -340,7 +340,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
 | E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Pending |
+| E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Step 2 parser passed, integration pending |
 | E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |

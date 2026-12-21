@@ -136,3 +136,14 @@ GitHub merged [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1)
 - docker compose ps and node scripts/check-health.mjs confirmed healthy MongoDB and connected API and proxy outside the sandbox after Docker access denial and a sandbox loopback timeout.
 - npm --prefix frontend run typecheck passed. npm --prefix backend test passed 17/17. npm --prefix backend run test:browser initially counted an alert outside the upload panel. Scoped the assertion to the panel and reran successfully with an isolated build, Edge and temporary database. Covered leap February, Q4, organization defaults, correction of wrong extension and oversized file, JSON, CSV, sample, disabled submission, role navigation and mobile width.
 - Owner walkthrough pending in README. No new decisions or production upgrades. Step 2 parsing and validation remain untouched. TC-18 export remains due in Phase 1C.
+
+### Phase 1B Step 1 accepted · Step 2 review
+
+Owner confirmed Step 1 works as expected at e47f3cb. Reviewed git status -sb, the existing transaction model, request limits, fixture, standalone p. 11 and v4.0 pp. 8–9, 22, 30, 41 and 53. Pending owner input on JSON file structure and numeric formats. No Step 2 application changes or new test runs yet.
+
+### Phase 1B Step 2 · Parsing and validation
+
+- Owner approved D13 and D14. Offline npm install missed the cache. Installed csv-parse 7.0.3 with npm --prefix backend install csv-parse --save-exact --ignore-scripts --no-audit. Verified the seven-row sample through parseSample.
+- npm --prefix backend test passed 26/26 including nine ledger tests for CSV, both JSON shapes, grouped numbers, dates, defaults, row errors and exact limits. npm --prefix backend run test:db passed 22/22. npm --prefix backend run test:browser passed the isolated production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
+- npm --prefix backend run check:ledger returned seven INR rows. Adding -- test/grouped-ledger.json returned two rows in INR and USD. Adding -- sample 2026-Q4 intentionally returned VALIDATION_ERROR with seven row dates and the expected range.
+- Await owner verification before Step 3. This checkpoint tests parser behavior only. Recheck TC-22 through HTTP and verify no partial persistence when Step 6 connects ingestion. TC-18 export stays open for Phase 1C.

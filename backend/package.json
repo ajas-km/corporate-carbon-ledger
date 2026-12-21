@@ -10,12 +10,14 @@
     "test:browser": "node --test integration/phase1a.browser.js",
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",
-    "seed": "npm run seed:admin && npm run seed:catalog"
+    "seed": "npm run seed:admin && npm run seed:catalog",
+    "check:ledger": "node src/check-ledger.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
     "cookie-parser": "1.4.7",
     "cors": "2.8.6",
+    "csv-parse": "7.0.3",
     "express": "5.3.0",
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",

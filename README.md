@@ -143,3 +143,23 @@ Sign in at http://127.0.0.1:3000/login with an upload-enabled account. Open Ledg
 Choose an unsupported file using the picker’s all-files option or drop it on the selection area. Replace it with the illustrative CSV linked above or a JSON file. Check the name and byte count, then clear it. Select Sample ledger and check seven invoices, Q3 2026, INR and excluded tax. Clear the sample to return to file settings.
 
 Repeat at phone width. An auditor should see no Ledger entry. Upload ledger stays disabled. Leaving the tab clears the selection. No file contents are read, submitted or stored.
+
+## Verify Phase 1B Step 2
+
+From the repository root, run these commands after installing backend dependencies. The checker runs locally without credentials or database writes. It does not calculate emissions. Browser submission stays disabled until Step 6.
+
+~~~powershell
+npm --prefix backend run check:ledger
+npm --prefix backend run check:ledger -- test/grouped-ledger.json
+npm --prefix backend run check:ledger -- sample 2026-Q4
+~~~
+
+1. Expect seven INR transactions for 2026-Q3.
+2. Expect two transactions in INR and USD. The [JSON example](backend/test/grouped-ledger.json) uses both grouping styles.
+3. Expect a deliberate 400 VALIDATION_ERROR and seven date errors with the allowed Q4 range. The command exits with code 1. These codes describe the local validator, not a live HTTP response.
+
+For another illustrative file, pass its absolute path, period and default currency after --. Relative paths start in backend. Defaults are sample, 2026-Q3, INR and tax exclusion enabled. Use UTF-8 CSV with a header or JSON containing an array or an object with a rows array. Settings are separate from file contents.
+
+Each transaction needs txnDate (YYYY-MM-DD), vendorName (nonblank text) and rawAmount. Optional text fields externalTxnId, description and accountCode default to empty strings. Use strings for identifiers to retain leading zeros. Optional taxAmount defaults to zero and must be nonnegative. Blank currency uses the batch default. Supported codes are INR, USD and EUR. Quote amounts containing commas in CSV. JSON supports numbers and numeric strings. Omit currency symbols.
+
+The parser checks up to 25,000 transactions and 10 MB per file or 1 MB for direct JSON (1 MB = 1,048,576 bytes). Transaction numbers start at 1, excluding CSV headers and empty lines. Correct structural errors first. For readable records the validator lists field errors across the batch and returns no partial result.

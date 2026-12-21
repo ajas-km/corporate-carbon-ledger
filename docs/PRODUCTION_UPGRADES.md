@@ -36,3 +36,7 @@ Review revocation requirements for copied tokens after logout. Configure trusted
 Replace the [D7 demo defaults](DECISIONS.md) with documented effective dates for approved factors. Verify issued, previously used and available quantities independently before any real inventory import. Keep the local bootstrap account and credentials out of production.
 
 Before real data or users, revisit approved factors and licensing, privacy and retention, backup restoration, monitoring, hosting and support under the [implementation plan](../IMPLEMENTATION_PLAN.md#after-local-approval). Live registry transactions require a separate decision.
+
+## Ledger ingestion before production
+
+Evaluate streaming and memory limits for concurrent imports, precision checks against real finance exports and bounded error responses with access to complete correction reports. The local Step 2 checker reads files into memory. Keep financial data out of application logs.
