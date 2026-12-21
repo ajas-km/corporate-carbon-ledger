@@ -4,6 +4,9 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { authConfig } from './config/auth.js';
 import { authRouter } from './routes/auth.js';
+import { authenticate } from './middleware/session.js';
+import { denyAuditorWrites } from './middleware/access.js';
+import { business } from './routes/business.js';
 import { ApiError, errorHandler, requestContext, success, verifyOrigin } from './middleware/http.js';
 
 export function createApp(checkDatabase, config = authConfig()) {
@@ -21,6 +24,7 @@ export function createApp(checkDatabase, config = authConfig()) {
   }
   app.get('/api/v1/health', ready, (req, res) => success(req, res, { database: 'connected' }));
   app.use('/api/v1/auth', ready, authRouter(config));
+  app.use('/api/v1', ready, authenticate(config), denyAuditorWrites, business);
   app.use(() => {
     throw new ApiError(404, 'NOT_FOUND', 'Endpoint not found.');
   });

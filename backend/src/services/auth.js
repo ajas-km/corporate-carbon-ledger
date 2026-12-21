@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { ApiError } from '../middleware/http.js';
+import { permissionsFor } from '../config/permissions.js';
 
 // Keep missing-account checks on the same password comparison path.
 const dummyHash = bcrypt.hash(randomBytes(32).toString('hex'), 12);
@@ -21,6 +22,7 @@ function profile(user, org) {
     throw new ApiError(403, 'FORBIDDEN', 'Workspace unavailable. Contact an administrator.');
   }
   return {
+    permissions: permissionsFor(user),
     user: {
       id: user.id, fullName: user.fullName, email: user.email, role: user.role,
       organizationId: org.id, mustChangePassword: user.mustChangePassword,

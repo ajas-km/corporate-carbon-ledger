@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app.js';
+import { authConfig } from '../src/config/auth.js';
+import { sessionCookies } from '../src/middleware/session.js';
+import * as models from '../src/models/index.js';
+
+const { Organization, User, LedgerBatch, LedgerTransaction, AuditLog, EmissionFactor } = models;
+
+test('role and tenant boundaries on the local replica set', async t => {
+  const name = 'ledger_test_' + randomUUID().replaceAll('-', '');
+  await mongoose.connect('mongodb://127.0.0.1:27018/' + name + '?replicaSet=rs0&directConnection=true',
+    { serverSelectionTimeoutMS: 5000 });
+  t.after(async () => {
+    try {
+      assert.equal(mongoose.connection.name, name);
+      await mongoose.connection.dropDatabase();
+    } finally {
+      await mongoose.disconnect();
+    }
+  });
+  await Promise.all(Object.values(models).map(Model => Model.init()));
+  const config = authConfig({ JWT_SECRET: randomUUID() });
+  const server = createApp(async () => {}, config).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
+  async function account(org, role, mustChangePassword = false) {
+    const user = await User.create({ role, organizationId: org._id, fullName: 'Demo User',
+      email: randomUUID() + '@example.org', passwordHash: 'unused', mustChangePassword });
+    let cookie;
+    sessionCookies(config).issue({ cookie(key, value) { cookie = key + '=' + value; } },
+      { identity: { user }, version: 0 });
+    return { cookie, id: user.id };
+  }
+  async function request(actor, path, status, method = 'GET', body) {
+    const response = await fetch(base + path, {
+      method, body: JSON.stringify(body),
+      headers: { origin: config.origins[0], 'content-type': 'application/json',
+        ...(actor && { cookie: actor.cookie }) },
+    });
+    const json = await response.json();
+    if (status) assert.equal(response.status, status, path + ' ' + json.error?.code);
+    return { ...json, status: response.status };
+  }
+  const a = await Organization.create({ name: 'Alpha' });
+  const b = await Organization.create({ name: 'Beta' });
+  const platform = await Organization.create({ name: 'Platform', isPlatformOrg: true });
+  const admin = await account(a, 'ORG_ADMIN');
+  const other = await account(b, 'ORG_ADMIN');
+  const system = await account(platform, 'SYSTEM_ADMIN');
+  const finance = await account(a, 'TREASURY_MANAGER');
+  const analyst = await account(a, 'SUSTAINABILITY_ANALYST');
+  const auditor = await account(a, 'AUDITOR_VIEWER');
+  const batch = await LedgerBatch.create({ organizationId: a._id, uploadedBy: admin.id, batchCode: 'A-1',
+    fileName: 'private.csv', reportingPeriod: '2026-Q3', excludeTax: true });
+  const row = await LedgerTransaction.create({ organizationId: a._id, batchId: batch._id, vendorName: 'Alpha Vendor',
+    vendorKey: 'alpha vendor', rowFingerprint: 'a'.repeat(64), reportingPeriod: batch.reportingPeriod,
+    txnDate: new Date(), rawAmount: 10, cleanedAmount: 10 });
+
+  await t.test('TC-01: anonymous and temporary sessions cannot reach business data', async () => {
+    assert.equal((await request(null, '/ledger/batches', 401)).error.code, 'UNAUTHORIZED');
+    const temp = await account(b, 'AUDITOR_VIEWER', true);
+    assert.equal((await request(temp, '/org/current', 403)).error.code, 'PASSWORD_CHANGE_REQUIRED');
+    assert.deepEqual((await request(temp, '/auth/me', 200)).data.permissions, []);
+  });
+  await t.test('TC-02 and quote denial from TC-18: unauthorized actions stop before writes', async () => {
+    for (const actor of [analyst, auditor, admin]) {
+      assert.equal((await request(actor, '/admin/emission-factors', 403, 'POST', {})).error.code, 'FORBIDDEN');
+    }
+    await request(auditor, '/treasury/quotes', 403, 'POST', {});
+    await request(analyst, '/treasury/retirements', 403, 'POST', {});
+    await request(finance, '/ledger/batches/' + batch.id + '/recalculate', 403, 'POST', {});
+    await request(auditor, '/admin/users/' + admin.id, 403, 'PATCH', { status: 'SUSPENDED' });
+    await request(auditor, '/admin/users/' + admin.id, 403, 'DELETE');
+    await request(analyst, '/admin/audit-logs', 403);
+    assert.equal(await EmissionFactor.countDocuments(), 0);
+    assert.equal(await AuditLog.countDocuments(), 0);
+  });
+  await t.test('TC-09: only the owning tenant sees a batch and transaction by ID', async () => {
+    for (const path of ['/ledger/batches/' + batch.id, '/ledger/transactions/' + row.id]) {
+      for (const actor of [admin, finance, analyst, auditor]) {
+        assert.equal((await request(actor, path, 200)).data.organizationId, a.id);
+      }
+      for (const actor of [other, system]) {
+        const result = await request(actor, path, 404);
+        assert.equal(result.error.code, 'NOT_FOUND');
+        assert.doesNotMatch(JSON.stringify(result), /private.csv|Alpha Vendor/);
+        await request(actor, path + '?organizationId=' + a.id, 403);
+      }
+    }
+    await request(system, '/treasury/retirements?organizationId=' + a.id, 403);
+    assert.equal((await request(system, '/org/current', 200)).data._id, platform.id);
+  });
+  await t.test('scope overrides, role escalation and untrusted filters are rejected', async () => {
+    await request(admin, '/admin/users?organizationId=' + b.id, 403);
+    await request(admin, '/admin/users/' + other.id, 404, 'PATCH', { status: 'SUSPENDED' });
+    await request(admin, '/admin/users/' + analyst.id, 403, 'PATCH', { role: 'SYSTEM_ADMIN' });
+    await request(system, '/admin/users/' + analyst.id + '?organizationId=' + a.id, 403, 'PATCH',
+      { role: 'SYSTEM_ADMIN' });
+    await request(system, '/admin/users?organizationId=bad', 400);
+    await request(auditor, '/admin/audit-logs?actorId[$gt]=', 400);
+    const users = await request(system, '/admin/users?organizationId=' + a.id + '&limit=2', 200);
+    assert.equal(users.data.length, 2);
+    assert.equal(users.meta.pagination.total, 4);
+    assert.ok(users.data.every(user => user.organizationId === a.id));
+    assert.doesNotMatch(JSON.stringify(users), /passwordHash|sessionVersion/);
+  });
+  await t.test('TC-17: last org and system admins cannot be suspended or demoted', async () => {
+    for (const actor of [admin, system]) {
+      for (const patch of [{ role: 'AUDITOR_VIEWER' }, { status: 'SUSPENDED' }]) {
+        const result = await request(actor, '/admin/users/' + actor.id, 409, 'PATCH', patch);
+        assert.equal(result.error.code, 'LAST_ADMIN_PROTECTED');
+      }
+    }
+    assert.equal(await AuditLog.countDocuments(), 0);
+  });
+  await t.test('role changes take effect on current sessions, audit visibility stays local', async () => {
+    const path = '/admin/users/' + analyst.id;
+    await request(admin, path, 200, 'PATCH', { role: 'AUDITOR_VIEWER' });
+    const me = await request(analyst, '/auth/me', 200);
+    assert.equal(me.data.user.role, 'AUDITOR_VIEWER');
+    assert.ok(!me.data.permissions.includes('ledger.review'));
+    await request(analyst, '/ledger/transactions/bulk-review', 403, 'POST', {});
+    assert.equal((await request(auditor, '/admin/audit-logs', 200)).data.length, 1);
+    assert.equal((await request(other, '/admin/audit-logs', 200)).data.length, 0);
+    const logs = await request(system, '/admin/audit-logs?organizationId=' + a.id, 200);
+    assert.equal(logs.data[0].targetId, analyst.id);
+    assert.equal(logs.data[0].actorId, admin.id);
+    await request(admin, path, 200, 'PATCH', { status: 'SUSPENDED' });
+    await request(analyst, '/org/current', 403);
+    await request(admin, path, 200, 'PATCH', { status: 'ACTIVE' });
+    await request(analyst, '/org/current', 401);
+  });
+  await t.test('concurrent admin suspensions preserve exactly one active administrator', async () => {
+    const second = await account(b, 'ORG_ADMIN');
+    const results = await Promise.all([other, second].map(target => request(system,
+      '/admin/users/' + target.id + '?organizationId=' + b.id, null, 'PATCH', { status: 'SUSPENDED' })));
+    assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
+    assert.equal(await User.countDocuments({ organizationId: b._id, role: 'ORG_ADMIN', status: 'ACTIVE' }), 1);
+    assert.equal(await AuditLog.countDocuments({ organizationId: b._id }), 1);
+  });
+});

@@ -61,7 +61,21 @@ Use /api/v1/auth through the Next.js origin. Send JSON and a matching Origin on 
 | POST /change-password | currentPassword and newPassword. Replaces the cookie and invalidates earlier sessions. |
 | POST /logout | Clears the browser cookie and records a logout for an active session. A separately copied token remains valid until expiry or password change. |
 
-Local defaults are a 12-hour session, 10 failed credential submissions per 15 minutes and 300 total auth requests per 15 minutes per server-observed IP. Local proxy clients share that IP. Bearer fallback is off by default. Only session management accepts temporary-password sessions. Role authorization and the sign-in screens are separate checkpoints.
+Local defaults are a 12-hour session, 10 failed credential submissions per 15 minutes and 300 total auth requests per 15 minutes per server-observed IP. Local proxy clients share that IP. Bearer fallback is off by default. Only session management accepts temporary-password sessions.
+
+## Role and organization access
+
+Login, registration, password changes and session restoration return data.permissions alongside the user and organization. The server derives [permissions](backend/src/config/permissions.js) from live membership on each request. Temporary sessions have no business permissions. Auditors can manage their own sessions and read permitted business data.
+
+| Available API under /api/v1 | Scope |
+| --- | --- |
+| GET /org/current | Own organization |
+| GET /ledger/batches/:batchId and /ledger/transactions/:txnId | All roles, own organization only. Foreign and missing records both return 404. |
+| GET /admin/users | System and organization administrators. Paginated account summaries. |
+| PATCH /admin/users/:userId | Administrators can change role or status. Changes and audit entries commit together. The last active administrator is protected. |
+| GET /admin/audit-logs | Administrators and auditors. Paginated event metadata without raw snapshots. |
+
+Only system administrators can select another organization with the organizationId query parameter on user administration and audit history. Ledger and treasury scope never changes. Permissions for future modules are defined ahead of the handlers. An allowed request to an unfinished route still returns 404.
 
 ## Database models
 

@@ -60,3 +60,18 @@ These entries summarize earlier recorded command results and Git history. They w
 **Manual check** Open the [session endpoint](http://127.0.0.1:3000/api/v1/auth/me) while signed out. Expect HTTP 401 and UNAUTHORIZED. This verifies anonymous access is denied. The browser login UI and role-specific permissions are still pending.
 
 **Follow-up** Run the full role and UI flows after Steps 5 and 6. See [production upgrades](PRODUCTION_UPGRADES.md) for logout and deployment limitations.
+
+### Step 5 Role-based access control
+
+**Scope** Phase 1A on feat/phase-1a-foundation. Added [permission definitions](../backend/src/config/permissions.js), protected business routes, scoped ledger reads, user access changes and audit metadata. The replica-set tests used two synthetic companies and one platform organization in a separate temporary database.
+
+| Run | Outcome |
+| --- | --- |
+| npm --prefix backend test | 17 passed on both runs. [Permission tests](../backend/test/access.test.js) checked all five roles, unknown roles and temporary sessions. |
+| npm --prefix backend run test:db | 22 passed initially. Mongoose warned about the deprecated new option. Switched to returnDocument after, applied the auditor write guard across business routes and added a DELETE check. |
+| Database rerun | 22 passed, none skipped. [Access tests](../backend/integration/access.test.js) covered TC-01, TC-02, TC-09, TC-17 and the quote denial in TC-18. Two concurrent suspensions produced one 200 and one 409 with one active admin left and one audit event. |
+| node scripts/check-health.mjs and anonymous GET /api/v1/ledger/batches | Both services connected. The Next.js proxy returned 401 UNAUTHORIZED on both signed-out checks. |
+
+**Manual check** While signed out, open the [batch endpoint](http://127.0.0.1:3000/api/v1/ledger/batches) and confirm UNAUTHORIZED. Check [system status](http://127.0.0.1:3000) for both connections.
+
+**Remaining** Role-aware screens are Step 6. TC-18 still needs a successful report download in Phase 1C. Repeat the permission checks as each business handler is implemented.

@@ -85,7 +85,8 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 - [x] Implement nine models, indexes and append-only protection. Verify against an isolated Docker test database.
 - [x] Implement repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
 - [x] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
-- [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
+- [x] Apply business permissions for all five roles. Test cross-tenant IDs, scoped administration, audit access and last-admin protection.
+- [ ] Build session screens and role-aware navigation. Verify the visible actions for all five roles.
 
 Gate — connected health response and TC-01, 02, 17, 18, 19, 21, 23, 25. Recheck dependent cases once their screens exist.
 
