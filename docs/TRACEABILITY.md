@@ -55,7 +55,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Pending |
+| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Selection only, ingestion pending |
 | S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | Pending |
 | S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Pending |
 | S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | Pending |
@@ -195,7 +195,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | Pending |
 | S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
 | S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | Pending |
-| S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Pending |
+| S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | UI implemented, owner check pending |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | Pending |
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | Pending |

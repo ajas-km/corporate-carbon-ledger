@@ -129,3 +129,10 @@ The owner approved D8–D12, including the Phase 1A pull request workflow and pr
 ### Phase 1B branch ready
 
 GitHub merged [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) at 6fa053b after planning commit c4c3e79. GitHub reported no automated check runs. Verification relied on the local Step 7 run and review of the documentation-only changes since that run. Fast-forwarded local main, created feat/phase-1b-ledger and confirmed both remote branches pointed at 6fa053b before this handoff update. No deployment or Phase 1B application changes.
+
+### Phase 1B Step 1 · Ledger upload interface
+
+- Started clean on feat/phase-1b-ledger at 3dc8ad6. Reviewed standalone pp. 11, 18, 33 and v4.0 pp. 8–9, 14, 43, prototype and D4, D8–D10. Used bundled pypdf with UTF-8 after local extraction tools were unavailable and console encoding failed.
+- docker compose ps and node scripts/check-health.mjs confirmed healthy MongoDB and connected API and proxy outside the sandbox after Docker access denial and a sandbox loopback timeout.
+- npm --prefix frontend run typecheck passed. npm --prefix backend test passed 17/17. npm --prefix backend run test:browser initially counted an alert outside the upload panel. Scoped the assertion to the panel and reran successfully with an isolated build, Edge and temporary database. Covered leap February, Q4, organization defaults, correction of wrong extension and oversized file, JSON, CSV, sample, disabled submission, role navigation and mobile width.
+- Owner walkthrough pending in README. No new decisions or production upgrades. Step 2 parsing and validation remain untouched. TC-18 export remains due in Phase 1C.

@@ -135,3 +135,11 @@ The demo uses illustrative emission factors. It provides no verified carbon cred
 Next.js with TypeScript, Express with JavaScript ES modules, and MongoDB via Mongoose on a Docker replica set.
 
 Use synthetic data only. Keep credentials, local database volumes and private ledgers outside version control.
+
+## Verify Phase 1B Step 1
+
+Sign in at http://127.0.0.1:3000/login with an upload-enabled account. Open Ledger. Check the organization currency and tax defaults. Select February 2024 (29 days), then Q3 2026 (1 July through 30 September). Change currency and tax treatment.
+
+Choose an unsupported file using the picker’s all-files option or drop it on the selection area. Replace it with the illustrative CSV linked above or a JSON file. Check the name and byte count, then clear it. Select Sample ledger and check seven invoices, Q3 2026, INR and excluded tax. Clear the sample to return to file settings.
+
+Repeat at phone width. An auditor should see no Ledger entry. Upload ledger stays disabled. Leaving the tab clears the selection. No file contents are read, submitted or stored.

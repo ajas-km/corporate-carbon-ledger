@@ -111,6 +111,36 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     assert.ok(cookie?.httpOnly && cookie.sameSite === 'Lax');
     await page.reload();
     await heading('Overview');
+    await click('Ledger');
+    const select = (label, value) => page.getByLabel(label).selectOption(value);
+    const picker = page.locator('input[type=file]');
+    const chooseFile = (name, size = 12) => picker.setInputFiles({
+      name, mimeType: 'application/octet-stream', buffer: Buffer.alloc(size),
+    });
+    await page.getByLabel('Year').fill('2024');
+    await select('Reporting period', 'February');
+    await page.getByText('2024-02 · 1 February – 29 February 2024').waitFor();
+    await select('Reporting period', 'Q4');
+    await page.getByText('2024-Q4 · 1 October – 31 December 2024').waitFor();
+    assert.equal(await page.getByLabel('Batch currency').inputValue(), 'INR');
+    assert.equal(await page.getByLabel('Tax treatment').inputValue(), 'true');
+    await select('Batch currency', 'EUR');
+    await select('Tax treatment', 'false');
+    await chooseFile('bad.txt');
+    await page.getByText('Choose a CSV or JSON file.').waitFor();
+    await chooseFile('large.csv', 10 * 1024 * 1024 + 1);
+    await page.getByText('Choose a file up to 10 MB.').waitFor();
+    await chooseFile('demo.JSON');
+    await page.getByText('demo.JSON').waitFor();
+    assert.equal(await page.locator('.upload').getByRole('alert').count(), 0);
+    assert.ok(await page.getByRole('button', { name: 'Upload ledger' }).isDisabled());
+    await click('Clear file');
+    assert.equal(await page.getByText('demo.JSON').count(), 0);
+    await select('Source', 'sample');
+    await page.getByText(/2026-Q3 .*30 September 2026 .*INR .*Exclude tax/).waitFor();
+    await click('Clear sample');
+    assert.equal(await page.getByLabel('Batch currency').inputValue(), 'EUR');
+    t.diagnostic('Ledger settings, file correction, sample and disabled submission passed');
     await fits();
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
@@ -159,10 +189,16 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
+      assert.equal(nav.includes('Ledger'), role !== 'AUDITOR_VIEWER');
       assert.equal(await page.getByText('Review', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
       if (role === 'AUDITOR_VIEWER') {
         await click('Audit history');
         await page.getByText('USER REGISTERED').waitFor();
+      } else {
+        await click('Ledger');
+        await chooseFile('transaction'.repeat(10) + '.csv');
+        await page.getByText(/transactiontransaction/).waitFor();
+        await fits();
       }
       await signOut();
       t.diagnostic(role + ' mobile permissions passed');
