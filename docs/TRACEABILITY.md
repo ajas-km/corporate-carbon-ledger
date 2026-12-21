@@ -94,9 +94,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | Pending |
-| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | Pending |
-| S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | Pending |
+| S15 | US-101 | P0 | 1A | Register → create organization, first ORG_ADMIN and signed-in session | [API passed, UI pending](RUN_LOG.md#step-4-authentication-api) |
+| S15 | US-102 | P0 | 1A | Sign in and reload → session restores identity and permissions | [Identity passed, permissions and UI pending](RUN_LOG.md#step-4-authentication-api) |
+| S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
 | S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | Pending |
 | S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | Pending |
 | S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | Pending |
@@ -337,10 +337,10 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Pending |
 | E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | Pending |
 | E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | Pending |
-| E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | Pending |
+| E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
 | E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
-| E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | Pending |
+| E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
 | E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Pending |
 | E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 2 on rs0](../backend/integration/models.test.js) · rerun at release |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
-| E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Pending |
+| E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | [Login passed, filters pending](RUN_LOG.md#step-4-authentication-api) |

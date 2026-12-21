@@ -6,6 +6,7 @@ const schema = new Schema({
   fullName: { ...text, minLength: 2, maxLength: 120 },
   email: { ...text, lowercase: true, unique: true, match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
   passwordHash: { type: String, required: true, select: false },
+  sessionVersion: { type: Number, default: 0, required: true, min: 0, validate: Number.isSafeInteger },
   mustChangePassword: { type: Boolean, required: true, default: true },
   role: choice(roles, 'SUSTAINABILITY_ANALYST'),
   status: choice(['ACTIVE', 'INVITED', 'SUSPENDED'], 'ACTIVE'),

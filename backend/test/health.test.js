@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApp } from '../src/app.js';
+import { authConfig } from '../src/config/auth.js';
+import { randomUUID } from 'node:crypto';
 
 async function health(t, check) {
-  const server = createApp(check).listen(0, '127.0.0.1');
+  const server = createApp(check, authConfig({ JWT_SECRET: randomUUID() })).listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
   const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/v1/health');

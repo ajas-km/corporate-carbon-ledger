@@ -16,6 +16,10 @@ Keep [D6](DECISIONS.md) for individual and bulk changes. During pilot review, ch
 
 Mongoose guards audit and retirement history in the demo. For production, restrict the application database user to find and insert on audit_logs and offset_retirements. Verify direct edits and deletes are denied. Manage collection and index changes separately with deployment privileges.
 
+## Authentication before deployment
+
+Review revocation requirements for copied tokens after logout. Configure trusted proxy boundaries and shared rate-limit storage for the target hosting environment. Test real client separation, secure cookies and secret rotation.
+
 ## Other production readiness work
 
 Replace the [D7 demo defaults](DECISIONS.md) with documented effective dates for approved factors. Verify issued, previously used and available quantities independently before any real inventory import. Keep the local bootstrap account and credentials out of production.

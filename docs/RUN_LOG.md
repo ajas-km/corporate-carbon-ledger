@@ -1,0 +1,62 @@
+# Development run log
+
+Use this file to track each checkpoint, including failed attempts and repeat runs. Dates use the development machine’s local calendar. Commands run at the repository root unless specified. Report test counts as emitted by Node, which include parent suites in database runs. Exclude credentials, tokens, private paths, and raw request bodies.
+
+## 2026-12-21 · Reconstructed history
+
+These entries summarize earlier recorded command results and Git history. They were added during Step 4. No earlier tests were rerun solely to reconstruct this history.
+
+### Phase 0 · Planning and prototype
+
+| Checkpoint | Run and outcome |
+| --- | --- |
+| Repository setup · 898c27d | Initialized main and verified the remote commit. The GitHub CLI was unavailable, so setup used the signed-in Git account. |
+| Requirements · 09b082e | Checked 254 page and requirement references across the two PDFs. Preserved 16 reused IDs by page. Recorded the missing PR-LED-06 reference and resolved it as a documentation error in D2. |
+| Prototype · 97d6efb | Headless Edge closed in the sandbox. The authorized local rerun passed the sample upload preview, required review reason, Other note, gross change from 836.1695 to 852.4055 tCO₂e, cancellation, 10-tonne simulation and 375 px width check. Owner approved the prototype. |
+
+### Phase 1A Step 1 · Local foundation
+
+**Commit** a405875
+
+- Started Docker Desktop and installed pinned dependencies. The first MongoDB download ended early. A subsequent registry lookup failed. Retrying Docker Compose completed the download and established rs0 as writable primary.
+- Ran docker compose up -d --wait, npm --prefix frontend run build, npm --prefix frontend run typecheck and npm --prefix backend test. Build, types and two health tests passed.
+- The sandbox closed the background processes. Started both servers outside it. The browser showed API connected and MongoDB unavailable while the image downloaded. After automatic reconnection, node scripts/check-health.mjs and the browser refresh showed both connected.
+- Owner verified both connections. No feature data was present.
+
+### Phase 1A Step 2 · Models and indexes
+
+**Commit** 4a8a659
+
+- npm --prefix backend test reported 9 passes. The database command timed out in the sandbox. With local Docker access, the first run exposed an emission factor changing from 0.25 to 1 despite an immutable field setting.
+- Added explicit write guards and checked that publishing a new version preserves the original. Repeated npm --prefix backend run test:db with 8 passes. TC-23 verified append-only history through Mongoose operations.
+- Checked the live database and both health endpoints. Confirmed 9 empty collections, 32 secondary indexes and a writable replica set. Owner verified the collection list.
+
+### Phase 1A Step 3 · Demo seeds
+
+**Commit** 73d5f5d
+
+- Installed bcryptjs after the sandbox registry lookup failed. Confirmed the local credential file was ignored. Ran npm --prefix backend run seed:admin twice. First run created one administrator, second created zero.
+- Applied D7 after approval. Ran npm --prefix backend test and npm --prefix backend run test:db. Each reported 9 passes. An intentional invalid project fixture caused the expected transaction rollback. The rerun preserved changed rule details, project balance and password hash.
+- Ran npm --prefix backend run seed twice. Both final counts were 1 platform organization, 1 user, 7 factors, 11 rules, 3 projects and 23 audit events. The second run added nothing. All factors started on 1 January 2026. Opening balances were 3,200, 5,400 and 9,100 tonnes.
+- Health checks passed. The seven-row CSV remains a fixture for Phase 1B. No ledger or retirement records were seeded.
+
+## 2026-12-21 · Recorded during development
+
+### Step 4 Authentication API
+
+**Scope** Phase 1A on feat/phase-1a-foundation. Registration, login, session restoration, password change and logout. Tests used disposable databases on the local Docker replica set. No sign-in or password change was performed on the demo administrator.
+
+| Run | Result | Evidence or action |
+| --- | --- | --- |
+| Install authentication dependencies | Retried successfully | Sandbox npm lookup returned ENOTFOUND. Authorized install added 22 packages and reported zero vulnerabilities. |
+| Configure backend | Passed | Generated a local JWT secret without printing it. Verified backend/.env stays ignored. Server reloaded and initialized indexes. |
+| npm --prefix backend test | 9 passed initially, 11 after new tests | Existing health and model checks passed. Added production cookie configuration, malformed input, disallowed origins, login input validation and rate-limit recovery. |
+| npm --prefix backend run test:db | 13 passed initially | Verified atomic registration, rollback of duplicate workspace creation, login, session restore, logout audit, suspension checks, forced password change and invalidation of previous sessions. |
+| Live Next.js proxy | Passed | GET /api/v1/auth/me returned 401 without a cookie. Empty login JSON returned 400. Signed-out logout returned 401 with a cookie-clearing header. |
+| Rate-limit refinement | Passed | Excluded successful attempts from the stricter credential quota. Added a successful login after the shortened test window expired. |
+| Final unit and database runs | 11 and 14 passed, zero failed or skipped | [Unit checks](../backend/test/auth.test.js) and [database checks](../backend/integration/auth.test.js). TC-19 and TC-21 passed. TC-25 covers login here. Filter validation remains pending. |
+| node scripts/check-health.mjs | Passed | Both the Express and Next.js health endpoints returned connected after the final change. |
+
+**Manual check** Open the [session endpoint](http://127.0.0.1:3000/api/v1/auth/me) while signed out. Expect HTTP 401 and UNAUTHORIZED. This verifies anonymous access is denied. The browser login UI and role-specific permissions are still pending.
+
+**Follow-up** Run the full role and UI flows after Steps 5 and 6. See [production upgrades](PRODUCTION_UPGRADES.md) for logout and deployment limitations.

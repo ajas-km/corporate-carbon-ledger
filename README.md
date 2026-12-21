@@ -4,6 +4,8 @@ An internship project for estimating Scope 3 emissions from spending records and
 
 **Status** — The local demo plan is approved. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
+See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
+
 ## Run the Phase 1A foundation
 
 Use Node.js 24, npm and Docker Desktop with Linux containers. From the project root run the following commands once for setup.
@@ -15,6 +17,12 @@ docker compose up -d --wait
 ```
 
 The database uses a named volume and initializes a single-node replica set named rs0. Port 27018 is bound to loopback. This unauthenticated local database is for synthetic data only. The application uses direct connection mode because the replica member's Docker hostname is private to the Compose network.
+
+Before starting the API, copy backend/.env.example to backend/.env **only if absent**. Set JWT_SECRET to a unique random value. The following command generates one for local use. Keep it private and preserve any existing seed credentials.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
 
 In separate terminals from the root run:
 
@@ -28,7 +36,7 @@ npm --prefix frontend run dev
 
 Open [System status](http://127.0.0.1:3000) and select **Check again**. Both rows should say **Connected**. The [proxied health endpoint](http://127.0.0.1:3000/api/v1/health) checks the API and writable database primary. No user accounts or seeds are needed at this checkpoint.
 
-Local defaults work without environment files. For overrides, copy the relevant package's .env.example to backend/.env or frontend/.env.local. Keep PORT and API_INTERNAL_URL in sync. Restart after editing.
+For frontend overrides, copy frontend/.env.example to frontend/.env.local. Keep PORT and API_INTERNAL_URL in sync. Restart after editing.
 
 Run the following checks with both services running.
 
@@ -40,6 +48,20 @@ node scripts/check-health.mjs
 ```
 
 Stop each development server with Ctrl+C. Use `docker compose stop` to stop the database without deleting its volume. To resume, run `docker compose up -d --wait` and start the two servers again.
+
+## Authentication API
+
+Use /api/v1/auth through the Next.js origin. Send JSON and a matching Origin on writes. Browser requests use the HttpOnly accessToken cookie. Responses include a sanitized user and organization except on logout.
+
+| Route | Input and behavior |
+| --- | --- |
+| POST /register | fullName, organizationName, email, password and optional baseCurrency and country. Creates a workspace and signs in its ORG_ADMIN. |
+| POST /login | email and password. Inspect user.mustChangePassword before opening business pages. |
+| GET /me | Restore current identity and check user and organization status. |
+| POST /change-password | currentPassword and newPassword. Replaces the cookie and invalidates earlier sessions. |
+| POST /logout | Clears the browser cookie and records a logout for an active session. A separately copied token remains valid until expiry or password change. |
+
+Local defaults are a 12-hour session, 10 failed credential submissions per 15 minutes and 300 total auth requests per 15 minutes per server-observed IP. Local proxy clients share that IP. Bearer fallback is off by default. Only session management accepts temporary-password sessions. Role authorization and the sign-in screens are separate checkpoints.
 
 ## Database models
 
@@ -67,7 +89,7 @@ npm --prefix backend run seed
 
 This runs `seed:admin` and then `seed:catalog`. Each command commits its changes and audit entries in one transaction. The commands target only the default local Docker URI. Rerunning preserves existing passwords, edited rules and project balances. Changing the environment password does not reset an existing account.
 
-On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions. Authentication comes in the next step.
+On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions.
 
 The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is reserved for Phase 1B. Upload it for 2026-Q3 with INR and tax exclusion enabled once ingestion is available. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
 

@@ -5,7 +5,7 @@
 
 **Scope** — Both supplied PDFs, covering all Phase 1 P0 and P1 requirements. Use the standalone PRD (49 pages) for product behavior, including §§21–30, and consolidated v4.0 (60 pages) for contracts and verification. Raise conflicts for the owner's decision before implementing affected behavior. P2 and Phase 2 features such as saved views and supplier-specific calculations remain outside this milestone.
 
-**Working agreement** — Each checkbox is a checkpoint. Present the intended change and any decisions first. After each task, show the diff summary, automated results and a short manual check. Wait for owner verification before continuing. Delivery priority is as soon as possible. No fixed date was specified.
+**Working agreement** — Each checkbox is a checkpoint. Update the [development run log](docs/RUN_LOG.md) with commands, results, failures, fixes and remaining checks at every step. Present the intended change and any decisions first. After each task, show the diff summary, automated results and a short manual check. Wait for owner verification before continuing. Delivery priority is as soon as possible. No fixed date was specified.
 
 ## 0 · Before code
 
@@ -84,7 +84,7 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 - [x] Scaffold both packages and environment examples. Start both locally and verify proxy and database health.
 - [x] Implement nine models, indexes and append-only protection. Verify against an isolated Docker test database.
 - [x] Implement repeatable seeds for platform admin, sample data, rules, factors and projects. Running twice must preserve counts.
-- [ ] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
+- [x] Implement registration, login, session restore and logout with audit events. Registration creates an organization and its first ORG_ADMIN. Enforce D5 first-login password changes for provisioned employees. Test invalid credentials, disabled accounts and forbidden origins.
 - [ ] Build session screens and role-aware navigation. Test all five roles and a second tenant attempting direct access by ID.
 
 Gate — connected health response and TC-01, 02, 17, 18, 19, 21, 23, 25. Recheck dependent cases once their screens exist.

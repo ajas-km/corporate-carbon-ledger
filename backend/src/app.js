@@ -1,22 +1,29 @@
-import { randomUUID } from 'node:crypto';
 import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { authConfig } from './config/auth.js';
+import { authRouter } from './routes/auth.js';
+import { ApiError, errorHandler, requestContext, success, verifyOrigin } from './middleware/http.js';
 
-export function createApp(checkDatabase) {
+export function createApp(checkDatabase, config = authConfig()) {
   const app = express();
   app.disable('x-powered-by');
-  app.get('/api/v1/health', async (_req, res) => {
-    const requestId = randomUUID();
-    res.set({ 'X-Request-Id': requestId, 'Cache-Control': 'no-store' });
+  app.use(requestContext, helmet(), cors({ origin: config.origins, credentials: true }));
+  app.use(cookieParser(), verifyOrigin(config), express.json({ limit: '1mb' }));
+  async function ready(_req, _res, next) {
     try {
       await checkDatabase();
-      res.json({ success: true, data: { database: 'connected' }, meta: { requestId } });
     } catch {
-      res.status(503).json({
-        success: false,
-        error: { code: 'DATABASE_UNAVAILABLE', message: 'Database is unavailable.', details: [] },
-        meta: { requestId },
-      });
+      throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.');
     }
+    next();
+  }
+  app.get('/api/v1/health', ready, (req, res) => success(req, res, { database: 'connected' }));
+  app.use('/api/v1/auth', ready, authRouter(config));
+  app.use(() => {
+    throw new ApiError(404, 'NOT_FOUND', 'Endpoint not found.');
   });
+  app.use(errorHandler);
   return app;
 }
