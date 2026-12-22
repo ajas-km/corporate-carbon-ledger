@@ -158,3 +158,10 @@ Owner confirmed all three manual checks at 2d05d10. Reviewed git status, tenant 
 - npm --prefix backend test passed 29/29. npm --prefix backend run check:duplicates passed against a temporary Docker database. Seven new rows, seven excluded on replay, three matches after changing four currencies, none for another organization. Fresh repeats had distinct keys. The 25,000-row case matched across lookup groups.
 - npm --prefix backend run test:db passed 23/23 including the duplicate check. npm --prefix backend run test:browser passed the isolated build and Edge regression. node scripts/check-health.mjs reported both services connected.
 - Wait for owner verification before Step 4. TC-10 detection verified, calculation and gross emissions checks due after Step 6. TC-18 export remains scheduled for Phase 1C.
+
+### Phase 1B Step 3 accepted and Step 4 cleaning
+
+- Owner verified db04886. Reviewed standalone p. 11 and v4.0 pp. 8–9, 38–41, 54–55, seeded rules and transaction fields. No new product decisions. Rule ID ascending provides stable ordering when priority and scope are equal.
+- Offline installation missed the cache. npm --prefix backend install re2 --save-exact --no-audit --fetch-retries=1 installed RE2 1.24.1 for exclusion patterns. Invalid stored patterns fail with UNSAFE_REGEX.
+- npm --prefix backend test passed 34/34. npm --prefix backend run check:cleaning passed with INR 1,722,050 cleaned spend, both tax settings, isolated organization rules, duplicate precedence and credit review. npm --prefix backend run test:db passed 24/24. npm --prefix backend run test:browser passed the production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
+- Await owner verification before Step 5. Category matching, calculations and application writes remain pending. TC-18 export stays in Phase 1C.

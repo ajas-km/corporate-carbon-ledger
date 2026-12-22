@@ -181,3 +181,19 @@ The check uses the bundled sample and a temporary database on port 27018. It rem
 The detector only reads stored fingerprints. Test fixtures simulate earlier uploads and verify that excluded rows fit the existing model. Browser submission, application writes and emissions totals are due in Step 6.
 
 Matching uses organization, date, normalized vendor, amount to two decimal places, normalized external ID and description, account code, effective currency and occurrence number. The counter restarts for each file. A separate file with an identical payment and no distinguishing identifier can match an earlier payment. Use distinct external transaction IDs when available.
+
+## Verify Phase 1B Step 4
+
+With the local Docker replica set running, run the following from the repository root.
+
+~~~powershell
+npm --prefix backend run check:cleaning
+~~~
+
+The test uses an isolated temporary database and the bundled seven-row sample. Expect one passing test, zero failures and these outcomes.
+
+- Excluding tax reduces INV-1001 from ₹2,50,000 to ₹2,05,000. The six remaining invoices total ₹17,22,050 after cleaning, including INV-1006.
+- Including tax retains ₹2,50,000 on INV-1001. The standalone GST payment INV-1005 stays excluded in both modes.
+- An earlier duplicate takes precedence over a GST rule. Zero and negative amounts without an exclusion match require review and contribute zero.
+
+Only active global and current organization exclusion rules participate. Lower priority numbers run first. Organization rules win equal priority, then ascending rule ID resolves any remaining tie. Exclusions apply regardless of confidence. Positive spend after tax adjustment is floored at zero and rounded to two decimals. Classification and calculation are later checkpoints.

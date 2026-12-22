@@ -60,11 +60,11 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Step 2 parser passed, integration pending |
 | S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Step 2 parser passed, integration pending |
-| S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | Pending |
-| S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | Pending |
-| S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | Pending |
+| S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
+| S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
+| S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
 | S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Step 2 parser passed, integration pending |
-| S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | Pending |
+| S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
 | S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | Pending |
 | S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | Pending |
 | S12 | FR-CLS-03 | P0 | 1B | Compare 0.75, lower and absent matches → only first qualifies automatically | Pending |
@@ -102,7 +102,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | [Denial passed, export pending](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | Pending |
-| S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | Pending |
+| S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
 | S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S16 | US-204 | P0 | 1B | Categorize credit → reject and allow exclusion only | Pending |
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | Pending |
