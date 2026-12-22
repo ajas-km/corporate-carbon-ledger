@@ -165,6 +165,38 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByText('USD spend coverage').waitFor();
     await page.getByText('INR spend coverage').waitFor();
     t.diagnostic('Sample, CSV replay, malformed JSON and mixed-currency JSON uploads passed');
+    await click('All 2 rows');
+    await page.getByText(/2 transactions · File order/).waitFor();
+    await click('Batches');
+    await heading('Batch history');
+    await page.getByText(/3 batches · Newest/).waitFor();
+    await select('Status', 'PARTIAL_REVIEW');
+    await click('Apply filters');
+    await page.getByText(/2 batches · Newest/).waitFor();
+    await click('5 calculated');
+    await page.getByText(/5 transactions · File order/).waitFor();
+    await page.getByLabel('Vendor', { exact: true }).fill('FastTrack');
+    await click('Apply filters');
+    const freight = page.locator('.ledgerRow').filter({ hasText: 'INV-1001' });
+    await freight.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText(/0\.42 kg CO₂e/).waitFor();
+    await dialog.getByText(/86100 kg CO₂e/).waitFor();
+    await dialog.getByText(/Freight & Cargo Carriers/).waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.getByLabel('Vendor', { exact: true }).inputValue(), 'FastTrack');
+    await click('Reset');
+    await page.locator('.ledgerRow').filter({ hasText: 'INV-1006' }).click();
+    await dialog.getByText(/No category rule matched/).waitFor();
+    await click('Close');
+    await click('All batches');
+    await page.getByLabel('Search', { exact: true }).fill('no-such-invoice');
+    await click('Apply filters');
+    await page.getByText(/No matches/).waitFor();
+    await click('Reset');
+    await page.getByText(/16 transactions/).waitFor();
+    t.diagnostic('History, count drill-down, factor evidence, review reason, empty state and filter restoration passed');
     await fits();
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
@@ -213,9 +245,18 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
-      assert.equal(nav.includes('Ledger'), role !== 'AUDITOR_VIEWER');
+      assert.ok(nav.includes('Ledger'));
       assert.equal(await page.getByText('Review', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
       if (role === 'AUDITOR_VIEWER') {
+        await click('Ledger');
+        await heading('Batch history');
+        assert.equal(await page.getByRole('button', { name: 'Upload', exact: true }).count(), 0);
+        await click('7 excluded');
+        await page.locator('.ledgerRow').filter({ hasText: 'INV-1005' }).click();
+        await page.getByRole('dialog').getByText(/Duplicate of an earlier transaction/).waitFor();
+        await fits();
+        await click('Close');
+        await fits();
         await click('Audit history');
         await page.getByText('USER REGISTERED').waitFor();
       } else {
@@ -226,6 +267,15 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
         await select('Source', 'sample');
         await click('Upload ledger');
         await heading('Ledger upload complete');
+        if (role === 'SUSTAINABILITY_ANALYST') {
+          await click('Transactions');
+          await page.getByText('Page 1 of 2', { exact: false }).waitFor();
+          await click('Next');
+          await page.getByText('Page 2 of 2', { exact: false }).waitFor();
+          assert.equal(await page.locator('.ledgerRow').count(), 5);
+          await click('Previous');
+          await page.getByText('Page 1 of 2', { exact: false }).waitFor();
+        }
         await fits();
       }
       await signOut();

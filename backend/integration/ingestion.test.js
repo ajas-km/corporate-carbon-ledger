@@ -105,6 +105,42 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     t.diagnostic('836.1695 tCO2e, 89.52% coverage. Replay: 7 duplicates, zero additional emissions, coverage N/A.');
   });
 
+  await t.test('Step 7 scoped pages, filters, uploader and saved transaction evidence', async () => {
+    const batches = '/ledger/batches';
+    const txns = '/ledger/transactions';
+    const read = async path => (await request(auditor, path, 200)).data;
+    const history = await request(auditor, batches + '?limit=1&status=PARTIAL_REVIEW&reportingPeriod=2026-Q3', 200);
+    assert.equal(history.meta.pagination.total, 1);
+    const batch = history.data[0];
+    assert.equal(batch.uploaderName, 'Demo User');
+    assert.equal((await read(batches + '/' + batch._id)).summary.estimatedEmissionsTonnesCo2e, 836.1695);
+    const path = txns + '?batchId=' + batch._id;
+    const second = await request(auditor, path + '&limit=2&page=2', 200);
+    assert.deepEqual(second.data.map(r => r.rowNumber), [3, 4]);
+    assert.equal(second.meta.pagination.totalPages, 4);
+    assert.equal((await read(path + '&calculationStatus=EXCLUDED'))[0].exclusionReason, 'TAX_OR_DUTY');
+    assert.equal((await read(path + '&calculationStatus=NEEDS_REVIEW'))[0].externalTxnId, 'INV-1006');
+    const found = await read(path + '&vendor=fasttrack&search=INV-1001&mappedCategory=FREIGHT_LOGISTICS&currency=INR');
+    assert.equal(found.length, 1);
+    const detail = await read(txns + '/' + found[0]._id);
+    assert.equal(detail.batch.batchCode, batch.batchCode);
+    assert.equal(detail.batch.excludeTax, true);
+    assert.equal(detail.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
+    assert.equal(detail.classification.score, 0.92);
+    assert.deepEqual(await read(path + '&search=.*'), []);
+    assert.deepEqual(await read(path + '&currency=USD'), []);
+    for (const url of [batches, txns, path]) {
+      assert.deepEqual((await request(other, url, 200)).data, []);
+      await request(null, url, 401);
+    }
+    for (const query of ['search[x]=1', 'limit=101', 'page=0', 'vendor=a&vendor=b', 'batchId=bad',
+      'calculationStatus=UNKNOWN', 'mappedCategory=bad', 'reportingPeriod=2026-Q5']) {
+      await request(admin, txns + '?' + query, 400);
+    }
+    await request(other, txns + '?organizationId=' + a.id, 403);
+    await request(admin, batches + '?status=UNKNOWN', 400);
+  });
+
   await t.test('simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
     const results = await Promise.all([finance, analyst].map(actor => post(actor, upload, { ...meta, rows: [row, row] })));
     assert.deepEqual(results.map(r => r.data.summary.calculatedRows).sort(), [0, 2]);

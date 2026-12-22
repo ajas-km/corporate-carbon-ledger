@@ -73,6 +73,7 @@ Login, registration, password changes and session restoration return data.permis
 | Available API under /api/v1 | Scope |
 | --- | --- |
 | GET /org/current | Own organization |
+| GET /ledger/batches and /ledger/transactions | All roles, current organization only. See Step 7 below. |
 | GET /ledger/batches/:batchId and /ledger/transactions/:txnId | All roles, own organization only. Foreign and missing records both return 404. |
 | GET /admin/users | System and organization administrators. Paginated account summaries. |
 | PATCH /admin/users/:userId | Administrators can change role or status. Changes and audit entries commit together. The last active administrator is protected. |
@@ -142,7 +143,7 @@ Sign in at http://127.0.0.1:3000/login with an upload-enabled account. Open Ledg
 
 Choose an unsupported file using the picker’s all-files option or drop it on the selection area. Replace it with the illustrative CSV linked above or a JSON file. Check the name and byte count, then clear it. Select Sample ledger and check seven invoices, Q3 2026, INR and excluded tax. Clear the sample to return to file settings.
 
-Repeat at phone width. An auditor should see no Ledger entry. Leaving the tab clears an unsubmitted selection. Since Step 6, submitting a valid file saves a real local batch.
+Repeat at phone width. An auditor can inspect Ledger but cannot see Upload. Leaving the tab clears an unsubmitted selection. Since Step 6, submitting a valid file saves a real local batch.
 
 ## Verify Phase 1B Step 2
 
@@ -222,9 +223,20 @@ For the interactive check, sign in at http://127.0.0.1:3000/login with upload pe
 
 1. Open Ledger, select Sample ledger and click Upload ledger. Expect 2026-Q3, 836.1695 tCO₂e, five calculated, one excluded, one needing review, and 89.52% INR coverage (₹15,41,650 out of ₹17,22,050).
 2. If you want a second saved batch, choose Prepare another upload and submit the sample again. Expect seven duplicate exclusions, 0.0000 additional tCO₂e and N/A coverage. A previously imported sample may already give this result. Do not delete earlier records to repeat the check.
-3. Open Audit history if permitted and check for BATCH UPLOADED. The result panel shows only the just-saved batch. History and drill-down screens are Step 7.
+3. Open Audit history if permitted and check for BATCH UPLOADED. The result panel shows the just-saved batch. Open Batches to inspect saved history.
 4. To check a rejection without saving, choose the sample CSV as a file with Q4 2026. Expect seven date errors. Correcting the period clears the outdated errors.
 
 POST /api/v1/ledger/batches/upload accepts a multipart file field named file plus reportingPeriod, currency and excludeTax, or direct JSON with rows and the same metadata. POST /api/v1/ledger/batches/sample accepts JSON settings. Both require ledger.upload, a valid session and an allowed origin. Only reportingPeriod is mandatory in metadata. Currency and tax otherwise use organization defaults. File bytes are parsed in memory. The database keeps a fingerprint, batch metadata, transaction fields, rule evidence, applicable factor snapshots and summary, without archiving the file.
 
 The returned summary uses spendByCurrency for separate gross, eligible and calculated amounts and coveragePercent. Single-currency totals are also available at summary level. Mixed-currency scalar money totals are null. Gross spend includes all submitted rows for reconciliation. Exclusions contribute no eligible spend or emissions. Missing or ambiguous factors require review. Coverage is null only when the currency has no eligible spend.
+
+## Verify Phase 1B Step 7
+
+This walkthrough only reads existing data. Sign in to the same organization used for the Step 6 sample. There is no need to upload it again.
+
+1. Open Ledger → Batches. Filter by 2026-Q3 and Review needed. Find the original sample with 836.1695 tCO₂e. Check the uploader, upload time, batch code and INR coverage. A duplicate-only replay has its own batch with zero emissions.
+2. Select **5 calculated**. Enter FastTrack in Vendor and apply filters. Open INV-1001. Check ₹2,50,000 original, ₹45,000 tax, ₹2,05,000 cleaned, factor 0.42 kg CO₂e/INR, 86,100 kg CO₂e and 86.1000 tCO₂e. Check the source and version. Close or press Escape. The filter should remain.
+3. Reset the filters within this batch. Open INV-1005 for the tax exclusion and INV-1006 for the unmatched rule explanation. Select All batches to remove the batch constraint.
+4. Search by invoice, vendor, description or account code. Combine status, category, currency and period as needed. Try a nonexistent invoice and reset. Previous and Next appear above 25 rows. Auditors can browse Batches and Transactions without Upload.
+
+GET /api/v1/ledger/batches accepts reportingPeriod and status. GET /api/v1/ledger/transactions accepts reportingPeriod, batchId, calculationStatus, mappedCategory, currency, vendor and search. Search terms are case-insensitive literal text. Both lists accept page (default 1) and limit (default 25, maximum 100). History uses newest upload first, batch rows use original file order and the combined list uses descending transaction date. Summary cards describe whole batches. Detail views read saved evidence without recalculating.

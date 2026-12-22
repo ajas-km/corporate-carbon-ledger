@@ -21,7 +21,9 @@ function periodRange(year: string, period: string) {
   return periodCode(year, period) + ' · 1 ' + months[start] + ' – ' + date.getUTCDate() + ' ' + months[end] + ' ' + year;
 }
 
-export default function LedgerUpload() {
+export type OpenRows = (batch: Batch, status?: string) => void;
+
+export default function LedgerUpload({ openRows }: { openRows: OpenRows }) {
   const [defaults, setDefaults] = useState<Defaults>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -41,10 +43,10 @@ export default function LedgerUpload() {
   if (error) return <div role="alert">{error}
     <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
   </div>;
-  return defaults ? <UploadSettings {...defaults}/> : <p role="status">Loading organization settings…</p>;
+  return defaults ? <UploadSettings {...defaults} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
 }
 
-function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
+function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows }: Defaults & { openRows: OpenRows }) {
   const [sample, setSample] = useState(false);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
@@ -98,7 +100,7 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
       : next.size > 10 * 1024 * 1024 ? 'Choose a file up to 10 MB.' : '');
   }
 
-  if (saved) return <BatchResult batch={saved} reset={() => { setSaved(undefined); setSample(false); }}/>;
+  if (saved) return <BatchResult batch={saved} openRows={openRows} reset={() => { setSaved(undefined); setSample(false); }}/>;
 
   return <section className="panel upload">
     <h2>Prepare ledger upload</h2>
@@ -172,37 +174,41 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
   </section>;
 }
 
-type Batch = {
+export type Batch = {
+  batchId: string;
   batchCode: string; fileName: string; reportingPeriod: string; status: string;
   summary: {
     totalRows: number; calculatedRows: number; excludedRows: number; needsReviewRows: number;
     duplicateRows: number; estimatedEmissionsTonnesCo2e: number;
     spendByCurrency: {
-      currency: string; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
+      currency: string; grossSpendAmount: number; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
     }[];
   };
 };
 
-function BatchResult({ batch, reset }: { batch: Batch; reset: () => void }) {
+export function BatchResult({ batch, reset, openRows }: { batch: Batch; reset?: () => void; openRows: OpenRows }) {
   const s = batch.summary;
   const money = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return <section className="panel upload">
-    <h2 tabIndex={-1} ref={node => { node?.focus(); }}>Ledger upload complete</h2>
+    {reset && <h2 tabIndex={-1} ref={node => { node?.focus(); }}>Ledger upload complete</h2>}
     <p>{batch.fileName} · {batch.reportingPeriod} · {batch.batchCode}</p>
     <div className="estimate">
-      <span className="eyebrow">Estimated emissions · Illustrative data</span>
+      <span className="eyebrow">Scope 3 estimate · Illustrative data</span>
       <h2>{s.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</h2>
-      <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : 'Completed'}</span>
+      <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : batch.status.toLowerCase()}</span>
     </div>
     <div className="record">
-      <b>{s.calculatedRows} calculated</b><b>{s.excludedRows} excluded</b><b>{s.needsReviewRows} {s.needsReviewRows === 1 ? 'needs' : 'need'} review</b>
+      <button onClick={() => openRows(batch)}>All {s.totalRows} rows</button>
+      <button onClick={() => openRows(batch, 'CALCULATED')}>{s.calculatedRows} calculated</button>
+      <button onClick={() => openRows(batch, 'EXCLUDED')}>{s.excludedRows} excluded</button>
+      <button onClick={() => openRows(batch, 'NEEDS_REVIEW')}>{s.needsReviewRows} {s.needsReviewRows === 1 ? 'needs' : 'need'} review</button>
     </div>
     {s.duplicateRows > 0 && <div className="alert">{s.duplicateRows} duplicate {s.duplicateRows === 1 ? 'row' : 'rows'} excluded from emissions.</div>}
-    {s.spendByCurrency.map(group => <div key={group.currency}>
+    {s.spendByCurrency?.map(group => <div key={group.currency}>
       <b>{group.currency} spend coverage</b>
       <strong> · {group.coveragePercent === null ? 'N/A — No eligible spend' : group.coveragePercent.toFixed(2) + '%'}</strong>
-      <p>{money(group.calculatedSpendAmount)} calculated out of {money(group.eligibleSpendAmount)} eligible</p>
+      <p>{money(group.grossSpendAmount)} gross · {money(group.eligibleSpendAmount)} eligible · {money(group.calculatedSpendAmount)} calculated</p>
     </div>)}
-    <button className="primary" onClick={reset}>Prepare another upload</button>
+    {reset && <button className="primary" onClick={reset}>Prepare another upload</button>}
   </section>;
 }
