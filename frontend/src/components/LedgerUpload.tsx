@@ -5,6 +5,11 @@ type Defaults = { baseCurrency: string; excludeTaxByDefault: boolean };
 const months = 'January February March April May June July August September October November December'.split(' ');
 const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
 
+function periodCode(year: string, period: string) {
+  const code = period.startsWith('Q') ? period : String(months.indexOf(period) + 1).padStart(2, '0');
+  return year + '-' + code;
+}
+
 function periodRange(year: string, period: string) {
   if (!/^\d{4}$/.test(year) || Number(year) === 0) return '';
   const quarter = period.startsWith('Q');
@@ -12,8 +17,8 @@ function periodRange(year: string, period: string) {
   const end = start + (quarter ? 2 : 0);
   const date = new Date(0);
   date.setUTCFullYear(Number(year), end + 1, 0);
-  const code = quarter ? period : String(start + 1).padStart(2, '0');
-  return year + '-' + code + ' · 1 ' + months[start] + ' – ' + date.getUTCDate() + ' ' + months[end] + ' ' + year;
+
+  return periodCode(year, period) + ' · 1 ' + months[start] + ' – ' + date.getUTCDate() + ' ' + months[end] + ' ' + year;
 }
 
 export default function LedgerUpload() {
@@ -49,7 +54,42 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
   const [excludeTax, setExcludeTax] = useState(excludeTaxByDefault);
   const range = periodRange(year, period);
 
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<Batch>();
+  const [failure, setFailure] = useState<ApiError>();
+  const [page, setPage] = useState(0);
+  const ready = sample || (!!range && !!file && !error);
+
+  async function submit() {
+    if (!ready || saving) return;
+    setSaving(true);
+    setFailure(undefined);
+    setPage(0);
+    try {
+      let body: FormData | Record<string, string>;
+      if (sample) body = { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: 'true' };
+      else {
+        if (!file) return;
+        body = new FormData();
+        body.set('file', file);
+        body.set('reportingPeriod', periodCode(year, period));
+        body.set('currency', currency);
+        body.set('excludeTax', String(excludeTax));
+      }
+      const result = await api<Batch>('ledger/batches/' + (sample ? 'sample' : 'upload'), body);
+      setSaved(result.data);
+      setFile(undefined);
+    } catch (err) {
+      if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
+      else setFailure(err instanceof ApiError ? err :
+        new ApiError(0, 'Could not confirm the upload. Check your connection and audit history before retrying.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function choose(files?: FileList) {
+    setFailure(undefined);
     const next = files?.[0];
     setFile(next);
     setError(!next ? '' : files.length !== 1 ? 'Choose one file at a time.'
@@ -58,9 +98,12 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
       : next.size > 10 * 1024 * 1024 ? 'Choose a file up to 10 MB.' : '');
   }
 
+  if (saved) return <BatchResult batch={saved} reset={() => { setSaved(undefined); setSample(false); }}/>;
+
   return <section className="panel upload">
     <h2>Prepare ledger upload</h2>
-    <p>Use illustrative data only. Nothing is sent or saved.</p>
+    <p>Use illustrative data only. Uploading saves the batch and its transactions in this workspace.</p>
+    <fieldset disabled={saving} onChange={() => setFailure(undefined)}>
     <label>Source<select value={sample ? 'sample' : 'file'} onChange={e => {
       choose();
       setSample(e.target.value === 'sample');
@@ -74,7 +117,7 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
       <button onClick={() => setSample(false)}>Clear sample</button>
     </div> : <>
       <div className="selection" onDragOver={e => e.preventDefault()}
-        onDrop={e => { e.preventDefault(); choose(e.dataTransfer.files); }}>
+        onDrop={e => { e.preventDefault(); if (!saving) choose(e.dataTransfer.files); }}>
         <label>Choose or drop a file
           <input className={file ? 'replaceFile' : ''} type="file" accept=".csv,.json" aria-describedby="rules" onChange={e => {
             if (e.target.files?.length) choose(e.target.files);
@@ -110,7 +153,56 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault }: Defaults) {
       <p>Row currencies override the batch currency. No currency conversion.
         Excluding tax subtracts taxAmount when supplied.</p>
     </div>
-    <div><button disabled className="primary">Upload ledger</button>
-      <p>Submission is disabled until ledger processing is available.</p></div>
+    </fieldset>
+    {failure && <div className="alert" role="alert">
+      {failure.details.length ? <>
+        <b>Correct the following issues and upload again.</b>
+        {failure.details.slice(page * 10, page * 10 + 10).map((issue, i) =>
+          <div key={i}>{issue.row ? 'Row ' + issue.row + ' · ' : ''}{issue.path.split('.').pop()} — {issue.message}</div>)}
+        {failure.details.length > 10 && <div>
+          <button disabled={!page} onClick={() => setPage(page - 1)}>Previous</button>
+          {page + 1} / {Math.ceil(failure.details.length / 10)}
+          <button disabled={(page + 1) * 10 >= failure.details.length} onClick={() => setPage(page + 1)}>Next</button>
+        </div>}
+      </> : failure.message}
+    </div>}
+    <div><button disabled={!ready || saving} className="primary" onClick={submit}>
+      {saving ? 'Processing ledger…' : 'Upload ledger'}</button>
+    </div>
+  </section>;
+}
+
+type Batch = {
+  batchCode: string; fileName: string; reportingPeriod: string; status: string;
+  summary: {
+    totalRows: number; calculatedRows: number; excludedRows: number; needsReviewRows: number;
+    duplicateRows: number; estimatedEmissionsTonnesCo2e: number;
+    spendByCurrency: {
+      currency: string; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
+    }[];
+  };
+};
+
+function BatchResult({ batch, reset }: { batch: Batch; reset: () => void }) {
+  const s = batch.summary;
+  const money = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return <section className="panel upload">
+    <h2 tabIndex={-1} ref={node => { node?.focus(); }}>Ledger upload complete</h2>
+    <p>{batch.fileName} · {batch.reportingPeriod} · {batch.batchCode}</p>
+    <div className="estimate">
+      <span className="eyebrow">Estimated emissions · Illustrative data</span>
+      <h2>{s.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</h2>
+      <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : 'Completed'}</span>
+    </div>
+    <div className="record">
+      <b>{s.calculatedRows} calculated</b><b>{s.excludedRows} excluded</b><b>{s.needsReviewRows} {s.needsReviewRows === 1 ? 'needs' : 'need'} review</b>
+    </div>
+    {s.duplicateRows > 0 && <div className="alert">{s.duplicateRows} duplicate {s.duplicateRows === 1 ? 'row' : 'rows'} excluded from emissions.</div>}
+    {s.spendByCurrency.map(group => <div key={group.currency}>
+      <b>{group.currency} spend coverage</b>
+      <strong> · {group.coveragePercent === null ? 'N/A — No eligible spend' : group.coveragePercent.toFixed(2) + '%'}</strong>
+      <p>{money(group.calculatedSpendAmount)} calculated out of {money(group.eligibleSpendAmount)} eligible</p>
+    </div>)}
+    <button className="primary" onClick={reset}>Prepare another upload</button>
   </section>;
 }

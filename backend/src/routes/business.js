@@ -1,3 +1,4 @@
+import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { roles } from '../models/fields.js';
@@ -60,11 +61,14 @@ business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
     'organizationId actorId actorRole actionType targetCollection targetId createdAt', event => event.toJSON());
 });
 
+business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);
+business.post('/ledger/batches/sample', authorize('ledger.upload'), sample);
+
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
 business.get('/ledger/batches', authorize('ledger.read'));
 business.get('/ledger/transactions', authorize('ledger.read'));
-business.post(['/ledger/batches/upload', '/ledger/batches/sample'], authorize('ledger.upload'));
+
 business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'));
 business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'));
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));

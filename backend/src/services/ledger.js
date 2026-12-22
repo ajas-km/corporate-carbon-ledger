@@ -24,7 +24,7 @@ function checkCount(count) {
   if (!count) invalid('Provide at least one transaction.');
 }
 
-function dateRange(periodCode) {
+export function dateRange(periodCode) {
   const [year, part] = periodCode.split('-');
   const quarter = part.startsWith('Q');
   const first = quarter ? (Number(part[1]) - 1) * 3 + 1 : Number(part);
@@ -140,8 +140,12 @@ export function parseLedger({ bytes, filename, directJson = false }, settings, o
   return { ...meta.data, rows: validateRows(rows, meta.data) };
 }
 
-export async function parseSample(settings, organization) {
+export async function sampleInput() {
   const filename = 'sample_ledger_2026_q3.csv';
   const bytes = await readFile(new URL('../seed/' + filename, import.meta.url));
-  return parseLedger({ bytes, filename }, settings, organization);
+  return { bytes, filename };
+}
+
+export async function parseSample(settings, organization) {
+  return parseLedger(await sampleInput(), settings, organization);
 }

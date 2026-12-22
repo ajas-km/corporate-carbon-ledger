@@ -6,7 +6,7 @@ An internship project for estimating Scope 3 emissions from spending records and
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
-## Run the Phase 1A foundation
+## Run the local application
 
 Use Node.js 24, npm and Docker Desktop with Linux containers. From the project root run the following commands once for setup.
 
@@ -84,7 +84,7 @@ Only system administrators can select another organization with the organization
 
 Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
 
-The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Live ledger calculations start in Phase 1B.
+The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
 
 ## Database models
 
@@ -114,7 +114,7 @@ This runs `seed:admin` and then `seed:catalog`. Each command commits its changes
 
 On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions.
 
-The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is reserved for Phase 1B. Upload it for 2026-Q3 with INR and tax exclusion enabled once ingestion is available. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
+The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is available for 2026-Q3 with INR and tax exclusion enabled. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
 
 ## Try the prototype
 
@@ -142,11 +142,11 @@ Sign in at http://127.0.0.1:3000/login with an upload-enabled account. Open Ledg
 
 Choose an unsupported file using the picker’s all-files option or drop it on the selection area. Replace it with the illustrative CSV linked above or a JSON file. Check the name and byte count, then clear it. Select Sample ledger and check seven invoices, Q3 2026, INR and excluded tax. Clear the sample to return to file settings.
 
-Repeat at phone width. An auditor should see no Ledger entry. Upload ledger stays disabled. Leaving the tab clears the selection. No file contents are read, submitted or stored.
+Repeat at phone width. An auditor should see no Ledger entry. Leaving the tab clears an unsubmitted selection. Since Step 6, submitting a valid file saves a real local batch.
 
 ## Verify Phase 1B Step 2
 
-From the repository root, run these commands after installing backend dependencies. The checker runs locally without credentials or database writes. It does not calculate emissions. Browser submission stays disabled until Step 6.
+From the repository root, run these commands after installing backend dependencies. The checker runs locally without credentials or database writes. It does not calculate emissions.
 
 ~~~powershell
 npm --prefix backend run check:ledger
@@ -178,7 +178,7 @@ The check uses the bundled sample and a temporary database on port 27018. It rem
 - Changing four currencies leaves three duplicates and four new rows. A separate organization sees seven new rows.
 - Two identical payments in a fresh file receive distinct fingerprints. A 25,000-row check finds matches in the first and last lookup groups.
 
-The detector only reads stored fingerprints. Test fixtures simulate earlier uploads and verify that excluded rows fit the existing model. Browser submission, application writes and emissions totals are due in Step 6.
+The detector only reads stored fingerprints. Test fixtures simulate earlier uploads and verify that excluded rows fit the existing model. The separate Step 6 check covers application writes and emissions totals.
 
 Matching uses organization, date, normalized vendor, amount to two decimal places, normalized external ID and description, account code, effective currency and occurrence number. The counter restarts for each file. A separate file with an identical payment and no distinguishing identifier can match an earlier payment. Use distinct external transaction IDs when available.
 
@@ -209,3 +209,22 @@ npm --prefix backend run check:classification
 Expect one passing test and zero failures. The test creates an isolated database, loads the sample rules and removes the database afterwards. It checks that INV-1001 through INV-1004 match freight, metals, packaging and cloud services respectively. INV-1007 matches business travel. Together they represent ₹15,41,650 in classified spend. INV-1005 remains excluded and INV-1006 requires review because no rule matched.
 
 The checker also verifies that organization-specific rules win at equal priority. A first match scoring 0.75 qualifies. A first match scoring 0.74 requires review even with a higher-scoring rule later in the list. The in-memory result distinguishes NO_MATCH from BELOW_THRESHOLD. Both produce LOW_CONFIDENCE and UNMAPPED. Classification alone does not calculate emissions or save transactions.
+
+## Verify Phase 1B Step 6
+
+For a repeatable check with Docker running, use the following command at the repository root. It starts an isolated API, writes only to a temporary database, then removes that database.
+
+~~~powershell
+npm --prefix backend run check:calculation
+~~~
+
+For the interactive check, sign in at http://127.0.0.1:3000/login with upload permission. Use an India demo organization with the seeded catalogue and no previous sample upload for the first-run numbers. **Submitting in the app permanently adds a local batch, its transactions and an audit event.** Use only illustrative data.
+
+1. Open Ledger, select Sample ledger and click Upload ledger. Expect 2026-Q3, 836.1695 tCO₂e, five calculated, one excluded, one needing review, and 89.52% INR coverage (₹15,41,650 out of ₹17,22,050).
+2. If you want a second saved batch, choose Prepare another upload and submit the sample again. Expect seven duplicate exclusions, 0.0000 additional tCO₂e and N/A coverage. A previously imported sample may already give this result. Do not delete earlier records to repeat the check.
+3. Open Audit history if permitted and check for BATCH UPLOADED. The result panel shows only the just-saved batch. History and drill-down screens are Step 7.
+4. To check a rejection without saving, choose the sample CSV as a file with Q4 2026. Expect seven date errors. Correcting the period clears the outdated errors.
+
+POST /api/v1/ledger/batches/upload accepts a multipart file field named file plus reportingPeriod, currency and excludeTax, or direct JSON with rows and the same metadata. POST /api/v1/ledger/batches/sample accepts JSON settings. Both require ledger.upload, a valid session and an allowed origin. Only reportingPeriod is mandatory in metadata. Currency and tax otherwise use organization defaults. File bytes are parsed in memory. The database keeps a fingerprint, batch metadata, transaction fields, rule evidence, applicable factor snapshots and summary, without archiving the file.
+
+The returned summary uses spendByCurrency for separate gross, eligible and calculated amounts and coveragePercent. Single-currency totals are also available at summary level. Mixed-currency scalar money totals are null. Gross spend includes all submitted rows for reconciliation. Exclusions contribute no eligible spend or emissions. Missing or ambiguous factors require review. Coverage is null only when the currency has no eligible spend.

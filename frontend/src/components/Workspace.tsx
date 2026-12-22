@@ -83,7 +83,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
         <section className="welcome"><span className="eyebrow">Local demo</span>
           <h2>Welcome, {user.fullName}</h2>
           {canUpload ? <>
-            <p>Choose a file or try the sample ledger. Processing is coming soon.</p>
+            <p>Upload illustrative spending data to estimate emissions and check coverage.</p>
             <button className="prepare" onClick={() => setTab('Ledger')}>Prepare ledger upload →</button>
           </> : <p>Your workspace is ready. You have read-only access.</p>}
         </section>

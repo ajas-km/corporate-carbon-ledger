@@ -100,8 +100,8 @@ Follow [D4 and D7–D12](docs/DECISIONS.md). Stop for owner verification after e
 - [x] **2. Parsing and validation.** Owner verified all three checks at 2d05d10. Parse CSV and JSON and route the sample through the same validation. Enforce limits, required fields and date boundaries. Reject an invalid batch as a whole with row-specific feedback. Preserve explicit row currencies.
 - [x] **3. Duplicate detection.** Owner verified db04886 with D15–D16. Use the PRD SHA-256 row fingerprint and occurrence counter. Distinguish legitimate repeats within a file from prior uploads in the same tenant. Retain excluded duplicates for audit.
 - [x] **4. Cleaning.** Owner verified 7f966bc. Apply exclusions, flag non-positive amounts and strip applicable tax in the defined order. Preserve original amounts and reasons.
-- [ ] **5. Classification.** Implemented, awaiting owner verification. Apply priority, tenant tie-breaks, exact codes, normalized whole words and RE2. Use the first match and send unresolved or below-0.75 cases to review. AI is reserved for production.
-- [ ] **6. Calculation and persistence.** Select period-end factors by category, country and currency. Save factor snapshots, kg and tonnes, and separate spend totals and coverage per currency. Flag unavailable factors. Wire the real upload pipeline and verify rollback, tenant isolation and audit events.
+- [x] **5. Classification.** Owner verified 9263624. Apply priority, tenant tie-breaks, exact codes, normalized whole words and RE2. Use the first match and send unresolved or below-0.75 cases to review. AI is reserved for production.
+- [ ] **6. Calculation and persistence.** Implemented, awaiting owner verification. Select period-end factors by category, country and currency. Save factor snapshots, kg and tonnes, and separate spend totals and coverage per currency. Flag unavailable factors. Wire the real upload pipeline and verify rollback, tenant isolation and audit events.
 - [ ] **7. Ledger views.** Show results, history, filters and transaction details. Keep pending and excluded rows visible and distinguish spend by currency.
 - [ ] **8. Integration testing.** Reconcile the fixture row by row. Exercise file limits, replay, mixed currencies, out-of-period rejection and the 10,000-row processing target under five seconds. Record results and outstanding checks.
 
@@ -124,6 +124,8 @@ Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a su
 Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. No overspend, excess retirement, negative inventory or partial writes.
 
 ### 1E · Administration and local acceptance
+
+- [ ] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
 
 - [ ] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
 - [ ] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.

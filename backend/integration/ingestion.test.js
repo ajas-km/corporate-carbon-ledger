@@ -1,0 +1,184 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app.js';
+import { authConfig } from '../src/config/auth.js';
+import { sessionCookies } from '../src/middleware/session.js';
+import factors from '../src/seed/emissionFactors.json' with { type: 'json' };
+import { rules } from '../src/seed/rules.js';
+import * as models from '../src/models/index.js';
+
+const { Organization, User, LedgerBatch, LedgerTransaction, AuditLog, EmissionFactor } = models;
+
+test('Step 6 ledger ingestion and atomic persistence', async t => {
+  const name = 'ledger_test_' + randomUUID().replaceAll('-', '');
+  await mongoose.connect('mongodb://127.0.0.1:27018/' + name + '?replicaSet=rs0&directConnection=true',
+    { serverSelectionTimeoutMS: 5000 });
+  t.after(async () => {
+    try {
+      assert.equal(mongoose.connection.name, name);
+      await mongoose.connection.dropDatabase();
+    } finally {
+      await mongoose.disconnect();
+    }
+  });
+  await Promise.all(Object.values(models).map(Model => Model.init()));
+  const config = authConfig({ JWT_SECRET: randomUUID() });
+  const server = createApp(async () => {}, config).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
+  async function account(org, role, mustChangePassword = false) {
+    const user = await User.create({ role, organizationId: org._id, fullName: 'Demo User',
+      email: randomUUID() + '@example.org', passwordHash: 'unused', mustChangePassword });
+    let cookie;
+    sessionCookies(config).issue({ cookie(key, value) { cookie = key + '=' + value; } },
+      { identity: { user }, version: 0 });
+    return { cookie, id: user.id };
+  }
+  async function request(actor, path, status, method = 'GET', body) {
+    const response = await fetch(base + path, {
+      method, body: JSON.stringify(body),
+      headers: { origin: config.origins[0], 'content-type': 'application/json',
+        ...(actor && { cookie: actor.cookie }) },
+    });
+    const json = await response.json();
+    if (status) assert.equal(response.status, status, path + ' ' + json.error?.code);
+    return { ...json, status: response.status };
+  }
+  const a = await Organization.create({ name: 'Alpha' });
+  const b = await Organization.create({ name: 'Beta' });
+  const platform = await Organization.create({ name: 'Platform', isPlatformOrg: true });
+  const admin = await account(a, 'ORG_ADMIN');
+  const other = await account(b, 'ORG_ADMIN');
+  const system = await account(platform, 'SYSTEM_ADMIN');
+  const finance = await account(a, 'TREASURY_MANAGER');
+  const analyst = await account(a, 'SUSTAINABILITY_ANALYST');
+  const auditor = await account(a, 'AUDITOR_VIEWER');
+  await models.CategoryMappingRule.insertMany(rules);
+  await EmissionFactor.insertMany(factors.map(f => ({ ...f, effectiveFrom: new Date('2026-01-01') })));
+  const sample = '/ledger/batches/sample';
+  const upload = '/ledger/batches/upload';
+  const meta = { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: true };
+  const row = { txnDate: '2026-07-12', vendorName: 'Freight', rawAmount: 100 };
+  const post = (actor, path, body, status = 201) => request(actor, path, status, 'POST', body);
+  async function file(bytes, filename, status) {
+    const body = new FormData();
+    body.set('file', new Blob([bytes]), filename);
+    for (const [key, value] of Object.entries(meta)) body.set(key, String(value));
+    const res = await fetch(base + upload, { method: 'POST', body,
+      headers: { origin: config.origins[0], cookie: admin.cookie } });
+    const json = await res.json();
+    assert.equal(res.status, status, json.error?.code);
+    return json;
+  }
+
+  await t.test('TC-03 sample, audit, snapshots and tenant boundaries', async () => {
+    await post(null, sample, meta, 401);
+    await post(auditor, upload, { ...meta, rows: [row] }, 403);
+    await post(auditor, sample, meta, 403);
+    const { data } = await post(admin, sample, meta);
+    const { summary: s } = data;
+    assert.equal(data.status, 'PARTIAL_REVIEW');
+    assert.deepEqual([s.totalRows, s.calculatedRows, s.excludedRows, s.needsReviewRows], [7, 5, 1, 1]);
+    assert.deepEqual([s.grossSpendAmount, s.eligibleSpendAmount, s.calculatedSpendAmount], [2403600, 1722050, 1541650]);
+    assert.equal(s.estimatedEmissionsKgCo2e, 836169.5);
+    assert.equal(s.estimatedEmissionsTonnesCo2e, 836.1695);
+    assert.equal(s.spendByCurrency[0].coveragePercent, 89.52);
+    const rows = await LedgerTransaction.find({ batchId: data.batchId }).sort({ rowNumber: 1 }).lean();
+    assert.equal(rows.length, 7);
+    assert.equal(rows[0].emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
+    assert.equal(rows[0].classification.score, 0.92);
+    assert.equal(rows[5].classification.outcome, 'NO_MATCH');
+    const event = await AuditLog.findOne({ targetId: data.batchId, actionType: 'BATCH_UPLOADED' });
+    assert.equal(String(event.actorId), admin.id);
+    await request(other, '/ledger/batches/' + data.batchId, 404);
+    await request(other, '/ledger/transactions/' + rows[0]._id, 404);
+    await request(auditor, '/ledger/batches/' + data.batchId, 200);
+    const replay = (await post(analyst, sample, meta)).data;
+    assert.notEqual(replay.batchCode, data.batchCode);
+    assert.equal(replay.summary.duplicateRows, 7);
+    assert.equal(replay.summary.estimatedEmissionsTonnesCo2e, 0);
+    assert.equal(replay.summary.spendByCurrency[0].coveragePercent, null);
+    t.diagnostic('836.1695 tCO2e, 89.52% coverage. Replay: 7 duplicates, zero additional emissions, coverage N/A.');
+  });
+
+  await t.test('simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
+    const results = await Promise.all([finance, analyst].map(actor => post(actor, upload, { ...meta, rows: [row, row] })));
+    assert.deepEqual(results.map(r => r.data.summary.calculatedRows).sort(), [0, 2]);
+    assert.equal(results.reduce((sum, r) => sum + r.data.summary.estimatedEmissionsKgCo2e, 0), 84);
+    const separate = await post(other, upload, { ...meta, rows: [row] });
+    assert.equal(separate.data.summary.calculatedRows, 1);
+  });
+
+  await t.test('rollback after row insertion if audit fails', async () => {
+    const counts = () => Promise.all([LedgerBatch, LedgerTransaction, AuditLog].map(m => m.countDocuments()));
+    const before = await counts();
+    const fail = t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('Injected audit failure'); });
+    try { await post(system, sample, meta, 500); } finally { fail.mock.restore(); }
+    assert.equal(fail.mock.callCount(), 1);
+    assert.deepEqual(await counts(), before);
+  });
+
+  await t.test('TC-22 exact file boundary and rejection without partial writes', async () => {
+    const size = 10 * 1024 * 1024;
+    const text = JSON.stringify([{ ...row, externalTxnId: 'boundary' }]);
+    await file(text.padEnd(size), 'exact.json', 201);
+    const before = await LedgerBatch.countDocuments();
+    for (const result of [
+      await file(text.padEnd(size + 1), 'over.json', 413),
+      await file('txnDate,vendorName,rawAmount\n' + '2026-07-01,Demo,1\n'.repeat(25001), 'over.csv', 413),
+      await post(admin, upload, { ...meta, rows: [row], padding: 'x'.repeat(1024 * 1024) }, 413),
+    ]) assert.equal(result.error.code, 'FILE_TOO_LARGE');
+    const bad = await post(admin, upload, { ...meta, rows: [row, { ...row, txnDate: '2026-10-01' }] }, 400);
+    assert.equal(bad.error.details[0].row, 2);
+    assert.equal(await LedgerBatch.countDocuments(), before);
+  });
+
+  await t.test('10,000-row CSV through HTTP, calculation and commit', async () => {
+    const csv = 'txnDate,vendorName,rawAmount\n' + '2026-07-01,Demo Freight,1\n'.repeat(10000);
+    const start = performance.now();
+    const { data } = await file(csv, 'volume.csv', 201);
+    const elapsed = Math.round(performance.now() - start);
+    assert.equal(data.summary.calculatedRows, 10000);
+    assert.equal(data.summary.estimatedEmissionsKgCo2e, 4200);
+    assert.equal(await LedgerTransaction.countDocuments({ batchId: data.batchId }), 10000);
+    t.diagnostic('10,000 rows saved in ' + elapsed + ' ms (local target under 5000 ms)');
+  });
+
+  await t.test('TC-22 maximum valid row count persists through the last chunk', async () => {
+    const csv = 'txnDate,vendorName,rawAmount\n' + '2026-07-02,Max Freight,1\n'.repeat(25000);
+    const { data } = await file(csv, 'maximum.csv', 201);
+    assert.equal(data.summary.calculatedRows, 25000);
+    assert.equal(await LedgerTransaction.countDocuments({ batchId: data.batchId }), 25000);
+    const final = await LedgerTransaction.findOne({ batchId: data.batchId, rowNumber: 25000 }).lean();
+    assert.equal(final.estimatedEmissionsKgCo2e, 0.42);
+  });
+
+  await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
+    await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
+    const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];
+    const { data } = await post(other, upload, { ...meta, rows });
+    const saved = await LedgerTransaction.find({ batchId: data.batchId }).sort({ rowNumber: 1 }).lean();
+    assert.deepEqual(saved.map(r => r.reviewReason), ['AMBIGUOUS_FACTOR', 'CURRENCY_MISMATCH', 'NONE']);
+    assert.equal(saved[0].cleanedAmount, 100);
+    assert.equal(saved[0].mappedCategory, 'FREIGHT_LOGISTICS');
+    assert.equal(data.summary.estimatedEmissionsKgCo2e, 68);
+    const persisted = await LedgerBatch.findById(data.batchId).lean();
+    assert.equal(persisted.summary.grossSpendAmount, null);
+    assert.deepEqual(persisted.summary.spendByCurrency.map(s => s.coveragePercent), [50, 0]);
+  });
+
+  await t.test('TC-20 later factor resolves a tie for new uploads without changing earlier snapshots', async () => {
+    await EmissionFactor.create({ ...factors[0], factorCode: 'FREIGHT-V2', effectiveFrom: new Date('2026-09-30'),
+      factorValueKgCo2e: 0.35, version: 'v2' });
+    const { data } = await post(admin, upload, { ...meta, rows: [{ ...row, externalTxnId: 'new-factor' }] });
+    const latest = await LedgerTransaction.findOne({ batchId: data.batchId });
+    assert.equal(latest.emissionFactorSnapshot.version, 'v2');
+    assert.equal(latest.estimatedEmissionsKgCo2e, 35);
+    const historic = await LedgerTransaction.findOne({ externalTxnId: 'INV-1001', calculationStatus: 'CALCULATED' });
+    assert.equal(historic.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
+  });
+});

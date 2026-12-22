@@ -43,4 +43,8 @@ Evaluate streaming and memory limits for concurrent imports, precision checks ag
 
 ## Duplicate handling
 
-When connecting writes in Step 6, test simultaneous uploads for one organization. Prevent concurrent imports from both counting the same rows while retaining the non-unique fingerprint index for audit. Before changing normalization or fingerprint fields on a populated system, plan versioning and compatibility checks against historical imports.
+Step 6 serializes same-organization imports using a transactional organization version increment. Test sustained contention, cancellation, idempotent retries after lost responses and resource limits before production. The non-unique fingerprint index supports retaining excluded replays. Before changing normalization or fingerprint fields on a populated system, plan versioning and compatibility checks against historical imports.
+
+## Factor governance and upload performance
+
+Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The local 10,000-row test uses a small repeated CSV record and is close to the five-second target. Review the pinned Multer dependency during routine dependency updates.

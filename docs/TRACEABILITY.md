@@ -33,7 +33,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | --- | --- | --- | --- |
 | S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | Pending |
 | S4 | 1B | Measure initial spend coverage against 80% on representative data. Record fixture results separately from business validation. | Pending |
-| E48–49 | 1B | Process 10,000 rows in under 5 seconds. Retain six decimals internally and verify money to two and displayed tonnes to four. | Pending |
+| E48–49 | 1B | Process 10,000 rows in under 5 seconds. Retain six decimals internally and verify money to two and displayed tonnes to four. | Step 6 local HTTP run 4.724 s, retest in Step 8 |
 | E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | Pending |
 | S4, E49 | 1E | Match every mutation to actor and before/after audit evidence. Trace request IDs end to end without secrets in logs. | Pending |
 | S26, S40–43, E49 | 1E | Walk upload, review, overview and checkout on desktop and tablet. Verify feedback, recovery, focus, labels, contrast and non-color status cues. | Pending |
@@ -55,22 +55,22 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | Step 2 parser passed, HTTP ingestion pending |
-| S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | Pending |
-| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Step 2 parser passed, integration pending |
-| S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
-| S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | Step 2 parser passed, integration pending |
-| S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
-| S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
-| S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
-| S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Step 2 parser passed, integration pending |
-| S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
+| S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-CLN-02 | P0 | 1B | Submit standalone remittance → exclude with reason and zero contribution | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S12 | FR-CLS-03 | P0 | 1B | Compare 0.75, lower and absent matches → only first qualifies automatically | [Step 5 backend passed](../backend/test/classification.test.js) |
-| S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | Pending |
-| S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | Pending |
-| S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | Pending |
+| S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Pending |
 | S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Pending |
 | S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Pending |
@@ -101,12 +101,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | [Denial passed, export pending](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
-| S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | Pending |
-| S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
-| S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
+| S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S16 | US-203 | P0 | 1B | Re-upload identical file → mark duplicates without increasing gross | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S16 | US-204 | P0 | 1B | Categorize credit → reject and allow exclusion only | Pending |
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | Pending |
-| S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | Pending |
+| S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Pending |
 | S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Pending |
@@ -187,18 +187,18 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S33 | FR-ING-01 | P0 | 1B | Omit period → require selection before upload | Step 2 parser passed, integration pending |
+| S33 | FR-ING-01 | P0 | 1B | Omit period → require selection before upload | Parser passed, HTTP omission check pending |
 | S33 | FR-ING-02 | P0 | 1B | Inspect batch → submitter, file, time, period and status visible | Pending |
-| S33 | FR-ING-03 | P0 | 1B | Open each rejected record → identify failed field or condition | Step 2 parser passed, integration pending |
+| S33 | FR-ING-03 | P0 | 1B | Open each rejected record → identify failed field or condition | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-04 | P0 | 1B | Inspect row → authorized users can trace original values | Pending |
-| S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | Pending |
-| S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | Pending |
+| S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
-| S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
+| S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
-| S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved and visible evidence pending |
-| S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved and visible evidence pending |
+| S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved in Step 6, display pending |
+| S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved in Step 6, display pending |
 | S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
 | S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
 | S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Pending |
@@ -206,9 +206,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | Pending |
 | S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Pending |
 | S34 | FR-CLS-09 | P2 | Later | Related rule suggestions | Deferred |
-| S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | Pending |
-| S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | Pending |
-| S34 | FR-FAC-03 | P0 | 1B | Change active factor → previous calculation remains intact | Pending |
+| S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | Snapshot saved, display pending |
+| S34 | FR-FAC-03 | P0 | 1B | Change active factor → previous calculation remains intact | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S35 | FR-FAC-04 | P0 | 1B | Compare views → kg and tonnes labeled consistently | Pending |
 | S35 | FR-FAC-05 | P0 | 1B | Use zero, credit or incompatible basis → prevent unsupported calculation | Pending |
 | S35 | FR-FAC-06 | P1 | 1E | Schedule future factor → inactive before effective period | Pending |
@@ -262,7 +262,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | S38 | BR-01 | - | 1B | Omit period → no contribution to period totals | Pending |
-| S39 | BR-02 | - | 1B | Mix eligible and unsupported rows → only calculated amounts count | Pending |
+| S39 | BR-02 | - | 1B | Mix eligible and unsupported rows → only calculated amounts count | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S39 | BR-03 | - | 1B | Submit weak match → hold for review | Pending |
 | S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Pending |
 | S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Pending |
@@ -321,16 +321,16 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | --- | --- | --- | --- | --- | --- |
 | E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | Pending |
+| E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Pending |
 | E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
 | E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
-| E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
+| E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Pending |
-| E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | Pending |
+| E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Pending |
 | E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Pending |
 | E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Pending |
@@ -338,9 +338,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | [Denial passed, export pending in Phase 1C](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | Pending |
+| E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | Step 2 parser passed, integration pending |
+| E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |

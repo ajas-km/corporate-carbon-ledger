@@ -16,6 +16,14 @@ const schema = new Schema({
   organizationId: { ...reference('Organization'), index: true },
   batchId: { ...reference('LedgerBatch'), index: true },
   reportingPeriod: period,
+  rowNumber: { type: Number, min: 1, max: 25000 },
+  classification: {
+    type: new Schema({
+      outcome: choice(['MATCHED', 'BELOW_THRESHOLD', 'NO_MATCH']),
+      ruleId: reference('CategoryMappingRule', false), ruleName: String, priority: Number,
+      score: Number, field: String, patternType: String,
+    }, { _id: false }),
+  },
   externalTxnId: optionalText,
   rowFingerprint: { ...text, match: /^[a-f0-9]{64}$/i },
   txnDate: { type: Date, required: true },
@@ -31,7 +39,7 @@ const schema = new Schema({
   exclusionReason: choice(['NONE', ...exclusions, 'DUPLICATE_ROW', 'ZERO_OR_NEGATIVE_SPEND',
     'SUPPRESSED_BY_ACTIVITY_DATA'], 'NONE'),
   reviewReason: choice(['NONE', 'ZERO_OR_NEGATIVE_SPEND', 'CURRENCY_MISMATCH',
-    'LOW_CONFIDENCE', 'NO_MATCHING_FACTOR'], 'NONE'),
+    'LOW_CONFIDENCE', 'NO_MATCHING_FACTOR', 'AMBIGUOUS_FACTOR'], 'NONE'),
   mappedCategory: choice([...categories, 'UNMAPPED'], 'UNMAPPED'),
   mappingConfidence: { ...zero, max: 1 },
   mappingSource: choice(['RULE_ENGINE', 'MANUAL_REVIEW', 'DEFAULT_FALLBACK', 'NONE'], 'NONE'),
