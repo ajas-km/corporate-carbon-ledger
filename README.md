@@ -197,3 +197,15 @@ The test uses an isolated temporary database and the bundled seven-row sample. E
 - An earlier duplicate takes precedence over a GST rule. Zero and negative amounts without an exclusion match require review and contribute zero.
 
 Only active global and current organization exclusion rules participate. Lower priority numbers run first. Organization rules win equal priority, then ascending rule ID resolves any remaining tie. Exclusions apply regardless of confidence. Positive spend after tax adjustment is floored at zero and rounded to two decimals. Classification and calculation are later checkpoints.
+
+## Verify Phase 1B Step 5
+
+With Docker Desktop and the local replica set running, execute this command from the project root.
+
+~~~powershell
+npm --prefix backend run check:classification
+~~~
+
+Expect one passing test and zero failures. The test creates an isolated database, loads the sample rules and removes the database afterwards. It checks that INV-1001 through INV-1004 match freight, metals, packaging and cloud services respectively. INV-1007 matches business travel. Together they represent ₹15,41,650 in classified spend. INV-1005 remains excluded and INV-1006 requires review because no rule matched.
+
+The checker also verifies that organization-specific rules win at equal priority. A first match scoring 0.75 qualifies. A first match scoring 0.74 requires review even with a higher-scoring rule later in the list. The in-memory result distinguishes NO_MATCH from BELOW_THRESHOLD. Both produce LOW_CONFIDENCE and UNMAPPED. Classification alone does not calculate emissions or save transactions.

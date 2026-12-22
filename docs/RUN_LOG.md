@@ -165,3 +165,10 @@ Owner confirmed all three manual checks at 2d05d10. Reviewed git status, tenant 
 - Offline installation missed the cache. npm --prefix backend install re2 --save-exact --no-audit --fetch-retries=1 installed RE2 1.24.1 for exclusion patterns. Invalid stored patterns fail with UNSAFE_REGEX.
 - npm --prefix backend test passed 34/34. npm --prefix backend run check:cleaning passed with INR 1,722,050 cleaned spend, both tax settings, isolated organization rules, duplicate precedence and credit review. npm --prefix backend run test:db passed 24/24. npm --prefix backend run test:browser passed the production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
 - Await owner verification before Step 5. Category matching, calculations and application writes remain pending. TC-18 export stays in Phase 1C.
+
+### Phase 1B Step 4 accepted and Step 5 rule-based classification
+
+- Owner verified 7f966bc. Reviewed standalone pp. 12 and 34, v4.0 pp. 9, 41 and 54 and D12. No new product decisions. Shared matching between exclusions and categories in ruleMatching.js. No AI, application writes or emissions calculation.
+- npm --prefix backend test passed 38/38. npm --prefix backend run check:classification passed on the temporary database. Five matches total INR 1,541,650, INV-1005 excluded, INV-1006 unmatched. Verified organization precedence and that the first match at 0.74 blocks later rules while 0.75 qualifies.
+- npm --prefix backend run test:db passed 25/25. npm --prefix backend run test:browser passed the isolated build and Edge suite. node scripts/check-health.mjs reported both endpoints connected.
+- Wait for owner verification before Step 6. Classification rationale is in memory only. Verify persisted evidence and presentation in later checkpoints. TC-18 export stays in Phase 1C.

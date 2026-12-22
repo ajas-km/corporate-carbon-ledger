@@ -65,9 +65,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S11 | FR-CLN-03 | P0 | 1B | Upload credit and zero → review required without emissions | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
 | S11 | FR-CLN-04 | P0 | 1B | Supply currency or leave blank → use row then batch default, never convert | Step 2 parser passed, integration pending |
 | S11 | FR-CLN-05 | P0 | 1B | Combine overlapping conditions → duplicate, exclusion, nonpositive, tax, mapping and factor checks run in order | [Step 4 cleaning passed](../backend/integration/cleaning.test.js), full pipeline pending |
-| S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | Pending |
-| S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | Pending |
-| S12 | FR-CLS-03 | P0 | 1B | Compare 0.75, lower and absent matches → only first qualifies automatically | Pending |
+| S12 | FR-CLS-01 | P0 | 1B | Tie rule priorities → tenant wins tie and first active match wins | [Step 5 backend passed](../backend/test/classification.test.js) |
+| S12 | FR-CLS-02 | P0 | 1B | Try phrases and substrings → normalized whole words match without partial hits | [Step 5 backend passed](../backend/test/classification.test.js) |
+| S12 | FR-CLS-03 | P0 | 1B | Compare 0.75, lower and absent matches → only first qualifies automatically | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | Pending |
 | S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | Pending |
 | S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | Pending |
@@ -107,7 +107,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S16 | US-204 | P0 | 1B | Categorize credit → reject and allow exclusion only | Pending |
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | Pending |
 | S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | Pending |
-| S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | Pending |
+| S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Pending |
 | S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Pending |
 | S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Pending |
@@ -197,8 +197,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 3 detection passed](../backend/integration/duplicates.test.js), end-to-end totals pending |
 | S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
-| S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | Pending |
-| S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | Pending |
+| S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved and visible evidence pending |
+| S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 5 rationale verified in memory](../backend/integration/classification.test.js), saved and visible evidence pending |
 | S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
 | S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
 | S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Pending |

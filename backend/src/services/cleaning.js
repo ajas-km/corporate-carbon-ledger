@@ -1,13 +1,12 @@
-import { CategoryMappingRule } from '../models/CategoryMappingRule.js';
 import { detectDuplicates } from './duplicates.js';
-import { exclusionReason, prepareExclusions } from './exclusions.js';
+import { activeRules, firstMatch, prepareRules } from './ruleMatching.js';
 
 // Only rows without a terminal status continue to classification.
 export function cleanRows(rows, excludeTax, rules) {
-  const prepared = prepareExclusions(rules);
+  const prepared = prepareRules(rules, 'EXCLUSION');
   return rows.map(row => {
     if (row.exclusionReason === 'DUPLICATE_ROW') return row;
-    const reason = exclusionReason(row, prepared);
+    const reason = firstMatch(row, prepared)?.exclusionReason;
     if (reason || row.rawAmount <= 0) {
       return {
         ...row, cleanedAmount: 0, estimatedEmissionsKgCo2e: 0, estimatedEmissionsTonnesCo2e: 0,
@@ -24,8 +23,6 @@ export function cleanRows(rows, excludeTax, rules) {
 // Accept only a parsed batch and the authorized organization scope.
 export async function cleanLedger(scope, batch, session = null) {
   const rows = await detectDuplicates(scope, batch.rows, session);
-  const rules = await CategoryMappingRule.find({
-    organizationId: { $in: [null, scope.organizationId] }, isActive: true, ruleKind: 'EXCLUSION',
-  }).sort({ priority: 1, _id: 1 }).session(session).lean();
+  const rules = await activeRules(scope, 'EXCLUSION', session);
   return { ...batch, rows: cleanRows(rows, batch.excludeTax, rules) };
 }
