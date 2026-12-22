@@ -23,9 +23,9 @@ function periodRange(year: string, period: string) {
 
 export type OpenRows = (batch: Batch, status?: string) => void;
 
-type UploadProps = { openRows: OpenRows; onUploaded: () => void };
+type UploadProps = { initialSample: boolean; openRows: OpenRows; onUploaded: () => void };
 
-export default function LedgerUpload({ openRows, onUploaded }: UploadProps) {
+export default function LedgerUpload({ initialSample, openRows, onUploaded }: UploadProps) {
   const [defaults, setDefaults] = useState<Defaults>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -45,11 +45,11 @@ export default function LedgerUpload({ openRows, onUploaded }: UploadProps) {
   if (error) return <div role="alert">{error}
     <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
   </div>;
-  return defaults ? <UploadSettings {...defaults} onUploaded={onUploaded} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
+  return defaults ? <UploadSettings {...defaults} initialSample={initialSample} onUploaded={onUploaded} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
 }
 
-function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows, onUploaded }: Defaults & UploadProps) {
-  const [sample, setSample] = useState(false);
+function UploadSettings({ initialSample, baseCurrency, excludeTaxByDefault, openRows, onUploaded }: Defaults & UploadProps) {
+  const [sample, setSample] = useState(initialSample);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));

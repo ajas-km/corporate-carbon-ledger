@@ -61,10 +61,15 @@ function useLedger<T>(path: string) {
   return { ...current, feedback, refresh: () => setAttempt(n => n + 1) };
 }
 
-export default function Ledger({ canRecalculate, canReview, canUpload, onUploaded }: { canRecalculate: boolean; canReview: boolean; canUpload: boolean; onUploaded: () => void }) {
-  const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
-  const [history, setHistory] = useState<Filters>({});
-  const [transactions, setTransactions] = useState<Filters>({});
+type LedgerProps = {
+  initialSample: boolean; initialPeriod?: string; initialView?: 'Batches' | 'Transactions';
+  canRecalculate: boolean; canReview: boolean; canUpload: boolean; onUploaded: () => void;
+};
+
+export default function Ledger({ initialSample, initialPeriod, initialView, canRecalculate, canReview, canUpload, onUploaded }: LedgerProps) {
+  const [view, setView] = useState<View>(initialView ?? (canUpload ? 'Upload' : 'Batches'));
+  const [history, setHistory] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
+  const [transactions, setTransactions] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
   const [batch, setBatch] = useState<Batch>();
   const openRows: OpenRows = (source, status) => {
     setBatch(source);
@@ -78,7 +83,7 @@ export default function Ledger({ canRecalculate, canReview, canUpload, onUploade
         onClick={() => setView(item)}>{item}</button>)}
       <small>Illustrative data</small>
     </div>
-    {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows} onUploaded={onUploaded}/> :
+    {view === 'Upload' && canUpload ? <LedgerUpload initialSample={initialSample} openRows={openRows} onUploaded={onUploaded}/> :
       view === 'Batches' ? <List key="history" onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
       <List onSaved={canReview ? onUploaded : undefined} key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
         clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
@@ -87,7 +92,7 @@ export default function Ledger({ canRecalculate, canReview, canUpload, onUploade
 
 export function PendingCount() {
   const { total } = useLedger<Transaction[]>('transactions?calculationStatus=NEEDS_REVIEW&limit=1');
-  return total == null ? null : <span className="queueCount"> {total}</span>;
+  return total == null ? null : <span className="queueCount" title="Pending across all periods"> {total}</span>;
 }
 
 function queueAge(createdAt: string) {
@@ -114,9 +119,9 @@ function ReviewHistory() {
   </section>;
 }
 
-export function Review({ canReview, onChanged }: { canReview: boolean; onChanged: () => void }) {
+export function Review({ initialPeriod, canReview, onChanged }: { initialPeriod?: string; canReview: boolean; onChanged: () => void }) {
   const [past, setPast] = useState(false);
-  const [filters, setFilters] = useState<Filters>({});
+  const [filters, setFilters] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
   return <div className="ledger">
     <div className="ledgerNav" role="group" aria-label="Review views">
       <button aria-pressed={!past} onClick={() => setPast(false)}>Needs Review</button>

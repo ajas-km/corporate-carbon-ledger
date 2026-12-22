@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. The Step 6 dashboard passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -305,7 +305,7 @@ POST /api/v1/ledger/batches/:batchId/recalculate/preview accepts forceReclassify
 Sign in at http://127.0.0.1:3000/login. In the same browser, open these read-only JSON endpoints. Use 127.0.0.1 consistently so the browser sends the session cookie. No upload or new retirement is needed.
 
 - [2026-Q3](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-Q3) includes every batch for this organization labelled 2026-Q3. Sum the matching batch totals. The reviewed sample alone gives 852.4055 tCO₂e. With just the completed bulk fixture added, expect 853.1555 tCO₂e, 11 transactions, eight calculated, three excluded and zero pending. Other uploads can change these results.
-- [Latest](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=latest) selects the populated ledger period with the latest end date. A month takes precedence over a quarter ending the same day. availablePeriods lists populated ledger periods in that order. Step 6 can use this shortcut for D25.
+- [Latest](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=latest) selects the populated ledger period with the latest end date. A month takes precedence over a quarter ending the same day. availablePeriods lists populated ledger periods in that order. Step 6 uses this shortcut for D25.
 - [All time](http://127.0.0.1:3000/api/v1/analytics/overview) follows E47. Each stored row is counted once. Replayed invoices remain in transaction counts and raw uploaded spend but excluded duplicates add no eligible spend or emissions.
 - [September 2026](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-09) only includes that exact label. A quarter upload does not populate its months. An empty scope reports hasLedgerData false and null gross and remaining amounts. A populated scope can report zero emissions.
 - [Invalid period](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-Q5) should return HTTP 400. A signed-out browser should receive HTTP 401 for a valid query.
@@ -313,3 +313,13 @@ Sign in at http://127.0.0.1:3000/login. In the same browser, open these read-onl
 Compare data.ledgerHealth.needsReviewTransactions to Review filtered to the same period. Check spendByCurrency separately. Single-currency spendCoveragePercent is null for no eligible spend and is also null across multiple currencies. No FX is applied. The top-level currency is the organization base currency.
 
 Only RETIRED simulations count. Gross emissions remain independent of offsets. greenTreasury reports the organization's current fiscal budget in its own currency, independent of ledger period. Without a fiscal year or nonzero budget values it is null. Phase 1D will add treasury actions. No dashboard changes ship in Step 5.
+
+## Verify Phase 1C Step 6
+
+1. Sign in at http://127.0.0.1:3000/login and open Overview. Latest follows the latest populated period. Choose 2026-Q3 and reconcile gross, simulated retired, remaining, pending and per-currency spend coverage with the Step 5 API above. A reviewed sample plus the completed bulk fixture alone gives 853.1555 tCO₂e.
+2. Choose All time and a month labelled empty. Expect a clear absence message. Show latest period returns to the populated scope. A period with only exclusions instead shows zero emissions and N/A coverage.
+3. Select a specific period. Inspect transactions and check the reporting period filter. Return to Overview. Review transactions passes the period into the queue when there are pending items. Otherwise View batches opens matching batches. The navigation badge counts pending rows across the organization.
+4. After a review, return to Overview to fetch updated totals. Check a phone-width layout and auditor read-only access. Budget is organization-wide. No budget configured and zero simulated retirements are expected before treasury setup.
+5. In an empty organization, authorized uploaders can open sample or file preparation. Neither button saves anything until Upload ledger is confirmed. There is no need to re-upload an existing sample.
+
+Optional local visual check in PowerShell with the isolated browser suite: set $env:CHECK_OVERVIEW='1' before npm --prefix backend run test:browser to save synthetic desktop and mobile screenshots under frontend/.local.

@@ -111,7 +111,11 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     assert.ok(cookie?.httpOnly && cookie.sameSite === 'Lax');
     await page.reload();
     await heading('Overview');
-    await click('Ledger');
+    await heading('Start your emissions estimate');
+    await click('Load sample ledger');
+    await page.getByText(/7 illustrative invoices/).waitFor();
+    await click('Overview');
+    await click('Upload file');
     const select = (label, value) => page.getByLabel(label).selectOption(value);
     const picker = page.locator('input[type=file]');
     const chooseFile = (name, size = 12) => picker.setInputFiles({
@@ -154,7 +158,32 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     assert.equal(overview.ledgerHealth.needsReviewTransactions, 1);
     t.diagnostic('Authenticated overview through the Next.js proxy reconciles with the sample');
     await page.getByText(/89\.52%/).waitFor();
-    await click('Prepare another upload');
+    await click('Overview');
+    await page.getByText('1 transaction needs review').waitFor();
+    await page.getByText('836.1695', { exact: true }).first().waitFor();
+    await page.getByText('89.52%', { exact: true }).waitFor();
+    await page.getByText(/₹1,80,400.00 unresolved/).waitFor();
+    await fits();
+    await select('Reporting period', '2026-09');
+    await heading('No transactions in this period');
+    await page.route('**/api/v1/analytics/overview?reportingPeriod=latest', route =>
+      route.fulfill({ status: 503, json: { success: false, error: { message: 'Overview temporarily unavailable' } } }),
+      { times: 1 });
+    await click('Show latest period');
+    await page.getByText(/Overview temporarily unavailable/).waitFor();
+    await click('Retry');
+    await heading('Spend coverage');
+    await select('Reporting period', '2026-Q3');
+    await click('Review transactions →');
+    await heading('Review queue');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Overview');
+    await heading('Spend coverage');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Inspect transactions →');
+    await heading('Transactions');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Upload');
     await page.getByLabel('Year').fill('2026');
     await select('Reporting period', 'Q3');
     await select('Batch currency', 'INR');
@@ -263,6 +292,27 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await click('Review History');
     await page.getByText('Check automatic classification').waitFor();
     t.diagnostic('Standard and forced recalculation, reason requirement and history passed');
+    const fixtureOrg = await models.Organization.findOne({ name: 'Fixture Industries' });
+    fixtureOrg.greenTreasuryBudget = { fiscalYear: 'FY2026-27', allocatedAmount: 1500000, spentAmount: 312000, currency: 'INR' };
+    await fixtureOrg.save();
+    await models.OffsetRetirement.create({
+      organizationId: fixtureOrg.id, projectId: new mongoose.Types.ObjectId(),
+      executedBy: (await models.User.findOne({ email: 'owner@example.org' })).id,
+      retirementCode: randomUUID(), certificateSerial: randomUUID(), reportingPeriod: '2026-Q3',
+      tonnesRetired: 100, pricePerTonneSnapshot: 100, totalCost: 10000, currency: 'INR',
+      beneficiaryName: 'Illustrative fixture', retiredAt: new Date(),
+    });
+    await click('Overview');
+    await heading('Spend coverage');
+    await select('Reporting period', '');
+    await page.getByText('736.1695', { exact: true }).waitFor();
+    await page.getByText('836.1695', { exact: true }).waitFor();
+    await page.getByText('₹11,88,000.00', { exact: true }).waitFor();
+    await page.getByRole('progressbar', { name: 'USD spend coverage' }).waitFor();
+    await page.getByRole('progressbar', { name: 'INR spend coverage' }).waitFor();
+    await fits();
+    if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
+    t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -307,6 +357,13 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       await signIn(email, password);
       await heading('Overview');
       await fits();
+      await heading('Spend coverage');
+      await page.getByText('736.1695', { exact: true }).waitFor();
+      await fits();
+      if (role === 'AUDITOR_VIEWER') {
+        await page.getByRole('button', { name: 'View review queue →' }).waitFor();
+        if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview-mobile.png'), fullPage: true });
+      }
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
@@ -385,6 +442,19 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
           await click('Confirm 2 decisions');
           await page.getByText(/2 decisions saved.*0 pending/).waitFor();
           t.diagnostic('Bulk categorization and mixed credit exclusion passed on mobile');
+          const zero = await page.request.post('/api/v1/ledger/batches/upload', {
+            headers: { origin }, data: { reportingPeriod: '2026-10', currency: 'INR', excludeTax: true,
+              rows: [{ txnDate: '2026-10-01', vendorName: 'Tax fixture', accountCode: '2190', rawAmount: 100 }] },
+          });
+          assert.equal(zero.status(), 201);
+          await click('Overview');
+          await page.getByText('No eligible spend').waitFor();
+          await page.getByText('No pending reviews').waitFor();
+          const gross = page.getByRole('region', { name: 'Emissions balance' }).locator('strong').first();
+          assert.equal(await gross.innerText(), '0');
+          await click('View batches →');
+          await heading('Batch history');
+          assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-10');
         }
         await fits();
       }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
+import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
 import Ledger, { Review, PendingCount } from './Ledger';
 
@@ -61,36 +62,34 @@ export default function Workspace({ identity, signOut, error }: Props) {
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
-  const upcoming = [
-    ['Hotspots', 'Explore emissions by supplier and category.'],
-    ['Treasury', allowed('treasury.retire') ? 'Manage the budget and simulate retirements.'
-      : allowed('treasury.quote') ? 'Browse projects and preview quotes.' : 'View simulated retirement history.'],
-  ];
+  const [period, selectPeriod] = useState('latest');
+  const [entry, setEntry] = useState<{ destination: Destination; scope: string }>();
+  function open(destination: Destination, scope: string) {
+    setEntry({ destination, scope });
+    setTab(destination === 'review' ? 'Review' : 'Ledger');
+  }
 
   return <main className="workspace">
     <aside className="rail">
       <Brand/>
       <nav aria-label="Workspace">{tabs.map(label => <button key={label}
-        aria-current={tab === label ? 'page' : undefined} onClick={() => setTab(label)}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
+        aria-current={tab === label ? 'page' : undefined} onClick={() => { if (tab !== label) setEntry(undefined); setTab(label); }}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
       <button className="exit" onClick={signOut}>Sign out</button>
     </aside>
     <div className="content">
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Overview' ? <>
-        <section className="welcome"><span className="eyebrow">Local demo</span>
-          <h2>Welcome, {user.fullName}</h2>
-          {canUpload ? <>
-            <p>Upload illustrative spending data to estimate emissions and check coverage.</p>
-            <button className="prepare" onClick={() => setTab('Ledger')}>Prepare ledger upload →</button>
-          </> : <p>Open Ledger to inspect batches and transactions. You have read-only access.</p>}
-        </section>
-        <h2>Upcoming features for your role</h2>
-        <div className="features">{upcoming.map(([name, description]) =>
-          <section key={name} className="panel"><b>{name}</b><p>{description}</p></section>)}</div>
-      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canRecalculate={allowed('ledger.recalculate')} canReview={allowed('ledger.review')} canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> : tab === 'Review' && allowed('ledger.read') ?
-        <Review onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
+      {tab === 'Overview' ? <Overview period={period} selectPeriod={selectPeriod} open={open}
+        canUpload={canUpload} canReview={allowed('ledger.review')}/> :
+        tab === 'Ledger' && allowed('ledger.read') ? <Ledger
+          initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}
+          initialView={entry?.destination === 'transactions' ? 'Transactions' :
+            entry?.destination === 'batches' ? 'Batches' : undefined}
+          canRecalculate={allowed('ledger.recalculate')} canReview={allowed('ledger.review')}
+          canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> :
+        tab === 'Review' && allowed('ledger.read') ? <Review initialPeriod={entry?.scope}
+          onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
       </section> : <Directory key={tab} members={tab === 'Team'}/>}

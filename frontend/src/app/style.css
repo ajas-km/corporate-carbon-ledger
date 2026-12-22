@@ -40,7 +40,7 @@ footer span { padding: 0 6px; }
 .rail { display: flex; flex-direction: column; padding: 32px 18px; gap: 38px; }
 .rail nav { display: grid; gap: 5px; }
 .rail button { color: #e1efe7; text-align: left; padding: 12px 14px; border-radius: 8px; }
-.rail button:hover { background: #20564f; }
+.rail button:not([aria-current]):hover { background: #20564f; }
 .rail [aria-current] { color: #103c32; background: #c5ec99; }
 .exit { margin-top: auto; }
 .content { margin: 0 auto; width: min(100%,1120px); padding: 32px 5%; }

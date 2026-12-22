@@ -293,3 +293,12 @@ Owner verified Step 4 and authorized its commit and push followed by Step 5 only
 - Step 5 awaits manual API verification per README. Do not commit or push Step 5 or begin the Step 6 UI before verification. TC-18 and TC-14 remain pending.
 
 Owner verified Step 5 and authorized its commit and push followed by Step 6 only.
+
+## Phase 1C Step 6 · Overview dashboard
+
+- Owner verified Step 5. Committed 5122fb9 and pushed feat/phase-1c-review-analytics. git ls-remote confirmed the same tip. Main unchanged.
+- Reviewed the approved prototype, S35, D10/D17/D25 and the installed Next.js client component guide. Overview reads Step 5 data on entry and scope changes. It links to scoped transaction, batch and review views, shows separate currency coverage, distinguishes missing data from zero and prepares sample/file uploads without automatic writes.
+- npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed twice with isolated builds and temporary Docker databases. Checked 1280px desktop and 375px mobile screenshots. Fixed active sidebar hover contrast and added retry, exclusions-only and filtered batch navigation tests before the second pass. Edge confirmed that 100 simulated tonnes leave gross 836.1695 unchanged and remaining 736.1695, mixed INR/USD coverage, fiscal budget, period restoration, empty states and read-only auditor navigation. Both endpoints connected via node scripts/check-health.mjs. No regular workspace data writes.
+- No production API changes. Step 6 awaits owner verification before commit or push. Do not begin Step 7 until verified. TC-18 export and TC-14 rule creation remain pending.
+
+Owner verified Step 6 and authorized its commit and push followed by Step 7 only.
