@@ -159,7 +159,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S27 | PR-RPT-02 | P0 | 1C | Leave pending rows → report coverage and unresolved count | Pending |
 | S27 | PR-RPT-03 | P0 | 1C | Inspect downloaded report → method and limitations present | Pending |
 | S27 | PR-RPT-04 | P0 | 1D | Inspect treasury UI and export → simulated label on both | Pending |
-| S27 | PR-RPT-05 | P1 | 1C | Compare periods → warn about incompatible bases | Pending |
+| S27 | PR-RPT-05 | P1 | 1C | Compare periods → warn about incompatible bases | Step 8 implemented and owner verified |
 | S27 | PR-RPT-06 | P1 | 1C | Read operational report → external use limitations visible | Pending |
 
 ## Standalone acceptance scenarios
@@ -176,7 +176,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S29 | AC-08 | - | 1C | Open category → underlying rows match total | Step 7 implemented and owner verified |
 | S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Pending |
 | S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Step 6 limitations displayed, owner check pending |
-| S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Pending |
+| S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Step 8 implemented and owner verified |
 | S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | Pending |
 | S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
 | S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Pending |
@@ -222,7 +222,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S35 | FR-ANL-04 | P0 | 1C | Switch scope → visible organization and period | Step 7 implemented and owner verified |
 | S35 | FR-ANL-05 | P0 | 1C | Leave data unresolved → material limitations displayed | Step 7 implemented and owner verified |
 | S35 | FR-ANL-06 | P1 | 1C | Apply approved filters → charts and totals agree | Step 7 implemented and owner verified |
-| S36 | FR-ANL-07 | P1 | 1C | Compare dissimilar periods → show comparability limits | Pending |
+| S36 | FR-ANL-07 | P1 | 1C | Compare dissimilar periods → show comparability limits | Step 8 implemented and owner verified |
 | S36 | FR-ANL-08 | P1 | 1C | Rank contributors → explain basis without implying causation | Step 7 implemented and owner verified |
 | S36 | FR-ANL-09 | P2 | Later | Saved report views | Deferred |
 | S36 | FR-EXP-01 | P0 | 1C | Export filtered results → include tenant, period, timestamp, method and limitations | Pending |

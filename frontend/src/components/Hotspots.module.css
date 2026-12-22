@@ -24,3 +24,15 @@
   .dialog { padding: 0 10px 10px; }
   .scroll th:first-child { position: sticky; left: 0; background: white; max-width: 146px; min-width: 120px; }
 }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; overflow-wrap: anywhere; }
+.compare label { flex: 1 1 180px; min-width: 0; }
+.compare select { width: 100%; }
+.compare .head > button { margin-top: 18px; }
+.notice { padding: 14px 18px; margin-bottom: 20px; border-radius: 12px; background: #edf6ef; }
+.notice[data-level=warn] { color: #78420b; background: #fff4df; }
+.notice[data-level=stop] { color: #842e28; background: #fff0ef; }
+.notice ul { padding-left: 18px; margin-bottom: 0; line-height: 1.6; }
+@media (max-width: 560px) {
+  .compare label { flex-basis: 100%; }
+  .compare .head > button { margin-top: 0; }
+}

@@ -586,6 +586,33 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     }
   });
 
+  await t.test('AC-11 · exact periods, permissions, contributor reconciliation and missing data', async () => {
+    const org = await Organization.create({ name: 'Comparison fixture' });
+    const owner = await account(org, 'ORG_ADMIN');
+    const reader = await account(org, 'AUDITOR_VIEWER');
+    const root = '/analytics/comparison?baseline=2026-12&comparison=';
+    for (const value of ['2026-12', '2027-Q1', 'latest', '', '2027-13', '2027-01&comparison=2027-02']) {
+      await request(reader, root + value, 400);
+    }
+    const path = root + '2027-01';
+    await request(null, path, 401);
+    await request(reader, path + '&organizationId=' + a.id, 403);
+    for (const [period, rawAmount] of [['2026-12', 100], ['2027-01', 150]]) {
+      await post(owner, upload, { ...meta, reportingPeriod: period, rows: [
+        { ...row, description: 'Packaging', rawAmount, txnDate: period + '-01' },
+      ] });
+    }
+    const result = (await request(reader, path, 200)).data;
+    assert.equal(result.status, 'Comparable');
+    assert.equal(result.gross.percent, 50);
+    assert.equal(result.categories[0].difference, result.gross.difference);
+    assert.equal(result.vendors[0].percent, 50);
+    const empty = (await request(reader, root + '2028-01', 200)).data;
+    assert.equal(empty.comparison.kg, null);
+    assert.equal(empty.categories[0].difference, null);
+    assert.equal((await request(other, path, 200)).data.enabled, false);
+  });
+
   await t.test('US-402 · category Pareto, exact normalized vendors, currencies and scoped drill-down', async () => {
     const org = await Organization.create({ name: 'Hotspot fixture' });
     const owner = await account(org, 'ORG_ADMIN');
@@ -631,6 +658,14 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const [category] = await get('categories?reportingPeriod=2026-Q4');
     assert.equal(category.totalKgCo2e, 100);
     assert.equal(category.totalSpendAmount, null);
+    const pair = (await request(reader, '/analytics/comparison?baseline=2026-Q3&comparison=2026-Q4', 200)).data;
+    assert.equal(pair.status, 'Compare with caution');
+    assert.match(pair.warnings.join(' '), /Currency mix/);
+    assert.match(pair.warnings.join(' '), /coverage differs/);
+    assert.equal(pair.comparison.kg, 100);
+    assert.equal(pair.vendors.find(v => v.key === 'ace co').after, 75);
+    assert.ok(pair.vendors.some(v => v.after === null));
+    assert.ok(Math.abs(pair.categories.reduce((n, c) => n + c.difference, 0) - pair.gross.difference) < 1e-6);
     assert.equal((await get('categories')).reduce((n, g) => n + g.totalKgCo2e, 0), 836269.5);
   });
 

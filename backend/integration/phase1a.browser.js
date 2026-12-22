@@ -202,6 +202,9 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await ranked.getByText('80.02%').first().waitFor();
     await fits();
     await click('Overview');
+    await click('Compare periods');
+    await page.getByText(/Only like periods/).waitFor();
+    await click('Overview');
     await click('Inspect transactions →');
     await heading('Transactions');
     assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
@@ -489,13 +492,59 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
           await click('View batches →');
           await heading('Batch history');
           assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-10');
+          const comparisonUpload = await page.request.post('/api/v1/ledger/batches/upload', {
+            headers: { origin }, data: { reportingPeriod: '2026-Q4', currency: 'INR', excludeTax: true,
+              rows: [{ txnDate: '2026-11-01', vendorName: 'Box supplier', description: 'Packaging', rawAmount: 100 }] },
+          });
+          assert.equal(comparisonUpload.status(), 201);
         }
         await fits();
       }
       await signOut();
       t.diagnostic(role + ' mobile permissions passed');
     }
+    await signIn('auditor_viewer@example.org', password);
+    await click('Compare periods');
+    await heading('Contributors');
+    assert.equal(await page.getByLabel('Baseline period').inputValue(), '2026-Q3');
+    assert.equal(await page.getByLabel('Comparison period').inputValue(), '2026-Q4');
+    await page.getByText('Compare with caution').waitFor();
+    await fits();
+    await click('Packaging 2026-Q4 invoices');
+    await breakdown.locator('.ledgerRow').first().click();
+    await heading('Transaction details');
+    assert.equal(await page.getByText('Review actions', { exact: true }).count(), 0);
+    await click('Close');
+    await click('Close breakdown');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await click('⇄ Swap');
+    await heading('Contributors');
+    assert.equal(await page.getByLabel('Baseline period').inputValue(), '2026-Q4');
+    await click('Vendors');
+    await page.getByRole('button', { name: /Bharat Steel.*2026-Q3 invoices/ }).press('Enter');
+    await breakdown.getByText(/INV-1002/).waitFor();
+    await click('Close breakdown');
+    await fits();
+    await page.getByLabel('Comparison period').selectOption('2026-10');
+    await page.getByText(/Only like periods/).waitFor();
+    t.diagnostic('AC-11 mobile auditor, desktop swap, both invoice scopes and month isolation passed');
     assert.deepEqual(errors, []);
+
+    // Optional owner walkthrough. Reuse only the disposable auditor session.
+    {
+      const interactive = process.argv.includes('--preview-comparison');
+      const preview = await chromium.launch({ channel: 'msedge', headless: !interactive });
+      try {
+        const view = await preview.newPage({ baseURL: origin, viewport: null,
+          storageState: await page.context().storageState() });
+        await view.goto('/dashboard');
+        await view.getByRole('button', { name: 'Compare periods', exact: true }).click();
+        await view.getByRole('heading', { name: 'Contributors', exact: true }).waitFor();
+        if (interactive) await view.waitForEvent('close', { timeout: 0 });
+      } finally {
+        await preview.close();
+      }
+    }
   } finally {
     await browser?.close();
     web.close();

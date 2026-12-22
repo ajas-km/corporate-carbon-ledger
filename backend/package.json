@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node --test test/*.test.js",
     "test:db": "node --test integration/*.test.js",
+    "preview:comparison": "node integration/phase1a.browser.js --preview-comparison",
     "test:browser": "node --test integration/phase1a.browser.js",
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",

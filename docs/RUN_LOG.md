@@ -310,3 +310,11 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 - npm --prefix backend test passed 45/45 and npm --prefix backend run test:db passed 44/44. US-402 checks include 669.12 tCO₂e and 80.02% of the unreviewed sample, period and tenant isolation, exact normalized vendor filters, mixed currencies and top-one denominator. Overview p95 was 68.5 ms on 30,022 rows. This is not a hotspot timing measurement.
 - npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed twice with isolated production builds and temporary Docker databases. Inspected desktop and mobile screenshots. Prioritized emissions and share on narrow screens. Final Edge run covered bar clicks, invoice and factor inspection, keyboard vendor selection, auditor mobile breakdown, filter preservation and empty results. node scripts/check-health.mjs connected on both ports. No regular demo data changes.
 - Owner manually verified Step 7 and authorized commit and push. Step 8 is pending discussion and approval.
+
+## Phase 1C Step 8 · Period comparison
+
+- Step 7 pushed at 643ba91. Owner approved D28-A, D29-B and D30-B. Reviewed S27 PR-RPT-05, S29 AC-11, S36 FR-ANL-07, E26 and E47 and installed Next.js client guidance.
+- Added snapshot comparison, exact month or quarter selection, gross and per-currency metrics, contributor changes and read-only source invoices. Legacy spend-based snapshots are assessed by unit, factor code, version and rate. External scope changes cannot be inferred.
+- Corrected a Windows text encoding issue during editing. Verified the UTF-8 diff. Initial browser run covered regression only. Expanded Edge checks passed including mobile auditor access, desktop swapping, keyboard vendor inspection, both period scopes and a single populated month.
+- Final backend unit tests 47/47 and isolated replica-set tests 45/45 passed. Frontend typecheck, isolated production build and browser integration passed including a fresh headless preview session. Both health endpoints connected. The optional visible preview awaits owner use. No changes to demo data.
+- Owner manually verified Step 8 and authorized commit and push. Step 9 awaits discussion and approval.

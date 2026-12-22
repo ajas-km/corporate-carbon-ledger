@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
+import dynamic from 'next/dynamic';
 import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
 import Ledger, { Review, PendingCount } from './Ledger';
@@ -54,11 +55,13 @@ function Directory({ members }: { members: boolean }) {
 
 type Props = { identity: Identity; signOut: () => Promise<void>; error: string };
 
+const Comparison = dynamic(() => import('./Comparison'), { loading: () => <p role="status">Loading comparison…</p> });
+
 export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots'] : []), ...(allowed('users.manage') ? ['Team'] : []),
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
@@ -80,7 +83,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Overview' || tab === 'Hotspots' ? <Overview hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
+      {tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger
           initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}

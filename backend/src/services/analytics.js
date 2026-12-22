@@ -17,7 +17,7 @@ async function ledgerPeriods(organizationId, session) {
   return periods.sort(latestFirst);
 }
 
-async function ledgerTotals(match, session) {
+export async function ledgerTotals(match, session) {
   const eligible = { $eq: ['$isExcluded', false] };
   const calculated = { $and: [eligible, { $eq: ['$calculationStatus', 'CALCULATED'] }] };
   const count = status => ({ $sum: { $cond: [{ $eq: ['$calculationStatus', status] }, 1, 0] } });
@@ -40,7 +40,7 @@ async function ledgerTotals(match, session) {
   ]).session(session);
 }
 
-function spend(group) {
+export function spend(group) {
   const eligibleSpendAmount = round(group.eligibleSpend, 2);
   const calculatedSpendAmount = round(group.calculatedSpend, 2);
   return {

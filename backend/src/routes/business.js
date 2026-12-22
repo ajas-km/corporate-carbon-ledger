@@ -4,6 +4,7 @@ import { batchDetail, listBatches, listTransactions, transactionDetail } from '.
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
+import { comparison } from '../services/comparison.js';
 import { hotspots, overview } from '../services/analytics.js';
 import { roles, period } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
@@ -76,6 +77,16 @@ const overviewQuery = z.strictObject({
 business.get('/analytics/overview', authorize('analytics.read'), async (req, res) => {
   const { reportingPeriod } = validate(overviewQuery, req.query);
   success(req, res, await overview(req.scope, reportingPeriod));
+});
+
+const pair = z.strictObject({
+  baseline: z.string().regex(period.match),
+  comparison: z.string().regex(period.match),
+}).refine(({ baseline, comparison }) =>
+  baseline !== comparison && baseline.includes('Q') === comparison.includes('Q'),
+'Choose two distinct months or two distinct quarters.');
+business.get('/analytics/comparison', authorize('analytics.read'), async (req, res) => {
+  success(req, res, await comparison(req.scope, validate(pair, req.query)));
 });
 
 const vendorQuery = overviewQuery.extend({ limit: pagination.shape.limit.default(10) });

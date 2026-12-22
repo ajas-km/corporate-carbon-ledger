@@ -11,16 +11,17 @@ type Contribution = {
   shareOfTotalPercent: number; cumulativePercent: number;
   spendByCurrency: { currency: string; totalSpendAmount: number }[];
 };
-const names: Record<string, string> = {
+export const names: Record<string, string> = {
   FREIGHT_LOGISTICS: 'Freight & logistics', RAW_MATERIALS_METALS: 'Raw materials & metals',
   PACKAGING: 'Packaging', CLOUD_IT_SERVICES: 'Cloud & IT services', OFFICE_FACILITIES: 'Office & facilities',
   BUSINESS_TRAVEL: 'Business travel', PROFESSIONAL_SERVICES: 'Professional services',
 };
-const nameOf = (row: Contribution) => row.vendorName ?? names[row.category!] ?? row.category!;
+type Source = Pick<Contribution, 'vendorName' | 'vendorKey' | 'category' | 'totalKgCo2e' | 'shareOfTotalPercent'>;
+const nameOf = (row: Source) => row.vendorName ?? names[row.category!] ?? row.category!;
 const format = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 6 });
 const pct = (n: number) => n.toFixed(2) + '%';
 
-function Drilldown({ row, period, close }: { row: Contribution; period: string; close: () => void }) {
+export function Drilldown({ row, period, close }: { row: Source; period: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = ref.current!;
