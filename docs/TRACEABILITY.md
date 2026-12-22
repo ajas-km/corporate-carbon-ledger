@@ -1,5 +1,7 @@
 # Phase 1 verification matrix
 
+[Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 and TC-18 remain partial until Phase 1C. TC-14 requires the Phase 1E rule creation API.
+
 Each **page + ID** identifies one check. S refers to the 49-page standalone PRD and E to the 60-page consolidated v4.0. Page numbers use the printed page where the entry begins. The standalone catalogue reuses 16 functional IDs from pages 11–14 on pages 33–37. Test both meanings independently.
 
 The table covers 254 source entries. Seven P2 entries are deferred. The remaining 247 include overlapping goals, requirements, scenarios and tests. They are not 247 separate features. A dash indicates no assigned priority. The approved plan includes P0 and P1 despite the narrower minimum release language on S30.

@@ -109,7 +109,7 @@ Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yie
 
 [Step 8 evidence](docs/RUN_LOG.md#phase-1b-step-8-integration-testing) — TC-03, 10, 12, 13, 20, 22 and Appendix A.3 passed. TC-11 ingestion passed, manual categorization denial and exclusion success require Phase 1C. TC-14 runtime passed, rule creation through the admin API requires Phase 1E. Keep both full cases open until those endpoints are tested.
 
-**Final review** — [Draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) is open. Both [numeric review findings](docs/RUN_LOG.md#phase-1b-numeric-validation-fixes) were fixed and retested. Wait for explicit owner approval before merging into main. All eight owner checks are complete.
+**Final review** — [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Both [numeric review findings](docs/RUN_LOG.md#phase-1b-numeric-validation-fixes) were fixed and retested. Phase 1C awaits separate approval. All eight owner checks are complete.
 
 ### 1C · Review, analytics and reports
 

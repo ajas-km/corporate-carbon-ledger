@@ -235,3 +235,11 @@ The owner approved both review recommendations and requested a fresh-chat handof
 - node --test backend/test/ledger.test.js passed 10/10 after the fix. npm --prefix backend test passed 45/45. npm --prefix frontend run typecheck passed. npm --prefix backend run check:phase1b passed 19/19, including CSV, JSON file and literal direct HTTP JSON regressions with a valid first row, invalid second row, HTTP 400 VALIDATION_ERROR, field path, row number and unchanged batch, transaction and audit counts.
 - The focused 10,000-row runs took 1298.6, 952.6 and 2203.1 ms (median 1298.6). npm --prefix backend run test:db passed 37/37 with 922.8, 916.9 and 904.3 ms (median 916.9). npm --prefix backend run test:browser passed 1/1 with the isolated build and Edge desktop and mobile flows. No skips. Both endpoints connected via node scripts/check-health.mjs. No normal workspace data writes.
 - Keep PR #2 open pending explicit owner merge approval. TC-11 and TC-18 require Phase 1C and TC-14 rule creation requires Phase 1E.
+
+## 2026-12-22 · Phase 1B merge
+
+The owner approved merging PR #2 and stopping before Phase 1C. Marked it ready for review and confirmed clean mergeability and GitGuardian success. GitHub confirmed the squash merge of 8e1f963 into main at 35d6894.
+
+- git fetch origin main, git switch main and git merge --ff-only origin/main synchronized the workspace. git diff --exit-code 8e1f963 HEAD showed identical trees. git status -sb was clean.
+- node scripts/check-health.mjs initially reported ECONNREFUSED on port 5000. docker compose ps showed healthy MongoDB and netstat confirmed both listeners. The retry passed directly and through the frontend proxy without intervention. No reseeding or configuration changes.
+- Regression evidence remains recorded under the numeric fixes above. No full suite rerun during the merge. TC-11 and TC-18 remain due in Phase 1C and TC-14 in Phase 1E.
