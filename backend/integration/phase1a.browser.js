@@ -284,6 +284,8 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       assert.ok(nav.includes('Review'));
       await page.locator('nav button').filter({ hasText: /^Review/ }).click();
       await heading('Review queue');
+      await page.locator('.ledgerRow').first().waitFor();
+      assert.equal((await page.locator('.selectableRow input').count()) > 0, role !== 'AUDITOR_VIEWER');
       await page.locator('.ledgerRow').first().click();
       await page.getByRole('dialog').getByText(/Imported /).waitFor();
       assert.equal(await page.getByText('Review actions', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
@@ -317,6 +319,37 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
           assert.equal(await page.locator('.ledgerRow').count(), 5);
           await click('Previous');
           await page.getByText('Page 1 of 2', { exact: false }).waitFor();
+          await page.locator('.ledgerNav').getByRole('button', { name: 'Upload', exact: true }).click();
+          await page.getByLabel('Year').fill('2026');
+          await select('Reporting period', 'Q3');
+          await picker.setInputFiles(fileURLToPath(new URL('../test/bulk-review.csv', import.meta.url)));
+          await click('Upload ledger');
+          await heading('Ledger upload complete');
+          await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+          const check = n => page.getByRole('checkbox', { name: 'Select BULK-' + n }).check();
+          await check(301);
+          await check(302);
+          await fits();
+          await click('Review selected');
+          await dialog.locator('[name=action]').selectOption('CATEGORIZE');
+          await dialog.locator('[name=mappedCategory]').selectOption('PACKAGING');
+          await dialog.locator('[name=decisionReason]').selectOption('INVOICE_VERIFIED');
+          await click('Preview impact');
+          await dialog.getByText(/0 → 0.75 tCO₂e/).waitFor();
+          await fits();
+          await click('Confirm 2 decisions');
+          await page.getByText(/2 decisions saved.*0.75/).waitFor();
+          await page.getByRole('checkbox', { name: 'Select BULK-301' }).waitFor({ state: 'detached' });
+          await check(303);
+          await check(304);
+          await click('Review selected');
+          assert.equal(await dialog.locator('option[value=CATEGORIZE]').count(), 0);
+          await dialog.locator('[name=action]').selectOption('EXCLUDE');
+          await dialog.locator('[name=decisionReason]').selectOption('ACCOUNTING_CORRECTION');
+          await click('Preview impact');
+          await click('Confirm 2 decisions');
+          await page.getByText(/2 decisions saved.*0 pending/).waitFor();
+          t.diagnostic('Bulk categorization and mixed credit exclusion passed on mobile');
         }
         await fits();
       }

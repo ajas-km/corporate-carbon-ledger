@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -275,4 +275,16 @@ Use http://127.0.0.1:3000/login and an existing sample batch with INV-1006 still
 4. In Ledger → Transactions, open that calculated invoice and preview a reclassification to Packaging. Close without confirming to preserve the sample. Preview exclusion only on disposable data. Confirmed exclusions cannot be reopened here.
 5. Auditors can inspect history and details but cannot submit decisions. TC-11 negative spend and TC-04 Packaging are covered in isolated tests.
 
-The scoped POST /api/v1/ledger/transactions/:txnId/review/preview accepts action (CATEGORIZE, EXCLUDE or DEFER), updatedAt, decisionReason, optional reviewNote and mappedCategory only for categorization. PATCH the same path without /preview with the same fields plus previewId to confirm. GET /api/v1/ledger/review-history?page=1 lists the latest 25 decisions. Reopen stale records before previewing again.
+The scoped POST /api/v1/ledger/transactions/:txnId/review/preview accepts action (CATEGORIZE, EXCLUDE or DEFER), updatedAt, decisionReason, optional reviewNote and mappedCategory only for categorization. PATCH the same path without /preview with the same fields plus previewId to confirm. GET /api/v1/ledger/review-history?page=1 lists up to 25 decisions per page. Reopen stale records before previewing again.
+
+## Verify Phase 1C Step 3
+
+Use an isolated demo organization if possible. Uploading and confirming decisions persist in that organization. Use [bulk-review.csv](backend/test/bulk-review.csv) once with 2026-Q3, INR and exclude tax. Repeating the upload creates excluded duplicates.
+
+1. In Review → Needs Review, search BULK- and apply. Expect four pending rows. Select BULK-301 and BULK-302. Verify that other batches cannot be selected. Use Review selected to inspect the invoices.
+2. Choose Categorize → Packaging → Other. Check that a blank explanation blocks preview. Enter “Packaging invoices verified”. Preview 0 → 0.75 tCO₂e and two pending. Close without confirming to check that neither row changes.
+3. Preview again and confirm both. Review History should contain the shared explanation on both rows. Audit history for permitted roles should have one BULK_CATEGORIZE event.
+4. Select BULK-303 and BULK-304. The negative amount makes categorization unavailable for the selection. Exclude both using Accounting correction. Confirm only on this disposable fixture. The batch should finish with two calculated, two excluded, zero pending and 0.75 tCO₂e.
+5. Auditors can inspect but cannot select or submit. Selections persist across queue pages, clear on filter application or reset and are limited to 100 rows from one batch. If stale, reload Review and reselect.
+
+POST /api/v1/ledger/transactions/bulk-review/preview accepts txnIds and matching versions (updatedAt strings in the same order), action CATEGORIZE or EXCLUDE, mappedCategory for categorization, decisionReason and optional reviewNote (required for OTHER). POST the same body with previewId to /api/v1/ledger/transactions/bulk-review. One MongoDB transaction saves all rows, a single batch summary, one audit event and one history entry per row linked to that event.

@@ -1,4 +1,4 @@
-import { review, history } from './review.js';
+import { review, bulkReview, history } from './review.js';
 import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
@@ -70,7 +70,8 @@ business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalcul
 business.get('/ledger/review-history', authorize('ledger.read'), history);
 business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.review'), review);
 business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'), review);
-business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));
+business.post('/ledger/transactions/bulk-review/preview', authorize('ledger.review'), bulkReview);
+business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bulkReview);
 business.get(['/analytics/overview', '/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
 business.get('/analytics/export', authorize('reports.export'));
 business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));

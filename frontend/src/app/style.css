@@ -141,3 +141,13 @@ footer span { padding: 0 6px; }
 .decision [role="alert"] { color: #972517; }
 .decision [role="status"] { background: white; border-radius: 9px; padding: 12px; }
 .decision small, .batchCard small { display: block; overflow-wrap: anywhere; }
+
+.bulkBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: #edf6ef; border-radius: 12px; }
+.bulkBar div { flex: 1 1 230px; min-width: 0; }
+.bulkBar small { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.bulkBar .primary { width: auto; padding: 12px; }
+.selectableRow { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; }
+.selectableRow:has(:checked) { background: #eff9f2; }
+.selectableRow input { width: 20px; height: 20px; margin: 0 6px; padding: 0; accent-color: #006854; cursor: pointer; }
+.selectableRow input:disabled { cursor: not-allowed; }
+.invoice summary { cursor: pointer; font-weight: 650; color: #006854; }

@@ -328,6 +328,63 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal((await request(other, url, 200, 'PATCH', { ...body, previewId: check.data.previewId })).data.summary.estimatedEmissionsTonnesCo2e, 881.2695);
   });
 
+  await t.test('US-303 and FR-REV-04 · atomic bulk decisions, tenant isolation and shared history', async () => {
+    const url = '/ledger/transactions/bulk-review';
+    const preview = url + '/preview';
+    const fixture = Array.from({ length: 101 }, (_, i) => ({
+      ...row, vendorName: 'Demonstration Supplier', externalTxnId: 'MULTI-' + i, rawAmount: i === 100 ? -5000 : 100,
+    }));
+    const batch = (await post(admin, upload, { ...meta, rows: fixture })).data;
+    const filter = { batchId: batch.batchId };
+    const rows = await LedgerTransaction.find(filter).sort({ rowNumber: 1 });
+    const select = list => ({ txnIds: list.map(r => r.id), versions: list.map(r => r.updatedAt) });
+    const input = { ...select(rows.slice(0, 15)), action: 'CATEGORIZE', mappedCategory: 'PACKAGING',
+      decisionReason: 'OTHER', reviewNote: 'Matched invoice details' };
+    const quote = async body => (await post(analyst, preview, body, 200)).data;
+    await post(auditor, preview, input, 403);
+    await post(other, preview, input, 404);
+    await post(analyst, preview, { ...input, reviewNote: '  ' }, 400);
+    await post(analyst, preview, { ...input, ...select(rows) }, 400);
+    assert.equal((await quote({ ...input, ...select(rows.slice(0, 100)) })).count, 100);
+    await post(analyst, preview, { ...input, ...select([rows[0], rows[0]]) }, 400);
+    const separate = await LedgerTransaction.findOne({ organizationId: a._id, batchId: { $ne: batch.batchId } });
+    await post(analyst, preview, { ...input, ...select([rows[0], separate]) }, 400);
+    const mixed = select([rows[15], rows[100]]);
+    const bad = await post(analyst, preview, { ...input, ...mixed }, 400);
+    assert.equal(bad.error.code, 'VALIDATION_ERROR');
+    assert.equal(await LedgerTransaction.countDocuments({ ...filter, calculationStatus: 'NEEDS_REVIEW' }), 101);
+    const impact = await quote(input);
+    assert.equal(impact.summary.estimatedEmissionsKgCo2e, 375);
+    const payload = { ...input, previewId: impact.previewId };
+    await post(analyst, url, { ...payload, reviewNote: 'Changed' }, 409);
+    await post(analyst, url, { ...payload, ...mixed }, 400);
+    const original = models.TransactionHistory.prototype.save;
+    let calls = 0;
+    const fail = t.mock.method(models.TransactionHistory.prototype, 'save', async function (...args) {
+      if (++calls === 2) throw Error('Injected failure on second history record');
+      return original.apply(this, args);
+    });
+    try { await post(analyst, url, payload, 500); } finally { fail.mock.restore(); }
+    assert.equal(calls, 2);
+    assert.equal(await models.TransactionHistory.countDocuments(filter), 0);
+    assert.equal(await LedgerTransaction.countDocuments({ ...filter, calculationStatus: 'NEEDS_REVIEW' }), 101);
+    assert.equal((await LedgerBatch.findById(batch.batchId)).summary.calculatedRows, 0);
+    const auditFilter = { targetId: batch.batchId, actionType: 'BULK_CATEGORIZE' };
+    assert.equal(await AuditLog.countDocuments(auditFilter), 0);
+    const saved = (await post(analyst, url, payload, 200)).data;
+    assert.equal(saved.updatedCount, 15);
+    assert.equal(await AuditLog.countDocuments(auditFilter), 1);
+    assert.equal((await AuditLog.findById(saved.auditId)).afterSnapshot.length, 15);
+    assert.equal(await models.TransactionHistory.countDocuments({ ...filter, auditId: saved.auditId,
+      actorId: analyst.id, 'after.reviewNote': input.reviewNote }), 15);
+    assert.equal((await LedgerBatch.findById(batch.batchId)).summary.calculatedRows, 15);
+    await post(analyst, url, payload, 409);
+    const exclude = { ...mixed, action: 'EXCLUDE', decisionReason: 'ACCOUNTING_CORRECTION' };
+    const result = await post(analyst, url, { ...exclude, previewId: (await quote(exclude)).previewId }, 200);
+    assert.equal(result.data.summary.excludedRows, 2);
+    assert.equal(result.data.summary.needsReviewRows, 84);
+  });
+
   await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];

@@ -262,3 +262,13 @@ Owner manually verified Step 1 and authorized commit, push and Step 2 only.
 - Test data isolated. Await manual verification before committing or pushing Step 2. No Step 3 implementation. TC-18 export and TC-14 creation API remain outstanding.
 
 Owner verified Step 2 and authorized its commit and push followed by Step 3 only.
+
+## Phase 1C Step 3 · Bulk review
+
+- Owner verified Step 2. Committed and pushed ebaeb78 on feat/phase-1c-review-analytics and confirmed the remote ref with git ls-remote. Main unchanged.
+- Reviewed FR-REV-04, US-303, E22 and D6/D22/D24. Added explicit cross-page selection within one batch, shared reason, impact preview and confirmation. Reused individual decision validation and one batch rollup. One audit event links all per-row history entries.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 39/39 including 15-row confirmation, 100-row preview, rejection of 101 rows, duplicate IDs, mixed batches, invalid credit categorization, stale replay and tenant checks. Injecting failure at the second history write rolled back the entire operation. All three 10,000-row import runs passed (1372.2, 1091.6 and 1132.8 ms).
+- The first browser run timed out on fixture upload. Direct parseLedger inspection showed mixed line endings affected row 4 currency. Normalized backend/test/bulk-review.csv and verified all four rows parse. npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed on rerun with an isolated production build, Edge mobile categorization and exclusion, and auditor restrictions. node scripts/check-health.mjs connected to both endpoints. No regular demo records modified.
+- Await owner verification per README before committing and pushing Step 3. No Step 4 work started. TC-18 and TC-14 remain due in later checkpoints.
+
+Owner verified Step 3 and authorized its commit and push followed by Step 4 only.
