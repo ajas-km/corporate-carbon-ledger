@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
+import dynamic from 'next/dynamic';
 import styles from './Overview.module.css';
+
+const Hotspots = dynamic(() => import('./Hotspots'), { loading: () => <p role="status">Loading contributors…</p> });
 
 type Spend = {
   currency: string; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
@@ -22,6 +25,7 @@ type OverviewData = {
 };
 export type Destination = 'sample' | 'file' | 'transactions' | 'review' | 'batches';
 type Props = {
+  hotspotsOnly: boolean;
   period: string; selectPeriod: (period: string) => void;
   open: (destination: Destination, period: string) => void;
   canUpload: boolean; canReview: boolean;
@@ -86,7 +90,7 @@ function Metrics({ data, open, canReview }: Pick<Props, 'open' | 'canReview'> & 
   </>;
 }
 
-export default function Overview({ period, selectPeriod, open, canUpload, canReview }: Props) {
+export default function Overview({ hotspotsOnly, period, selectPeriod, open, canUpload, canReview }: Props) {
   const [result, setResult] = useState<{ period: string; data?: OverviewData; error?: string }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -125,7 +129,11 @@ export default function Overview({ period, selectPeriod, open, canUpload, canRev
     {current?.error ? <div className="alert" role="alert">{current.error}
       <button onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry</button></div> :
       !data ? <p role="status">Loading overview…</p> : <>
-        {data.hasLedgerData ? <Metrics data={data} open={open} canReview={canReview}/> :
+        {data.hasLedgerData ? <>
+          {!hotspotsOnly && <Metrics data={data} open={open} canReview={canReview}/>}
+          <Hotspots key={data.reportingPeriod ?? 'all'} period={data.reportingPeriod ?? ''}
+            gross={data.emissions.grossEstimatedTonnesCo2e ?? 0} pending={data.ledgerHealth.needsReviewTransactions}/>
+        </> :
           <section className="welcome">
             <span className="eyebrow">Scope 3 · Local demo</span>
             <h2>{periods.length ? 'No transactions in this period' : 'Start your emissions estimate'}</h2>
@@ -138,13 +146,13 @@ export default function Overview({ period, selectPeriod, open, canUpload, canRev
                 <button className="prepare" onClick={() => open('file', '')}>Upload file</button>
               </div>}
           </section>}
-        <section className={'panel ' + styles.budget}><h2>Organization budget</h2>
+        {!hotspotsOnly && <section className={'panel ' + styles.budget}><h2>Organization budget</h2>
           {budget ? <>
             <p>{budget.fiscalYear ?? 'Fiscal year unspecified'} · Independent of the ledger period</p>
             <dl>{Object.entries({ Allocated: budget.allocatedBudget, Spent: budget.spentBudget, Remaining: budget.remainingBudget })
               .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(value, budget.currency)}</dd></div>)}</dl>
           </> : <p>No treasury budget configured.</p>}
-        </section>
+        </section>}
         <aside className={styles.method}><b>How to read these estimates</b>
           <p>Cleaned spend × illustrative emission factors. {data.methodology.limitation} Simulated retirements leave gross emissions unchanged.</p>
         </aside>

@@ -586,6 +586,54 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     }
   });
 
+  await t.test('US-402 · category Pareto, exact normalized vendors, currencies and scoped drill-down', async () => {
+    const org = await Organization.create({ name: 'Hotspot fixture' });
+    const owner = await account(org, 'ORG_ADMIN');
+    const reader = await account(org, 'AUDITOR_VIEWER');
+    const root = '/analytics/hotspots/';
+    const get = async path => (await request(reader, root + path, 200)).data;
+    await request(null, root + 'categories', 401);
+    await request(reader, root + 'vendors?organizationId=' + a.id, 403);
+    for (const invalid of ['vendors?limit=0', 'vendors?limit=101', 'categories?reportingPeriod=2026-Q0']) {
+      await request(reader, root + invalid, 400);
+    }
+    assert.deepEqual(await get('vendors?reportingPeriod=latest'), []);
+    await post(owner, sample, meta);
+    const categories = await get('categories?reportingPeriod=2026-Q3');
+    assert.equal(categories[0].category, 'RAW_MATERIALS_METALS');
+    assert.equal(categories[0].totalTonnesCo2e, 669.12);
+    assert.equal(categories[0].shareOfTotalPercent, 80.02);
+    assert.equal(categories.at(-1).cumulativePercent, 100);
+    assert.equal(categories.reduce((sum, item) => sum + item.transactionCount, 0), 5);
+    assert.deepEqual(await get('categories?reportingPeriod=2026-07'), []);
+    const packaging = factors.find(f => f.category === 'PACKAGING');
+    await EmissionFactor.create({ ...packaging, factorCode: 'USD-HOTSPOT', currencyOrUnit: 'USD',
+      effectiveFrom: new Date('2026-10-01'), factorValueKgCo2e: 0.5 });
+    const rows = ['Ace Co', 'ACE-CO', 'Ace Co South', 'Ace Co', 'Ace Co'].map((vendorName, i) => ({
+      ...row, vendorName, externalTxnId: 'HS-' + i, txnDate: '2026-10-01', currency: i === 1 ? 'USD' : 'INR',
+      description: i === 3 ? 'Unmapped' : i === 4 ? 'Salary' : 'Packaging',
+    }));
+    await post(owner, upload, { ...meta, reportingPeriod: '2026-Q4', rows });
+    const top = await get('vendors?reportingPeriod=latest&limit=1');
+    assert.equal(top.length, 1);
+    const [vendor] = top;
+    assert.equal(vendor.vendorKey, 'ace co');
+    assert.equal(vendor.transactionCount, 2);
+    assert.equal(vendor.totalKgCo2e, 75);
+    assert.equal(vendor.shareOfTotalPercent, 75);
+    assert.equal(vendor.totalSpendAmount, null);
+    assert.deepEqual(vendor.spendByCurrency.map(g => g.currency), ['INR', 'USD']);
+    const query = new URLSearchParams({ reportingPeriod: '2026-Q4', calculationStatus: 'CALCULATED', vendorKey: vendor.vendorKey });
+    const source = await request(reader, '/ledger/transactions?' + query, 200);
+    assert.equal(source.data.length, 2);
+    assert.equal(source.data.reduce((n, r) => n + r.estimatedEmissionsKgCo2e, 0), vendor.totalKgCo2e);
+    assert.deepEqual((await request(other, '/ledger/transactions?' + query, 200)).data, []);
+    const [category] = await get('categories?reportingPeriod=2026-Q4');
+    assert.equal(category.totalKgCo2e, 100);
+    assert.equal(category.totalSpendAmount, null);
+    assert.equal((await get('categories')).reduce((n, g) => n + g.totalKgCo2e, 0), 836269.5);
+  });
+
   await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];

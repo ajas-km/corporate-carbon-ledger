@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. The Step 6 dashboard passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -323,3 +323,13 @@ Only RETIRED simulations count. Gross emissions remain independent of offsets. g
 5. In an empty organization, authorized uploaders can open sample or file preparation. Neither button saves anything until Upload ledger is confirmed. There is no need to re-upload an existing sample.
 
 Optional local visual check in PowerShell with the isolated browser suite: set $env:CHECK_OVERVIEW='1' before npm --prefix backend run test:browser to save synthetic desktop and mobile screenshots under frontend/.local.
+
+## Verify Phase 1C Step 7
+
+1. Sign in at http://127.0.0.1:3000/login and select 2026-Q3. Check Largest contributors on Overview and open Hotspots. Both use the same reporting period. No new uploads are required.
+2. Categories ranks calculated, non-excluded transactions by gross estimated emissions. Green bars represent tonnes, the orange line represents cumulative share, and chart numbers match table ranks. With the reviewed sample and completed bulk fixture alone, gross is 853.1555 tCO₂e and Raw materials & metals contributes 669.12 tCO₂e (78.43%). The last cumulative percentage should be 100% for positive gross. Other data changes the ranking.
+3. Click a category bar or press Enter on its table button. Inspect INV-1002 for the sample metals calculation. Close the transaction then the breakdown. Compare the supporting invoices with the table total.
+4. Switch to Vendors. Check Bharat Steel & Alloys in the original sample. Change Top 10 to Top 25. The chart shows up to ten, the table up to the selected limit (maximum 100). Percentages use the entire period even if some vendors are omitted. A vendor name groups only exact normalized vendor keys. Inspect a vendor and return to the same selection.
+5. Test All time, an empty period, mobile width and auditor access. The table scrolls horizontally where needed. Drill-down is read-only. Spend remains separate per currency. Zero calculated rows show a message. A zero gross denominator yields 0% shares.
+
+The signed-in [category API](http://127.0.0.1:3000/api/v1/analytics/hotspots/categories?reportingPeriod=2026-Q3) and [vendor API](http://127.0.0.1:3000/api/v1/analytics/hotspots/vendors?reportingPeriod=2026-Q3&limit=10) accept exact calendar periods or latest. Omitting the period returns all time. Shares use unrounded kg totals. The ledger accepts vendorKey for exact drill-down alongside the existing vendor text filter.

@@ -134,8 +134,18 @@ export function Review({ initialPeriod, canReview, onChanged }: { initialPeriod?
 }
 
 
-function List({ history, review, onSaved, onRecalculated, filters, update, batch, clearBatch, openRows }: {
-  history?: boolean; onRecalculated?: () => void; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+export function SourceRows({ period, category, vendorKey }: { period: string; category?: string; vendorKey?: string }) {
+  const [filters, update] = useState<Filters>(() => ({
+    calculationStatus: 'CALCULATED',
+    ...(period ? { reportingPeriod: period } : {}),
+    ...(category ? { mappedCategory: category } : {}),
+    ...(vendorKey ? { vendorKey } : {}),
+  }));
+  return <div className="ledger"><List source filters={filters} update={update}/></div>;
+}
+
+function List({ source, history, review, onSaved, onRecalculated, filters, update, batch, clearBatch, openRows }: {
+  source?: boolean; history?: boolean; onRecalculated?: () => void; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
   clearBatch?: () => void; openRows?: OpenRows;
 }) {
   const [recalculate, setRecalculate] = useState<Batch>();
@@ -179,7 +189,7 @@ function List({ history, review, onSaved, onRecalculated, filters, update, batch
       <div><b>{batch.fileName} · {batch.reportingPeriod}</b><small>{batch.batchCode}</small></div>
       <button onClick={clearBatch}>All batches</button>
     </div>}
-    <form className="ledgerFilters" key={JSON.stringify(filters)} onSubmit={e => {
+    {!source && <form className="ledgerFilters" key={JSON.stringify(filters)} onSubmit={e => {
       e.preventDefault();
       const next: Filters = {};
       new FormData(e.currentTarget).forEach((value, key) => {
@@ -208,7 +218,7 @@ function List({ history, review, onSaved, onRecalculated, filters, update, batch
       </>}
       <div><button className="primary">Apply filters</button>
         <button type="reset" onClick={e => { e.currentTarget.form?.reset(); setSelection([]); update({}); }}>Reset</button></div>
-    </form>
+    </form>}
     {canSelect && <div className="bulkBar">
       <div><b>{selection.length} of 100 selected</b>
         <small>{selection.length ? selection[0].batch?.batchCode : 'Select pending rows from one batch.'}</small>

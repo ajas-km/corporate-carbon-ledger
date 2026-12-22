@@ -20,6 +20,7 @@ const transactions = page.extend({
   calculationStatus: z.enum(LedgerTransaction.schema.path('calculationStatus').enumValues).optional(),
   mappedCategory: z.enum([...categories, 'UNMAPPED']).optional(),
   currency: z.enum(currencies).optional(),
+  vendorKey: z.string().min(1).optional(),
   vendor: term, search: term, batchCode: term,
 });
 

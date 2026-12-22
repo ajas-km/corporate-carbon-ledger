@@ -121,7 +121,7 @@ Approved sequence under D20–D27. Test and pause for manual verification at eac
 4. Batch recalculation, forced override safeguards and historical evidence. Implemented and owner verified.
 5. Scoped analytics backend including per-currency coverage, budget and simulated retirement fixtures. Implemented and owner verified.
 6. Responsive overview with period selection, disclosures and empty states. Implemented and owner verified.
-7. Category and vendor rankings, cumulative shares and supporting transaction drill-down.
+7. Category and vendor rankings, cumulative shares and supporting transaction drill-down. Implemented and owner verified.
 8. Compatible period comparisons with coverage, method and scope warnings.
 9. CSV and JSON reports, controlled governance export, privacy warnings and audit events.
 10. Isolated integration, regression, accessibility, performance and usability checks before draft PR.

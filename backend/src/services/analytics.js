@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { LedgerTransaction, OffsetRetirement, Organization } from '../models/index.js';
+import { currencies } from '../models/fields.js';
 import { forbidden } from '../middleware/access.js';
 import { dateRange } from './ledger.js';
 
@@ -9,6 +10,11 @@ const round = (value, places) => Number(value.toFixed(places));
 // narrower month for the latest-period shortcut. Neither contains the other.
 function latestFirst(a, b) {
   return dateRange(b)[1].localeCompare(dateRange(a)[1]) || a.localeCompare(b);
+}
+
+async function ledgerPeriods(organizationId, session) {
+  const periods = await LedgerTransaction.distinct('reportingPeriod', { organizationId }).session(session);
+  return periods.sort(latestFirst);
 }
 
 async function ledgerTotals(match, session) {
@@ -61,8 +67,7 @@ export async function overview(scope, requested) {
     const org = await Organization.findOne({ _id: organizationId, status: 'ACTIVE' })
       .select('name baseCurrency greenTreasuryBudget').session(session).lean();
     if (!org) throw forbidden();
-    const periods = await LedgerTransaction.distinct('reportingPeriod', { organizationId }).session(session);
-    periods.sort(latestFirst);
+    const periods = await ledgerPeriods(organizationId, session);
     const latest = requested === 'latest';
     const reportingPeriod = latest ? periods[0] ?? null : requested ?? null;
     const match = { organizationId, ...(reportingPeriod || latest ? { reportingPeriod } : {}) };
@@ -96,4 +101,51 @@ export async function overview(scope, requested) {
         limitation: 'Prices and incomplete coverage can affect estimates. These illustrative figures are for decision support only.' },
     };
   }, { readConcern: { level: 'snapshot' } });
+}
+
+export async function hotspots(scope, group, { reportingPeriod, limit }) {
+  const organizationId = new mongoose.Types.ObjectId(scope.organizationId);
+  const vendor = group === 'vendors';
+  if (reportingPeriod === 'latest') {
+    reportingPeriod = (await ledgerPeriods(organizationId, null))[0];
+    if (!reportingPeriod) return [];
+  }
+  const match = { organizationId, calculationStatus: 'CALCULATED', isExcluded: false };
+  if (reportingPeriod) match.reportingPeriod = reportingPeriod;
+  const totals = {
+    _id: vendor ? '$vendorKey' : '$mappedCategory',
+    transactionCount: { $sum: 1 },
+    kg: { $sum: '$estimatedEmissionsKgCo2e' },
+    ...(vendor && { vendorName: { $min: '$vendorName' }, categories: { $addToSet: '$mappedCategory' } }),
+  };
+  // Bounded accumulators avoid collecting every invoice or mixing monetary units.
+  for (const currency of currencies) {
+    const same = { $eq: ['$currency', currency] };
+    totals[currency] = { $sum: { $cond: [same, '$cleanedAmount', 0] } };
+    totals[currency + 'Rows'] = { $sum: { $cond: [same, 1, 0] } };
+  }
+  const [result] = await LedgerTransaction.aggregate([
+    { $match: match },
+    { $group: totals },
+    { $facet: {
+      denominator: [{ $group: { _id: null, kg: { $sum: '$kg' } } }],
+      ranked: [{ $sort: { kg: -1, _id: 1 } }, ...(vendor ? [{ $limit: limit }] : [])],
+    } },
+  ]);
+  const gross = result.denominator[0]?.kg ?? 0;
+  const percent = kg => gross ? round(100 * kg / gross, 2) : 0;
+  let cumulative = 0;
+  return result.ranked.map(row => {
+    cumulative += row.kg;
+    const spendByCurrency = currencies.filter(c => row[c + 'Rows']).map(currency =>
+      ({ currency, totalSpendAmount: round(row[currency], 2) }));
+    return {
+      ...(vendor ? { vendorKey: row._id, vendorName: row.vendorName, categories: row.categories.sort() }
+        : { category: row._id }),
+      transactionCount: row.transactionCount, spendByCurrency,
+      totalSpendAmount: spendByCurrency.length === 1 ? spendByCurrency[0].totalSpendAmount : null,
+      totalKgCo2e: round(row.kg, 6), totalTonnesCo2e: round(row.kg / 1000, 6),
+      shareOfTotalPercent: percent(row.kg), cumulativePercent: percent(cumulative),
+    };
+  });
 }

@@ -180,6 +180,28 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await click('Overview');
     await heading('Spend coverage');
     assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    const ranked = page.getByRole('region', { name: 'Ranked contributors' });
+    await ranked.getByText('80.02%').first().waitFor();
+    await ranked.getByText('100.00%').last().waitFor();
+    await page.locator('.recharts-line-curve').waitFor();
+    await page.locator('.recharts-bar-rectangle').first().click();
+    const breakdown = page.getByRole('dialog').filter({ hasText: 'Close breakdown' });
+    await breakdown.getByText(/6,69,120 kg/).waitFor();
+    await breakdown.locator('.ledgerRow').filter({ hasText: 'INV-1002' }).click();
+    await heading('Transaction details');
+    await click('Close');
+    await click('Close breakdown');
+    await click('Hotspots');
+    await click('Vendors');
+    await ranked.getByRole('button', { name: /Bharat Steel/ }).press('Enter');
+    await breakdown.getByText(/INV-1002/).waitFor();
+    assert.equal(await breakdown.locator('.ledgerRow').count(), 1);
+    await click('Close breakdown');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await page.getByLabel('Show vendors').selectOption('25');
+    await ranked.getByText('80.02%').first().waitFor();
+    await fits();
+    await click('Overview');
     await click('Inspect transactions →');
     await heading('Transactions');
     assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
@@ -311,6 +333,8 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByRole('progressbar', { name: 'USD spend coverage' }).waitFor();
     await page.getByRole('progressbar', { name: 'INR spend coverage' }).waitFor();
     await fits();
+    await ranked.getByRole('button', { name: /Raw materials/ }).waitFor();
+    await page.locator('.recharts-line-curve').waitFor();
     if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
     t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
     await click('Team');
@@ -362,6 +386,15 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       await fits();
       if (role === 'AUDITOR_VIEWER') {
         await page.getByRole('button', { name: 'View review queue →' }).waitFor();
+        await click('Hotspots');
+        await click('Vendors');
+        await page.locator('.recharts-bar-rectangle').first().waitFor();
+        await ranked.getByRole('button', { name: /Bharat Steel/ }).click();
+        await breakdown.getByText(/INV-1002/).waitFor();
+        await fits();
+        assert.equal(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+        await click('Close breakdown');
+        await fits();
         if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview-mobile.png'), fullPage: true });
       }
       const nav = await page.locator('nav').innerText();
@@ -449,6 +482,7 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
           assert.equal(zero.status(), 201);
           await click('Overview');
           await page.getByText('No eligible spend').waitFor();
+          await page.getByText('No calculated transactions in this period.').waitFor();
           await page.getByText('No pending reviews').waitFor();
           const gross = page.getByRole('region', { name: 'Emissions balance' }).locator('strong').first();
           assert.equal(await gross.innerText(), '0');

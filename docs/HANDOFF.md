@@ -1,8 +1,14 @@
 # Project handoff
 
-## Phase 1C Step 6 · verified
+## Phase 1C Step 7 · owner verified
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Step 3 was verified and pushed at 664d00f. Step 4 was verified and pushed at 621adc9. Step 5 was verified and pushed at 5122fb9. Owner verified Step 6 and approved Step 7 only.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Step 3 was verified and pushed at 664d00f. Step 4 was verified and pushed at 621adc9. Step 5 was verified and pushed at 5122fb9. Step 6 was manually verified and pushed at 8ddf67f. The owner manually verified Step 7 and authorized its commit and push. No Step 8 work or Phase 1C PR yet.
+
+### Current pause and next chat
+
+- Verify branch tips and health on resume. Discuss Step 8 period comparison and wait for approval before implementation. Steps 9 and 10 cover exports and final integration. No merge without explicit approval.
+- Implementation references include backend/src/services/analytics.js, backend/src/routes/business.js and ledgerViews.js, frontend/src/components/Overview.tsx, Workspace.tsx, Ledger.tsx and Hotspots.tsx. The new Overview section and Hotspots navigation share the reporting period. Bars and table buttons open calculated-only scoped source invoices with read-only details. Keep the exact vendorKey filter distinct from substring vendor search.
+- TC-18 needs successful auditor export and repeat quote denial in Step 9. TC-14 rule creation remains due in Phase 1E. TC-07 passed using simulated fixture data and needs a Phase 1D rerun. TC-11 passed individual and bulk review. D1–D27 remain approved.
 
 ### Fresh chat starting point
 

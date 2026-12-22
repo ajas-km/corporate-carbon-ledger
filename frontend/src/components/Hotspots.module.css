@@ -1,0 +1,26 @@
+.panel { min-width: 0; padding: clamp(14px, 2.2vw, 26px); }
+.panel h2 { font-size: 19px; letter-spacing: -.025em; }
+.head, .switcher, .limit { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.head { justify-content: space-between; }
+.switcher { background: #edf6ef; padding: 4px; border-radius: 12px; gap: 2px; }
+.switcher button { font-size: 14px; padding: 9px 12px; border-radius: 9px; }
+.switcher [aria-pressed=true] { background: #0c403b; color: white; }
+.limit select { width: auto; padding: 8px 12px; margin: 0; }
+.chart { margin: 16px 0; font-size: 12px; }
+.scroll { overflow-x: auto; margin-bottom: 14px; }
+.scroll table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.scroll caption { text-align: left; padding: 8px 0; color: #536e66; }
+.scroll th, .scroll td { padding: 11px 8px; border-bottom: 1px solid #dce7df; text-align: right; white-space: nowrap; }
+.scroll th:first-child { text-align: left; min-width: 148px; max-width: 250px; white-space: normal; }
+.scroll thead { background: #edf6ef; }
+.scroll button { padding: 3px; text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dialog { width: min(96vw, 990px); max-height: 90dvh; border: none; color: #143a34; border-radius: 18px; padding: 0 20px 20px; }
+.dialog::backdrop { background: #092b27a6; }
+.dialog > div:first-child { position: sticky; top: 0; background: white; z-index: 1; }
+.dialog > small { display: block; margin-bottom: 12px; }
+.hint { display: none; }
+@media (max-width: 720px) {
+  .hint { display: inline; }
+  .dialog { padding: 0 10px 10px; }
+  .scroll th:first-child { position: sticky; left: 0; background: white; max-width: 146px; min-width: 120px; }
+}

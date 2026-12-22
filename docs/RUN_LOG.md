@@ -302,3 +302,11 @@ Owner verified Step 5 and authorized its commit and push followed by Step 6 only
 - No production API changes. Step 6 awaits owner verification before commit or push. Do not begin Step 7 until verified. TC-18 export and TC-14 rule creation remain pending.
 
 Owner verified Step 6 and authorized its commit and push followed by Step 7 only.
+
+## Phase 1C Step 7 · Hotspot analytics
+
+- Owner verified Step 6. Committed 8ddf67f and pushed feat/phase-1c-review-analytics. git ls-remote confirmed 8ddf67f8bca3ffb45b531a706889b83147fb3ac9. Main unchanged.
+- Checked E10, E23, E26, E44–45, S35, prototype, D10/D25/D26 and installed Next.js guidance. Verified npm peer requirements and the Recharts installation guide. Installed recharts 3.11.3 with react-is 19.3.1 matching installed React. Added scoped rankings, cumulative category shares, normalized vendor totals, separate currency spend, accessible tables and read-only invoice drill-down.
+- npm --prefix backend test passed 45/45 and npm --prefix backend run test:db passed 44/44. US-402 checks include 669.12 tCO₂e and 80.02% of the unreviewed sample, period and tenant isolation, exact normalized vendor filters, mixed currencies and top-one denominator. Overview p95 was 68.5 ms on 30,022 rows. This is not a hotspot timing measurement.
+- npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed twice with isolated production builds and temporary Docker databases. Inspected desktop and mobile screenshots. Prioritized emissions and share on narrow screens. Final Edge run covered bar clicks, invoice and factor inspection, keyboard vendor selection, auditor mobile breakdown, filter preservation and empty results. node scripts/check-health.mjs connected on both ports. No regular demo data changes.
+- Owner manually verified Step 7 and authorized commit and push. Step 8 is pending discussion and approval.

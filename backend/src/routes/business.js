@@ -4,7 +4,7 @@ import { batchDetail, listBatches, listTransactions, transactionDetail } from '.
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
-import { overview } from '../services/analytics.js';
+import { hotspots, overview } from '../services/analytics.js';
 import { roles, period } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
@@ -78,6 +78,14 @@ business.get('/analytics/overview', authorize('analytics.read'), async (req, res
   success(req, res, await overview(req.scope, reportingPeriod));
 });
 
+const vendorQuery = overviewQuery.extend({ limit: pagination.shape.limit.default(10) });
+for (const group of ['categories', 'vendors']) {
+  business.get('/analytics/hotspots/' + group, authorize('analytics.read'), async (req, res) => {
+    const query = validate(group === 'vendors' ? vendorQuery : overviewQuery, req.query);
+    success(req, res, await hotspots(req.scope, group, query));
+  });
+}
+
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
 
@@ -86,7 +94,7 @@ business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.re
 business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'), review);
 business.post('/ledger/transactions/bulk-review/preview', authorize('ledger.review'), bulkReview);
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bulkReview);
-business.get(['/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
+
 business.get('/analytics/export', authorize('reports.export'));
 business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
 business.post('/treasury/quotes', authorize('treasury.quote'));

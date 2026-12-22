@@ -58,7 +58,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review'] : []), ...(allowed('users.manage') ? ['Team'] : []),
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
@@ -80,7 +80,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Overview' ? <Overview period={period} selectPeriod={selectPeriod} open={open}
+      {tab === 'Overview' || tab === 'Hotspots' ? <Overview hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger
           initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}
