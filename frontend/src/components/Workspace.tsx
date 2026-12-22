@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
 import Brand from './Brand';
+import Ledger from './Ledger';
 
 const roles: Record<string, string> = {
   SYSTEM_ADMIN: 'System administrator', ORG_ADMIN: 'Organization administrator',
@@ -55,11 +56,12 @@ type Props = { identity: Identity; signOut: () => Promise<void>; error: string }
 export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
-  const tabs = ['Overview', ...(allowed('users.manage') ? ['Team'] : []),
+  const canUpload = allowed('ledger.upload');
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const upcoming = [
-    ['Ledger', allowed('ledger.upload') ? 'Upload and inspect financial transactions.' : 'Inspect financial transactions.'],
+
     ...(allowed('ledger.review') ? [['Review', 'Resolve transactions that need a decision.']] : []),
     ['Hotspots', 'Explore emissions by supplier and category.'],
     ['Treasury', allowed('treasury.retire') ? 'Manage the budget and simulate retirements.'
@@ -80,12 +82,15 @@ export default function Workspace({ identity, signOut, error }: Props) {
       {tab === 'Overview' ? <>
         <section className="welcome"><span className="eyebrow">Local demo</span>
           <h2>Welcome, {user.fullName}</h2>
-          <p>Your workspace is ready. Ledger uploads will be available in Phase 1B.</p>
+          {canUpload ? <>
+            <p>Upload illustrative spending data to estimate emissions and check coverage.</p>
+            <button className="prepare" onClick={() => setTab('Ledger')}>Prepare ledger upload →</button>
+          </> : <p>Open Ledger to inspect batches and transactions. You have read-only access.</p>}
         </section>
         <h2>Upcoming features for your role</h2>
         <div className="features">{upcoming.map(([name, description]) =>
           <section key={name} className="panel"><b>{name}</b><p>{description}</p></section>)}</div>
-      </> : tab === 'My account' ? <section className="panel">
+      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canUpload={canUpload}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
       </section> : <Directory key={tab} members={tab === 'Team'}/>}

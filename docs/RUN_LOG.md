@@ -125,3 +125,113 @@ Reviewed the ledger intake and calculation requirements against the technical co
 ### Phase 1B decisions and branch preparation
 
 The owner approved D8–D12, including the Phase 1A pull request workflow and production AI classification. Opened [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) from feat/phase-1a-foundation to main. Reviewed the tested foundation at 67a157a, checked the scoped files and credential exclusions, and recorded eight Phase 1B checkpoints. This planning update changes documentation only. Step 7 results remain the evidence for the app revision. TC-18 export stays pending.
+
+### Phase 1B branch ready
+
+GitHub merged [PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) at 6fa053b after planning commit c4c3e79. GitHub reported no automated check runs. Verification relied on the local Step 7 run and review of the documentation-only changes since that run. Fast-forwarded local main, created feat/phase-1b-ledger and confirmed both remote branches pointed at 6fa053b before this handoff update. No deployment or Phase 1B application changes.
+
+### Phase 1B Step 1 · Ledger upload interface
+
+- Started clean on feat/phase-1b-ledger at 3dc8ad6. Reviewed standalone pp. 11, 18, 33 and v4.0 pp. 8–9, 14, 43, prototype and D4, D8–D10. Used bundled pypdf with UTF-8 after local extraction tools were unavailable and console encoding failed.
+- docker compose ps and node scripts/check-health.mjs confirmed healthy MongoDB and connected API and proxy outside the sandbox after Docker access denial and a sandbox loopback timeout.
+- npm --prefix frontend run typecheck passed. npm --prefix backend test passed 17/17. npm --prefix backend run test:browser initially counted an alert outside the upload panel. Scoped the assertion to the panel and reran successfully with an isolated build, Edge and temporary database. Covered leap February, Q4, organization defaults, correction of wrong extension and oversized file, JSON, CSV, sample, disabled submission, role navigation and mobile width.
+- Owner walkthrough pending in README. No new decisions or production upgrades. Step 2 parsing and validation remain untouched. TC-18 export remains due in Phase 1C.
+
+### Phase 1B Step 1 accepted · Step 2 review
+
+Owner confirmed Step 1 works as expected at e47f3cb. Reviewed git status -sb, the existing transaction model, request limits, fixture, standalone p. 11 and v4.0 pp. 8–9, 22, 30, 41 and 53. Pending owner input on JSON file structure and numeric formats. No Step 2 application changes or new test runs yet.
+
+### Phase 1B Step 2 · Parsing and validation
+
+- Owner approved D13 and D14. Offline npm install missed the cache. Installed csv-parse 7.0.3 with npm --prefix backend install csv-parse --save-exact --ignore-scripts --no-audit. Verified the seven-row sample through parseSample.
+- npm --prefix backend test passed 26/26 including nine ledger tests for CSV, both JSON shapes, grouped numbers, dates, defaults, row errors and exact limits. npm --prefix backend run test:db passed 22/22. npm --prefix backend run test:browser passed the isolated production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
+- npm --prefix backend run check:ledger returned seven INR rows. Adding -- test/grouped-ledger.json returned two rows in INR and USD. Adding -- sample 2026-Q4 intentionally returned VALIDATION_ERROR with seven row dates and the expected range.
+- Await owner verification before Step 3. This checkpoint tests parser behavior only. Recheck TC-22 through HTTP and verify no partial persistence when Step 6 connects ingestion. TC-18 export stays open for Phase 1C.
+
+### Phase 1B Step 2 accepted · Step 3 review
+
+Owner confirmed all three manual checks at 2d05d10. Reviewed git status, tenant fingerprint index, FR-ING-04 and v4.0 pp. 38–41. The reference key omits currency and the reference text helper removes non-ASCII letters. Await owner choice before implementing duplicate detection. No Step 3 code or tests yet.
+
+### Phase 1B Step 3 · Duplicate detection
+
+- Owner approved D15 and D16. Implemented SHA-256 fingerprints, per-file occurrence numbering and organization-scoped reads in groups of 1,000. Duplicate results keep original amounts and carry EXCLUDED, DUPLICATE_ROW and zero contribution fields. No schema changes or application writes.
+- npm --prefix backend test passed 29/29. npm --prefix backend run check:duplicates passed against a temporary Docker database. Seven new rows, seven excluded on replay, three matches after changing four currencies, none for another organization. Fresh repeats had distinct keys. The 25,000-row case matched across lookup groups.
+- npm --prefix backend run test:db passed 23/23 including the duplicate check. npm --prefix backend run test:browser passed the isolated build and Edge regression. node scripts/check-health.mjs reported both services connected.
+- Wait for owner verification before Step 4. TC-10 detection verified, calculation and gross emissions checks due after Step 6. TC-18 export remains scheduled for Phase 1C.
+
+### Phase 1B Step 3 accepted and Step 4 cleaning
+
+- Owner verified db04886. Reviewed standalone p. 11 and v4.0 pp. 8–9, 38–41, 54–55, seeded rules and transaction fields. No new product decisions. Rule ID ascending provides stable ordering when priority and scope are equal.
+- Offline installation missed the cache. npm --prefix backend install re2 --save-exact --no-audit --fetch-retries=1 installed RE2 1.24.1 for exclusion patterns. Invalid stored patterns fail with UNSAFE_REGEX.
+- npm --prefix backend test passed 34/34. npm --prefix backend run check:cleaning passed with INR 1,722,050 cleaned spend, both tax settings, isolated organization rules, duplicate precedence and credit review. npm --prefix backend run test:db passed 24/24. npm --prefix backend run test:browser passed the production build and Edge regression. node scripts/check-health.mjs reported both endpoints connected.
+- Await owner verification before Step 5. Category matching, calculations and application writes remain pending. TC-18 export stays in Phase 1C.
+
+### Phase 1B Step 4 accepted and Step 5 rule-based classification
+
+- Owner verified 7f966bc. Reviewed standalone pp. 12 and 34, v4.0 pp. 9, 41 and 54 and D12. No new product decisions. Shared matching between exclusions and categories in ruleMatching.js. No AI, application writes or emissions calculation.
+- npm --prefix backend test passed 38/38. npm --prefix backend run check:classification passed on the temporary database. Five matches total INR 1,541,650, INV-1005 excluded, INV-1006 unmatched. Verified organization precedence and that the first match at 0.74 blocks later rules while 0.75 qualifies.
+- npm --prefix backend run test:db passed 25/25. npm --prefix backend run test:browser passed the isolated build and Edge suite. node scripts/check-health.mjs reported both endpoints connected.
+- Wait for owner verification before Step 6. Classification rationale is in memory only. Verify persisted evidence and presentation in later checkpoints. TC-18 export stays in Phase 1C.
+
+### Step 5 accepted and Step 6 review
+
+Owner verified 9263624. Reviewed git status, current batch, transaction and factor models, upload routes, standalone pp. 11–12 and v4.0 pp. 9, 25, 40–41 and 47. Pending owner choices for zero eligible spend coverage and equal latest factor start dates. No Step 6 implementation or test run yet.
+
+### Step 6 calculation and persistence
+
+- Owner approved D17 and D18 after verifying Step 5. Implemented authenticated uploads, factor selection, calculation, classification and factor evidence, per-currency summaries and atomic batch, row and audit writes. Existing organization settings are preserved. A transactional version increment serializes overlapping uploads for the same organization. The batch code uses a UTC year/month and a random suffix with the existing unique index.
+- Offline npm install missed the cache. Installed Multer 2.5.0 with npm --prefix backend install multer --save-exact --ignore-scripts --no-audit. The initial npm --prefix backend run check:calculation passed and reported a Mongoose deprecation warning. Switched to returnDocument after. Expanded the same test file for factor history and scale.
+- npm --prefix backend test passed 41/41. npm --prefix frontend run typecheck passed. npm --prefix backend run test:db passed 34/34 including the expanded ingestion suite. npm --prefix backend run test:browser passed the separate production build and Edge on desktop and phone widths. Verified sample, malformed JSON, Q4 date errors, CSV replay, mixed JSON, permissions and session regression. node scripts/check-health.mjs reported both endpoints connected.
+- [HTTP integration](../backend/integration/ingestion.test.js) and [calculation tests](../backend/test/calculation.test.js) verified 836.1695 tCO₂e, 89.52%, audit, tenant isolation, no duplicate emissions, concurrent replay, rollback on injected audit failure, latest factor selection, historical snapshots, AMBIGUOUS_FACTOR and null coverage. Accepted 10 MB, rejected 10 MB plus one byte, over-limit direct JSON and 25,001 rows. Local HTTP imports of 10,000 CSV records took 4.774 and 4.724 seconds. The 25,000-row case passed in about 11.73 seconds. These timings use repeated synthetic transactions.
+- Test runs used disposable databases. The normal workspace received health checks only. Follow the README for owner verification. Step 7 remains on hold. TC-18 export remains scheduled for Phase 1C.
+
+### Phase 1B Step 7 ledger views
+
+- Owner verified Step 6 at 98b2a97. Reviewed standalone pp. 12, 18 and 23–24, v4.0 pp. 22 and 24, the approved prototype and installed Next.js client guide. No new material decisions. Ledger now uses ledger.read for navigation and ledger.upload for submission controls. No database migration.
+- Added validated, scoped, paginated batch and transaction reads. Summary counts link to the corresponding rows. The dialog displays stored amounts, rule evidence, review or exclusion reasons and saved factor arithmetic. Closing it preserves list state.
+- npm --prefix frontend run typecheck and npm --prefix backend test passed (41/41 backend). npm --prefix backend run test:db passed 35/35, including multi-tenant reads, paging, combined filters and rejection of invalid query shapes. npm --prefix backend run test:browser passed the production build and desktop and 375 px Edge checks including read-only auditor access, invoice evidence, Escape, filter restoration, empty results and 30-row mobile pagination. node scripts/check-health.mjs reported both endpoints connected.
+- The focused ingestion test command also ran the volume cases. Its 10,000-row upload took 5.076 s, above the five-second target. The full rerun took 4.824 s. Track variability in Step 8. All test writes used temporary databases.
+- Wait for owner verification via README before Step 8. TC-18 export stays in Phase 1C. No review actions or export functionality added.
+
+### Phase 1B Step 8 integration testing
+
+Owner verified Step 7 at f63eac5. Reviewed v4.0 pp. 48–51 and Appendix A.3. No new product decisions. Tested on the local MongoDB replica set with disposable databases. Normal API and proxy health checks both returned connected.
+
+- Extended [ingestion tests](../backend/integration/ingestion.test.js) to compare each invoice, outcome, cleaned value, factor, kg and tonnes against Appendix A.3. Five calculated, one excluded, one pending. Gross ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650. Coverage 89.52%, emissions 836,169.5 kg or 836.1695 tCO₂e.
+- TC-03, 10, 12, 13, 20 and 22 passed. Checked concurrent replay, individual repeats, period and field errors without writes, currency separation, ambiguous and superseding factors, tenant isolation, rollback and audit. The 25,000-row boundary persisted successfully.
+- TC-11 partial. A −5000 row is held for review at zero kg. Phase 1C must verify rejection of manual categorization and successful exclusion. TC-14 partial. Runtime rejected the backreference with UNSAFE_REGEX, and the accepted nested pattern completed on 100 KiB in 1.12 ms including compilation. The admin creation API must return 400 VALIDATION_ERROR for the invalid rule in Phase 1E. TC-18 export remains in Phase 1C.
+
+#### Local performance evidence
+
+The timed operation includes multipart preparation through receipt of the committed HTTP response. Each run has 10,000 distinct invoice IDs, 100 vendors, two categories, varying dates and amounts. Every run checks INR 1,045,000 calculated and 350,500 kg CO₂e plus 10,000 saved rows and one upload audit event. The suite fails if any measured run reaches 5,000 ms.
+
+| Run group | First ms | Second ms | Third ms | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Initial baseline | 7354.7 | 7935.5 | 7552.9 | 7552.9 |
+| After bulk validation change | 935.4 | 884.5 | 1060.7 | 935.4 |
+| Final focused command | 920.1 | 892.1 | 1031.9 | 920.1 |
+| Full database suite | 1263.1 | 1110.8 | 1046.0 | 1110.8 |
+
+A temporary single-run probe initially used a three-run median index. After correcting the probe, insertMany took 4480 ms including 652 ms of driver writes, and duplicate lookup took 39 ms. Removed the probe. First imports now use a strict Zod validator, model defaults and ordered lean insertMany in the same transaction. Lean inserts bypass Mongoose document middleware. [Parity tests](../backend/test/importRow.test.js) compare all three outcomes against validated model documents and reject malformed or manual input. No schema, index or existing data changes.
+
+- npm --prefix backend run check:phase1b passed 18/18. npm --prefix backend test passed 44/44. npm --prefix backend run test:db passed 36/36. npm --prefix backend run test:browser passed 1/1 including production build, desktop and mobile Edge flows. No skips. npm --prefix frontend run typecheck passed.
+- Await owner verification before PR review or Phase 1C. Representative customer coverage and production performance remain unverified.
+
+### Phase 1B final review
+
+Owner verified Step 8 at cd1617a. Fetched origin/main (6fa053b) and origin/feat/phase-1b-ledger (cd1617a), confirmed ancestry and reviewed the nine commits and 40-file change set. git diff --check passed. No environment files, private PDFs or local dependency folders were added. Opened [draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) against main. Hold merge for the following findings.
+
+1. Direct JSON uploads serialize already parsed rows in backend/src/routes/uploads.js. A local conversion and parser probe with taxAmount 1e400 reproduced a file validation error but direct-path conversion to null and then zero tax. Reject non-finite input before this conversion and test both paths through HTTP.
+2. backend/src/services/ledger.js converted the valid-looking numeric string 9007199254740993 to 9007199254740992. Agree on safe monetary bounds or exact decimal handling, then add tests for accepted and rejected values including unchanged database counts after rejection.
+
+Final checks at cd1617a used isolated test databases. npm --prefix backend test passed 44/44, npm --prefix backend run test:db passed 36/36, npm --prefix backend run test:browser passed 1/1 and npm --prefix frontend run typecheck passed. npm --prefix backend run check:phase1b passed 18/18 with 10,000-row imports at 1629.3, 1314.3 and 1154.5 ms. The database rerun measured 1248.1, 1102.1 and 1182.1 ms. No skips. node scripts/check-health.mjs confirmed both endpoints connected. These passing suites do not cover the two review probes. TC-11 and TC-18 still need Phase 1C endpoints and TC-14 needs the Phase 1E rule creation endpoint.
+
+### Phase 1B numeric validation fixes
+
+The owner approved both review recommendations and requested a fresh-chat handoff. Approval to merge PR #2 is still outstanding.
+
+- The new parser regression first exposed underflow to zero for 1e-400. Retained original direct JSON upload bytes within the existing 1 MB limit. The common parser checks original JSON number tokens using Node 24 reviver source text and checks CSV and numeric strings after grouping validation. It rejects overflow, nonzero underflow, lossy decimal conversion and amounts outside the D19 range.
+- The technical bound is exclusive at 70,368,744,177,664 (2^46). Binary64 spacing reaches 0.015625 at this magnitude. Numeric comparisons allow equivalent trailing zeros and exponent notation for JSON numbers. Blank optional tax still defaults to zero. These input checks do not provide exact decimal arithmetic for subsequent calculations.
+- node --test backend/test/ledger.test.js passed 10/10 after the fix. npm --prefix backend test passed 45/45. npm --prefix frontend run typecheck passed. npm --prefix backend run check:phase1b passed 19/19, including CSV, JSON file and literal direct HTTP JSON regressions with a valid first row, invalid second row, HTTP 400 VALIDATION_ERROR, field path, row number and unchanged batch, transaction and audit counts.
+- The focused 10,000-row runs took 1298.6, 952.6 and 2203.1 ms (median 1298.6). npm --prefix backend run test:db passed 37/37 with 922.8, 916.9 and 904.3 ms (median 916.9). npm --prefix backend run test:browser passed 1/1 with the isolated build and Edge desktop and mobile flows. No skips. Both endpoints connected via node scripts/check-health.mjs. No normal workspace data writes.
+- Keep PR #2 open pending explicit owner merge approval. TC-11 and TC-18 require Phase 1C and TC-14 rule creation requires Phase 1E.

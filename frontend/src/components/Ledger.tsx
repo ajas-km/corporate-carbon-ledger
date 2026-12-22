@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError, message } from '../lib/api';
+import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
+
+type HistoryItem = Batch & { _id: string; createdAt: string; uploaderName: string | null; errorLog: string[] };
+type Transaction = {
+  _id: string; rowNumber: number; externalTxnId: string; vendorName: string; description: string;
+  txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
+  cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
+  exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
+  estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
+  classification?: { ruleName?: string; priority?: number; score?: number; outcome: string };
+  emissionFactorSnapshot?: { factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
+};
+const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
+  'OFFICE_FACILITIES', 'BUSINESS_TRAVEL', 'PROFESSIONAL_SERVICES', 'UNMAPPED'];
+const labels: Record<string, string> = {
+  FREIGHT_LOGISTICS: 'Freight & logistics', RAW_MATERIALS_METALS: 'Raw materials & metals',
+  CLOUD_IT_SERVICES: 'Cloud & IT services', PARTIAL_REVIEW: 'Review needed',
+  TAX_OR_DUTY: 'Tax or duty payment', NON_EMISSION_TRANSFER: 'Non-emission transfer',
+  DUPLICATE_ROW: 'Duplicate of an earlier transaction', ZERO_OR_NEGATIVE_SPEND: 'Zero or negative spend',
+  AMBIGUOUS_FACTOR: 'Multiple applicable factors share the latest start date',
+  CURRENCY_MISMATCH: 'No applicable factor in this currency', NO_MATCHING_FACTOR: 'No applicable emission factor',
+  LOW_CONFIDENCE: 'No qualifying category rule',
+};
+function label(key: string) {
+  return labels[key] ?? (key.slice(0, 1) + key.slice(1).toLowerCase().replaceAll('_', ' '));
+}
+function reason(row: Transaction) {
+  if (row.calculationStatus === 'EXCLUDED') return label(row.exclusionReason);
+  if (row.classification?.outcome === 'NO_MATCH') return 'No category rule matched';
+  if (row.classification?.outcome === 'BELOW_THRESHOLD') return 'First matching rule scored below 75%';
+  return row.reviewReason !== 'NONE' ? label(row.reviewReason) : label(row.mappedCategory);
+}
+const money = (value: number, currency: string) => currency + ' ' +
+  value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+type Filters = Record<string, string>;
+type View = 'Upload' | 'Batches' | 'Transactions';
+
+function useLedger<T>(path: string) {
+  const [result, setResult] = useState<{ path: string; data?: T; total?: number; pages?: number; error?: string }>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    api<T>('ledger/' + path, undefined, controller.signal).then(({ data, meta }) => {
+      if (!controller.signal.aborted) setResult({ path, data, total: meta.pagination?.total, pages: meta.pagination?.totalPages });
+    }).catch(err => {
+      if (controller.signal.aborted) return;
+      if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
+      else setResult({ path, error: message(err) });
+    });
+    return () => controller.abort();
+  }, [path, attempt]);
+  const current = result?.path === path ? result : undefined;
+  const feedback = current?.error ? <div role="alert">{current.error}
+    <button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Retry</button>
+  </div> : <p role="status">Loading…</p>;
+  return { ...current, feedback };
+}
+
+export default function Ledger({ canUpload }: { canUpload: boolean }) {
+  const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
+  const [history, setHistory] = useState<Filters>({});
+  const [transactions, setTransactions] = useState<Filters>({});
+  const [batch, setBatch] = useState<Batch>();
+  const openRows: OpenRows = (source, status) => {
+    setBatch(source);
+    setTransactions(status ? { calculationStatus: status } : {});
+    setView('Transactions');
+  };
+  const views: View[] = canUpload ? ['Upload', 'Batches', 'Transactions'] : ['Batches', 'Transactions'];
+  return <div className="ledger">
+    <div className="ledgerNav" role="group" aria-label="Ledger views">
+      {views.map(item => <button key={item} aria-pressed={item === view}
+        onClick={() => setView(item)}>{item}</button>)}
+      <small>Illustrative data</small>
+    </div>
+    {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows}/> :
+      view === 'Batches' ? <List key="history" history filters={history} update={setHistory} openRows={openRows}/> :
+      <List key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
+        clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
+  </div>;
+}
+
+function List({ history, filters, update, batch, clearBatch, openRows }: {
+  history?: boolean; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+  clearBatch?: () => void; openRows: OpenRows;
+}) {
+  const [selected, setSelected] = useState<string>();
+  const page = Number(filters.page || 1);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (title.current && title.current.getBoundingClientRect().top < 0) {
+      title.current.scrollIntoView({ block: 'start' });
+      title.current.focus({ preventScroll: true });
+    }
+  }, [page, batch?.batchId]);
+  const params = new URLSearchParams(filters);
+  if (batch) params.set('batchId', batch.batchId);
+  const { data, feedback, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
+    (history ? 'batches?' : 'transactions?') + params);
+  const status = history ? 'status' : 'calculationStatus';
+  const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
+    : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
+  return <section className="panel ledgerList">
+    <h2 ref={title} tabIndex={-1}>{history ? 'Batch history' : 'Transactions'}</h2>
+    {batch && <div className="record">
+      <div><b>{batch.fileName} · {batch.reportingPeriod}</b><small>{batch.batchCode}</small></div>
+      <button onClick={clearBatch}>All batches</button>
+    </div>}
+    <form className="ledgerFilters" key={JSON.stringify(filters)} onSubmit={e => {
+      e.preventDefault();
+      const next: Filters = {};
+      new FormData(e.currentTarget).forEach((value, key) => {
+        if (String(value).trim()) next[key] = String(value).trim();
+      });
+      update(next);
+    }}>
+      {!batch && <label>Reporting period<input name="reportingPeriod" placeholder="2026-Q3 or 2026-09"
+        pattern="[0-9]{4}-(Q[1-4]|0[1-9]|1[0-2])" title="Use YYYY-Q1 to YYYY-Q4 or YYYY-MM" defaultValue={filters.reportingPeriod}/></label>}
+      <label>Status<select name={status} defaultValue={filters[status]}>
+        <option value="">All statuses</option>
+        {choices.map(s => <option key={s} value={s}>{label(s)}</option>)}
+      </select></label>
+      {!history && <>
+        <label>Category<select name="mappedCategory" defaultValue={filters.mappedCategory}>
+          <option value="">All categories</option>
+          {categories.map(c => <option key={c} value={c}>{label(c)}</option>)}
+        </select></label>
+        <label>Currency<select name="currency" defaultValue={filters.currency}>
+          <option value="">All currencies</option><option>INR</option><option>USD</option><option>EUR</option>
+        </select></label>
+        <label>Vendor<input name="vendor" maxLength={120} defaultValue={filters.vendor}/></label>
+        <label>Search<input name="search" maxLength={120} placeholder="Invoice, text or code" defaultValue={filters.search}/></label>
+      </>}
+      <div><button className="primary">Apply filters</button>
+        <button type="reset" onClick={e => { e.currentTarget.form?.reset(); update({}); }}>Reset</button></div>
+    </form>
+    {!data ? feedback : <>
+      <p role="status">{total} {history ? (total === 1 ? 'batch' : 'batches') : (total === 1 ? 'transaction' : 'transactions')} · {history ? 'Newest upload first' :
+        batch ? 'File order' : 'Latest transaction date first'}</p>
+      {!data.length && <p>{Object.keys(filters).length ? 'No matches. Try resetting the filters.' : 'No records yet.'}</p>}
+      {data.map(item => 'batchCode' in item ?
+        <article className="batchCard" key={item._id}>
+          <div className="record"><b>{item.uploaderName ?? 'Unknown user'} · {new Date(item.createdAt).toLocaleString()}</b>
+            <span>{label(item.status)}</span></div>
+          {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) ?
+            <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/> :
+            <p>{item.fileName} · {item.batchCode} · {item.reportingPeriod} · {item.errorLog.join(' ')}</p>}
+        </article> :
+        <button className="ledgerRow" key={item._id} onClick={() => setSelected(item._id)}>
+          <span><b>{item.externalTxnId || 'Row ' + item.rowNumber} · {item.vendorName}</b>
+            <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
+            {!batch && <small>{item.batch?.batchCode}</small>}</span>
+          <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small></span>
+          <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
+          <span>{item.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e <b aria-hidden="true">›</b></span>
+        </button>)}
+      {!!pages && pages > 1 && <div className="record">
+        <button disabled={page <= 1} onClick={() => update({ ...filters, page: String(page - 1) })}>Previous</button>
+        Page {page} of {pages}
+        <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
+      </div>}
+    </>}
+    {selected && <Detail id={selected} close={() => setSelected(undefined)}/>}
+  </section>;
+}
+
+function Detail({ id, close }: { id: string; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  const rule = row?.classification;
+  const factor = row?.emissionFactorSnapshot;
+  return <dialog className="invoice" ref={dialog} aria-labelledby="invoice-title" onCancel={close}>
+    <div className="record"><h2 id="invoice-title">Transaction details</h2><button onClick={close}>Close</button></div>
+    {!row ? feedback : <>
+      <h3>{row.externalTxnId || 'Row ' + row.rowNumber} · {row.vendorName}</h3>
+      <p>{row.txnDate.slice(0, 10)} · {row.reportingPeriod} · {row.batch?.fileName}</p>
+      <small>{row.batch?.batchCode} · Row {row.rowNumber} · Illustrative data</small>
+      <p>{row.description || 'No description'} · Account {row.accountCode || 'unspecified'}</p>
+      <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
+        {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
+      </div>
+      <dl>
+        <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>
+        <dt>Tax reported</dt><dd>{money(row.taxAmount, row.currency)}</dd>
+        <dt>Batch tax setting</dt><dd>{!row.batch ? 'Unavailable' : row.batch.excludeTax ? 'Exclude tax' : 'Include tax'}</dd>
+        {row.batch && row.calculationStatus !== 'EXCLUDED' && row.rawAmount > 0 && <>
+          <dt>Tax deducted</dt><dd>{money(row.batch.excludeTax ? Math.min(row.rawAmount, row.taxAmount) : 0, row.currency)}</dd>
+        </>}
+        <dt>Cleaned spend</dt><dd>{money(row.cleanedAmount, row.currency)}</dd>
+        <dt>Category</dt><dd>{label(row.mappedCategory)}</dd>
+        {rule?.ruleName && <>
+          <dt>Matched rule</dt><dd>{rule.ruleName} · Priority {rule.priority}</dd>
+          <dt>Rule confidence</dt><dd>{Number(((rule.score ?? 0) * 100).toFixed(2))}%</dd>
+        </>}
+        {factor && <>
+          <dt>Factor</dt><dd>{factor.factorCode} · {factor.version}</dd>
+          <dt>Source</dt><dd>{factor.sourceName}</dd>
+        </>}
+      </dl>
+      {factor && <div className="basis">
+        <b>Estimated emissions</b>
+        <p>{money(row.cleanedAmount, row.currency)} × {factor.valueKgCo2ePerUnit} kg CO₂e/{row.currency}</p>
+        <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {row.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</p>
+      </div>}
+    </>}
+  </dialog>;
+}

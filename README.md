@@ -6,7 +6,7 @@ An internship project for estimating Scope 3 emissions from spending records and
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
-## Run the Phase 1A foundation
+## Run the local application
 
 Use Node.js 24, npm and Docker Desktop with Linux containers. From the project root run the following commands once for setup.
 
@@ -73,6 +73,7 @@ Login, registration, password changes and session restoration return data.permis
 | Available API under /api/v1 | Scope |
 | --- | --- |
 | GET /org/current | Own organization |
+| GET /ledger/batches and /ledger/transactions | All roles, current organization only. See Step 7 below. |
 | GET /ledger/batches/:batchId and /ledger/transactions/:txnId | All roles, own organization only. Foreign and missing records both return 404. |
 | GET /admin/users | System and organization administrators. Paginated account summaries. |
 | PATCH /admin/users/:userId | Administrators can change role or status. Changes and audit entries commit together. The last active administrator is protected. |
@@ -84,7 +85,7 @@ Only system administrators can select another organization with the organization
 
 Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
 
-The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Live ledger calculations start in Phase 1B.
+The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
 
 ## Database models
 
@@ -114,7 +115,7 @@ This runs `seed:admin` and then `seed:catalog`. Each command commits its changes
 
 On an empty database expect one platform organization, one system administrator flagged for a first-login password change, seven illustrative factors effective 1 January 2026, four exclusion rules, seven category rules, three simulated projects and 23 creation events. A second run should report zero additions.
 
-The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is reserved for Phase 1B. Upload it for 2026-Q3 with INR and tax exclusion enabled once ingestion is available. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
+The [seven-invoice sample CSV](backend/src/seed/sample_ledger_2026_q3.csv) is available for 2026-Q3 with INR and tax exclusion enabled. The expected first result is five calculated rows, one excluded and one pending, totaling 836.1695 tCO₂e.
 
 ## Try the prototype
 
@@ -135,3 +136,121 @@ The demo uses illustrative emission factors. It provides no verified carbon cred
 Next.js with TypeScript, Express with JavaScript ES modules, and MongoDB via Mongoose on a Docker replica set.
 
 Use synthetic data only. Keep credentials, local database volumes and private ledgers outside version control.
+
+## Verify Phase 1B Step 1
+
+Sign in at http://127.0.0.1:3000/login with an upload-enabled account. Open Ledger. Check the organization currency and tax defaults. Select February 2024 (29 days), then Q3 2026 (1 July through 30 September). Change currency and tax treatment.
+
+Choose an unsupported file using the picker’s all-files option or drop it on the selection area. Replace it with the illustrative CSV linked above or a JSON file. Check the name and byte count, then clear it. Select Sample ledger and check seven invoices, Q3 2026, INR and excluded tax. Clear the sample to return to file settings.
+
+Repeat at phone width. An auditor can inspect Ledger but cannot see Upload. Leaving the tab clears an unsubmitted selection. Since Step 6, submitting a valid file saves a real local batch.
+
+## Verify Phase 1B Step 2
+
+From the repository root, run these commands after installing backend dependencies. The checker runs locally without credentials or database writes. It does not calculate emissions.
+
+~~~powershell
+npm --prefix backend run check:ledger
+npm --prefix backend run check:ledger -- test/grouped-ledger.json
+npm --prefix backend run check:ledger -- sample 2026-Q4
+~~~
+
+1. Expect seven INR transactions for 2026-Q3.
+2. Expect two transactions in INR and USD. The [JSON example](backend/test/grouped-ledger.json) uses both grouping styles.
+3. Expect a deliberate 400 VALIDATION_ERROR and seven date errors with the allowed Q4 range. The command exits with code 1. These codes describe the local validator, not a live HTTP response.
+
+For another illustrative file, pass its absolute path, period and default currency after --. Relative paths start in backend. Defaults are sample, 2026-Q3, INR and tax exclusion enabled. Use UTF-8 CSV with a header or JSON containing an array or an object with a rows array. Settings are separate from file contents.
+
+Each transaction needs txnDate (YYYY-MM-DD), vendorName (nonblank text) and rawAmount. Optional text fields externalTxnId, description and accountCode default to empty strings. Use strings for identifiers to retain leading zeros. Optional taxAmount defaults to zero and must be nonnegative. Blank currency uses the batch default. Supported codes are INR, USD and EUR. Quote amounts containing commas in CSV. JSON supports numbers and numeric strings. Omit currency symbols. The absolute value of rawAmount and the nonnegative taxAmount must each be below 70,368,744,177,664. Values that overflow, underflow to zero or lose decimal digits on numeric conversion are rejected for the entire batch. Use Node.js 24 to preserve JSON token text during validation.
+
+The parser checks up to 25,000 transactions and 10 MB per file or 1 MB for direct JSON (1 MB = 1,048,576 bytes). Transaction numbers start at 1, excluding CSV headers and empty lines. Correct structural errors first. For readable records the validator lists field errors across the batch and returns no partial result.
+
+## Verify Phase 1B Step 3
+
+With the local Docker replica set running, run this command from the repository root.
+
+~~~powershell
+npm --prefix backend run check:duplicates
+~~~
+
+The check uses the bundled sample and a temporary database on port 27018. It removes only that database after the run. Expect one passing test and zero failures.
+
+- The first seven rows are new. Replaying them excludes all seven and preserves the original amounts.
+- Changing four currencies leaves three duplicates and four new rows. A separate organization sees seven new rows.
+- Two identical payments in a fresh file receive distinct fingerprints. A 25,000-row check finds matches in the first and last lookup groups.
+
+The detector only reads stored fingerprints. Test fixtures simulate earlier uploads and verify that excluded rows fit the existing model. The separate Step 6 check covers application writes and emissions totals.
+
+Matching uses organization, date, normalized vendor, amount to two decimal places, normalized external ID and description, account code, effective currency and occurrence number. The counter restarts for each file. A separate file with an identical payment and no distinguishing identifier can match an earlier payment. Use distinct external transaction IDs when available.
+
+## Verify Phase 1B Step 4
+
+With the local Docker replica set running, run the following from the repository root.
+
+~~~powershell
+npm --prefix backend run check:cleaning
+~~~
+
+The test uses an isolated temporary database and the bundled seven-row sample. Expect one passing test, zero failures and these outcomes.
+
+- Excluding tax reduces INV-1001 from ₹2,50,000 to ₹2,05,000. The six remaining invoices total ₹17,22,050 after cleaning, including INV-1006.
+- Including tax retains ₹2,50,000 on INV-1001. The standalone GST payment INV-1005 stays excluded in both modes.
+- An earlier duplicate takes precedence over a GST rule. Zero and negative amounts without an exclusion match require review and contribute zero.
+
+Only active global and current organization exclusion rules participate. Lower priority numbers run first. Organization rules win equal priority, then ascending rule ID resolves any remaining tie. Exclusions apply regardless of confidence. Positive spend after tax adjustment is floored at zero and rounded to two decimals. Classification and calculation are later checkpoints.
+
+## Verify Phase 1B Step 5
+
+With Docker Desktop and the local replica set running, execute this command from the project root.
+
+~~~powershell
+npm --prefix backend run check:classification
+~~~
+
+Expect one passing test and zero failures. The test creates an isolated database, loads the sample rules and removes the database afterwards. It checks that INV-1001 through INV-1004 match freight, metals, packaging and cloud services respectively. INV-1007 matches business travel. Together they represent ₹15,41,650 in classified spend. INV-1005 remains excluded and INV-1006 requires review because no rule matched.
+
+The checker also verifies that organization-specific rules win at equal priority. A first match scoring 0.75 qualifies. A first match scoring 0.74 requires review even with a higher-scoring rule later in the list. The in-memory result distinguishes NO_MATCH from BELOW_THRESHOLD. Both produce LOW_CONFIDENCE and UNMAPPED. Classification alone does not calculate emissions or save transactions.
+
+## Verify Phase 1B Step 6
+
+For a repeatable check with Docker running, use the following command at the repository root. It starts an isolated API, writes only to a temporary database, then removes that database.
+
+~~~powershell
+npm --prefix backend run check:calculation
+~~~
+
+For the interactive check, sign in at http://127.0.0.1:3000/login with upload permission. Use an India demo organization with the seeded catalogue and no previous sample upload for the first-run numbers. **Submitting in the app permanently adds a local batch, its transactions and an audit event.** Use only illustrative data.
+
+1. Open Ledger, select Sample ledger and click Upload ledger. Expect 2026-Q3, 836.1695 tCO₂e, five calculated, one excluded, one needing review, and 89.52% INR coverage (₹15,41,650 out of ₹17,22,050).
+2. If you want a second saved batch, choose Prepare another upload and submit the sample again. Expect seven duplicate exclusions, 0.0000 additional tCO₂e and N/A coverage. A previously imported sample may already give this result. Do not delete earlier records to repeat the check.
+3. Open Audit history if permitted and check for BATCH UPLOADED. The result panel shows the just-saved batch. Open Batches to inspect saved history.
+4. To check a rejection without saving, choose the sample CSV as a file with Q4 2026. Expect seven date errors. Correcting the period clears the outdated errors.
+
+POST /api/v1/ledger/batches/upload accepts a multipart file field named file plus reportingPeriod, currency and excludeTax, or direct JSON with rows and the same metadata. POST /api/v1/ledger/batches/sample accepts JSON settings. Both require ledger.upload, a valid session and an allowed origin. Only reportingPeriod is mandatory in metadata. Currency and tax otherwise use organization defaults. File bytes are parsed in memory. The database keeps a fingerprint, batch metadata, transaction fields, rule evidence, applicable factor snapshots and summary, without archiving the file.
+
+The returned summary uses spendByCurrency for separate gross, eligible and calculated amounts and coveragePercent. Single-currency totals are also available at summary level. Mixed-currency scalar money totals are null. Gross spend includes all submitted rows for reconciliation. Exclusions contribute no eligible spend or emissions. Missing or ambiguous factors require review. Coverage is null only when the currency has no eligible spend.
+
+## Verify Phase 1B Step 7
+
+This walkthrough only reads existing data. Sign in to the same organization used for the Step 6 sample. There is no need to upload it again.
+
+1. Open Ledger → Batches. Filter by 2026-Q3 and Review needed. Find the original sample with 836.1695 tCO₂e. Check the uploader, upload time, batch code and INR coverage. A duplicate-only replay has its own batch with zero emissions.
+2. Select **5 calculated**. Enter FastTrack in Vendor and apply filters. Open INV-1001. Check ₹2,50,000 original, ₹45,000 tax, ₹2,05,000 cleaned, factor 0.42 kg CO₂e/INR, 86,100 kg CO₂e and 86.1000 tCO₂e. Check the source and version. Close or press Escape. The filter should remain.
+3. Reset the filters within this batch. Open INV-1005 for the tax exclusion and INV-1006 for the unmatched rule explanation. Select All batches to remove the batch constraint.
+4. Search by invoice, vendor, description or account code. Combine status, category, currency and period as needed. Try a nonexistent invoice and reset. Previous and Next appear above 25 rows. Auditors can browse Batches and Transactions without Upload.
+
+GET /api/v1/ledger/batches accepts reportingPeriod and status. GET /api/v1/ledger/transactions accepts reportingPeriod, batchId, calculationStatus, mappedCategory, currency, vendor and search. Search terms are case-insensitive literal text. Both lists accept page (default 1) and limit (default 25, maximum 100). History uses newest upload first, batch rows use original file order and the combined list uses descending transaction date. Summary cards describe whole batches. Detail views read saved evidence without recalculating.
+
+## Verify Phase 1B Step 8
+
+Start Docker Desktop and ensure the local replica set is running. From the repository root run the following.
+
+~~~powershell
+npm --prefix backend run check:phase1b
+~~~
+
+Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage and three timed 10,000-row runs under 5,000 ms each. The suite creates a temporary local database and removes it afterwards. It requires no personal login and does not upload into the normal application workspace.
+
+Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
+
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.

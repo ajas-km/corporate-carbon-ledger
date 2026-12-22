@@ -1,0 +1,6 @@
+{
+  "rows": [
+    { "txnDate": "2026-07-01", "vendorName": "Demo One", "rawAmount": "2,50,000.50" },
+    { "txnDate": "2026-09-30", "vendorName": "Demo Two", "rawAmount": "250,000.50", "currency": "USD" }
+  ]
+}

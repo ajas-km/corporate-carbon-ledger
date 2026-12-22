@@ -36,3 +36,23 @@ Review revocation requirements for copied tokens after logout. Configure trusted
 Replace the [D7 demo defaults](DECISIONS.md) with documented effective dates for approved factors. Verify issued, previously used and available quantities independently before any real inventory import. Keep the local bootstrap account and credentials out of production.
 
 Before real data or users, revisit approved factors and licensing, privacy and retention, backup restoration, monitoring, hosting and support under the [implementation plan](../IMPLEMENTATION_PLAN.md#after-local-approval). Live registry transactions require a separate decision.
+
+## Ledger ingestion before production
+
+Evaluate streaming and memory limits for concurrent imports, precision checks against real finance exports and bounded error responses with access to complete correction reports. The local Step 2 checker reads files into memory. Keep financial data out of application logs.
+
+## Duplicate handling
+
+Step 6 serializes same-organization imports using a transactional organization version increment. Test sustained contention, cancellation, idempotent retries after lost responses and resource limits before production. The non-unique fingerprint index supports retaining excluded replays. Before changing normalization or fingerprint fields on a populated system, plan versioning and compatibility checks against historical imports.
+
+## Factor governance and upload performance
+
+Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
+
+## Ledger read performance
+
+Before production, measure scoped literal search, page sizes and deep pagination with representative data. Evaluate indexed search and cursor pagination if needed. Recheck import latency under sustained load. Local imports met the target after Step 8 optimization. Retest with customer-like data and production infrastructure before relying on these results.
+
+### Monetary precision
+
+D19 protects individual input conversions for the local demo. Evaluate decimal arithmetic or suitable integer minor units end to end for production, including aggregation bounds, currency-specific scales, tax rounding, fingerprints, database storage, report exports and migration of historical values. The MVP still uses JavaScript numbers for calculations and totals.

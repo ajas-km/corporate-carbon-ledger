@@ -1,10 +1,12 @@
+import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
+import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { roles } from '../models/fields.js';
-import { AuditLog, LedgerBatch, LedgerTransaction, Organization, User } from '../models/index.js';
+import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
 import { success } from '../middleware/http.js';
-import { scopedRecord, updateAccess, userView } from '../services/access.js';
+import { updateAccess, userView } from '../services/access.js';
 import { validate } from '../validators/auth.js';
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i);
@@ -42,12 +44,10 @@ business.get('/org/current', authorize('organization.read'), async (req, res) =>
   if (!org) throw notFound();
   success(req, res, org);
 });
-business.get('/ledger/batches/:batchId', authorize('ledger.read'), async (req, res) => {
-  success(req, res, await scopedRecord(LedgerBatch, req.scope, objectId(req.params.batchId)));
-});
-business.get('/ledger/transactions/:txnId', authorize('ledger.read'), async (req, res) => {
-  success(req, res, await scopedRecord(LedgerTransaction, req.scope, objectId(req.params.txnId)));
-});
+business.get('/ledger/batches', authorize('ledger.read'), listBatches);
+business.get('/ledger/batches/:batchId', authorize('ledger.read'), batchDetail);
+business.get('/ledger/transactions', authorize('ledger.read'), listTransactions);
+business.get('/ledger/transactions/:txnId', authorize('ledger.read'), transactionDetail);
 business.get('/admin/users', authorize('users.manage'), async (req, res) => {
   await list(req, res, User, pagination, 'fullName email organizationId role status lastLoginAt mustChangePassword', userView);
 });
@@ -60,11 +60,11 @@ business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
     'organizationId actorId actorRole actionType targetCollection targetId createdAt', event => event.toJSON());
 });
 
+business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);
+business.post('/ledger/batches/sample', authorize('ledger.upload'), sample);
+
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
-business.get('/ledger/batches', authorize('ledger.read'));
-business.get('/ledger/transactions', authorize('ledger.read'));
-business.post(['/ledger/batches/upload', '/ledger/batches/sample'], authorize('ledger.upload'));
 business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'));
 business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'));
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));

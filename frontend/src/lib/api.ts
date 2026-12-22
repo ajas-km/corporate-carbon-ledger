@@ -5,21 +5,21 @@ export type Identity = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public details: { row?: number; path: string; message: string }[] = []) { super(message); }
 }
 
-export async function api<T>(path: string, body?: Record<string, string>, signal?: AbortSignal) {
+export async function api<T>(path: string, body?: Record<string, string> | FormData, signal?: AbortSignal) {
   const response = await fetch('/api/v1/' + path, {
     method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body && JSON.stringify(body),
+    headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+    body: body instanceof FormData ? body : body && JSON.stringify(body),
     credentials: 'same-origin', cache: 'no-store',
-    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(15000)]),
+    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(path.startsWith('ledger/batches/') ? 90000 : 15000)]),
   });
   const json = await response.json();
   if (!response.ok || !json.success) {
     const error = json.error;
-    throw new ApiError(response.status, error?.details?.[0]?.message || error?.message || 'Request failed.');
+    throw new ApiError(response.status, error?.details?.[0]?.message || error?.message || 'Request failed.', error?.details);
   }
   return json as { data: T; meta: { pagination?: { totalPages: number; total: number } } };
 }

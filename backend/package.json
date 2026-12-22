@@ -10,17 +10,26 @@
     "test:browser": "node --test integration/phase1a.browser.js",
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",
-    "seed": "npm run seed:admin && npm run seed:catalog"
+    "seed": "npm run seed:admin && npm run seed:catalog",
+    "check:ledger": "node src/check-ledger.js",
+    "check:duplicates": "node --test integration/duplicates.test.js",
+    "check:cleaning": "node --test integration/cleaning.test.js",
+    "check:classification": "node --test integration/classification.test.js",
+    "check:calculation": "node --test integration/ingestion.test.js",
+    "check:phase1b": "node --test --test-concurrency=1 test/importRow.test.js test/classification.test.js integration/ingestion.test.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
     "cookie-parser": "1.4.7",
     "cors": "2.8.6",
+    "csv-parse": "7.0.3",
     "express": "5.3.0",
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
     "jsonwebtoken": "9.0.3",
     "mongoose": "9.13.6",
+    "multer": "2.5.0",
+    "re2": "1.24.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

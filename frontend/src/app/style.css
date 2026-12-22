@@ -76,3 +76,60 @@ footer span { padding: 0 6px; }
   .welcome::before { display: none; }
   .content { padding-top: 20px; }
 }
+.prepare { margin-top: 18px; padding: 10px 16px; border-radius: 10px; background: #c5ec99; color: #103c32; }
+.upload { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; max-width: 780px; }
+.upload > p { margin: -12px 0 0; }
+.upload .selection { background: #f5f9f6; border: 1px dashed #619386; padding: 18px; border-radius: 12px; }
+.upload .alert { color: #843c11; }
+.upload .primary:disabled { cursor: not-allowed; opacity: 1; background: #516961; }
+.upload strong { color: #006854; }
+.replaceFile { color: transparent; }
+@media (max-width: 560px) {
+  .upload .pair { grid-template-columns: minmax(0,1fr); }
+}
+.upload fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0; border: 0; margin: 0; min-width: 0; }
+.upload .estimate { color: white; background: #0c403b; border-radius: 14px; padding: 22px; }
+.estimate h2 { font-size: clamp(24px, 4vw, 36px); margin: 6px 0; }
+.upload .alert button { background: white; padding: 6px; margin: 6px; border-radius: 6px; }
+
+.ledgerNav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 20px; }
+.ledgerNav small { margin-left: auto; }
+.ledgerNav button, .ledger .record button, .invoice button { border-radius: 9px; padding: 9px 12px; background: #e6f1ea; }
+.ledgerNav [aria-pressed=true], .ledger .record button:hover { background: #0c403b; color: white; }
+.ledgerFilters { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items: end; margin: 18px 0; gap: 12px; }
+.ledgerFilters .primary { padding: 13px; }
+.ledgerFilters label, .ledgerRow > span { min-width: 0; }
+.ledgerList > h2 { letter-spacing: -.03em; }
+.ledgerList > p { font-size: 14px; }
+.batchCard { margin-top: 18px; border: 1px solid #dce7e0; border-radius: 16px; overflow: hidden; }
+.batchCard > .record { background: #f5f8f6; padding: 12px 18px; font-size: 14px; }
+.batchCard .upload { border: none; padding: 20px; max-width: none; gap: 12px; }
+.batchCard .upload > p { margin: 0; }
+.ledgerRow { display: grid; width: 100%; gap: 12px; align-items: center; grid-template-columns: 1.6fr 1.2fr 1fr 1fr; border-top: 1px solid #dce7e0; padding: 18px 4px; font-size: 15px; text-align: left; color: #143a34; }
+.ledgerRow:hover { background: #f1f8f3; }
+.ledgerRow small { display: block; font-size: 13px; font-weight: 400; margin-top: 4px; }
+.ledgerRow .NEEDS_REVIEW { color: #915015; }
+.ledgerRow .EXCLUDED { color: #58666a; }
+.ledgerRow .CALCULATED { color: #006854; }
+.invoice { width: min(94vw,580px); max-height: 90dvh; padding: 0 24px 24px; border-radius: 18px; color: #143a34; border: none; overflow-wrap: anywhere; }
+.invoice::backdrop { background: #092b27a6; }
+.invoice .record { position: sticky; top: 0; background: white; }
+.invoice h2 { font-size: 20px; }
+.invoice h3 { margin-bottom: 5px; }
+.invoice p { margin: 8px 0; }
+.invoice .basis { margin-top: 16px; background: #edf6ef; padding: 14px; border-radius: 12px; }
+.invoice dl { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; font-size: 15px; }
+.invoice dt { color: #536e66; }
+.invoice dd { margin: 0; font-weight: 600; }
+@media (max-width: 980px) {
+  .ledgerRow { grid-template-columns: 1fr 1fr; }
+  .ledgerNav small { margin-left: 0; }
+}
+@media (max-width: 500px) {
+  .ledgerList { padding: 16px; }
+  .ledgerNav button { padding: 8px; font-size: 14px; }
+  .batchCard .upload { padding: 12px; }
+  .ledgerRow > span:first-child { grid-column: 1 / -1; }
+  .ledgerRow > span:last-child { grid-column: 1 / -1; }
+  .invoice { padding: 0 16px 16px; }
+}
