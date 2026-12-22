@@ -146,6 +146,13 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await heading('Ledger upload complete');
     await page.locator('nav .queueCount').filter({ hasText: /^\s*1$/ }).waitFor();
     await page.getByText('836.1695 tCO₂e').waitFor();
+    const response = await page.request.get('/api/v1/analytics/overview?reportingPeriod=2026-Q3');
+    assert.equal(response.status(), 200);
+    const overview = (await response.json()).data;
+    assert.equal(overview.emissions.grossEstimatedTonnesCo2e, 836.1695);
+    assert.equal(overview.ledgerHealth.spendCoveragePercent, 89.52);
+    assert.equal(overview.ledgerHealth.needsReviewTransactions, 1);
+    t.diagnostic('Authenticated overview through the Next.js proxy reconciles with the sample');
     await page.getByText(/89\.52%/).waitFor();
     await click('Prepare another upload');
     await page.getByLabel('Year').fill('2026');

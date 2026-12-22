@@ -282,3 +282,14 @@ Owner verified Step 3 and authorized its commit and push followed by Step 4 only
 - Await owner verification before committing or pushing Step 4. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
 
 Owner verified Step 4 and authorized its commit and push followed by Step 5 only.
+
+## Phase 1C Step 5 · Analytics overview API
+
+- Owner verified Step 4. Committed and pushed 621adc9. git ls-remote confirmed feat/phase-1c-review-analytics. Main unchanged.
+- Reviewed E10, E26, E45–47, E50, S35 and D8/D10/D17/D25. Implemented scoped GET /analytics/overview only. Omitted period means all time per E47. latest selects the latest populated ledger period by end date, preferring a month on ties. Exact labels prevent mixing month and quarter queries. Aggregation uses the same stored kg basis as batch rollups. Organization fiscal budget remains separate from the reporting period.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 43/43 with isolated retirement and budget fixtures, tenant and role checks, periods, mixed currencies, empty and zero scopes, duplicates and queue reconciliation. TC-07 fixture returned 420.5 gross, 100 retired, 320.5 remaining and INR 1,188,000 budget left. Repeat against the actual simulation workflow in Phase 1D.
+- Overview HTTP p95 was 69.1 ms against 30,022 scoped rows after one warmup and 20 sequential localhost reads using an auditor session. Target below 500 ms. Dashboard rendering and list-read checks remain separate.
+- npm --prefix backend run test:browser passed 1/1 including isolated build and authenticated Next.js proxy request with 836.1695 tCO₂e, 89.52% coverage and one pending. node scripts/check-health.mjs connected to both endpoints. Live signed-out proxy returned HTTP 401. git diff --check passed. No regular demo writes.
+- Step 5 awaits manual API verification per README. Do not commit or push Step 5 or begin the Step 6 UI before verification. TC-18 and TC-14 remain pending.
+
+Owner verified Step 5 and authorized its commit and push followed by Step 6 only.

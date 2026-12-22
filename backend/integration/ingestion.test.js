@@ -263,6 +263,24 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     t.diagnostic('Median ' + median.toFixed(1) + ' ms, under 5000 ms: ' + timings.filter(ms => ms < 5000).length + '/3');
     assert.ok(timings.every(ms => ms < 5000), 'Each measured upload must finish in under five seconds');
   });
+  await t.test('Overview read timing and queue reconciliation after three 10,000-row uploads', async () => {
+    const url = '/analytics/overview?reportingPeriod=2026-Q3';
+    const filter = { organizationId: a._id, reportingPeriod: '2026-Q3' };
+    const total = await LedgerTransaction.countDocuments(filter);
+    const pending = await LedgerTransaction.countDocuments({ ...filter, calculationStatus: 'NEEDS_REVIEW' });
+    const timings = [];
+    for (let i = 0; i < 21; i++) {
+      const start = performance.now();
+      const { data } = await request(auditor, url, 200);
+      if (i) timings.push(performance.now() - start);
+      assert.equal(data.ledgerHealth.totalTransactions, total);
+      assert.equal(data.ledgerHealth.needsReviewTransactions, pending);
+    }
+    const p95 = timings.sort((a, b) => a - b)[18];
+    t.diagnostic('Overview p95 for ' + total + ' rows, 20 HTTP reads after warmup: ' + p95.toFixed(1) + ' ms');
+    assert.ok(p95 < 500);
+  });
+
   await t.test('TC-22 maximum valid row count persists through the last chunk', async () => {
     const csv = 'txnDate,vendorName,rawAmount\n' + '2026-07-02,Max Freight,1\n'.repeat(25000);
     const { data } = await file(csv, 'maximum.csv', 201);
@@ -429,6 +447,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
       decisionReason: 'INVOICE_VERIFIED' };
     const quote = await post(reviewer, reviewPath + '/preview', input, 200);
     await request(reviewer, reviewPath, 200, 'PATCH', { ...input, previewId: quote.data.previewId });
+    const overview = (await request(viewer, '/analytics/overview?reportingPeriod=2026-Q3', 200)).data;
+    assert.equal(overview.emissions.grossEstimatedTonnesCo2e, 852.4055);
+    assert.equal(overview.ledgerHealth.spendCoveragePercent, 100);
+    assert.equal(overview.ledgerHealth.needsReviewTransactions, 0);
     const original = await find('INV-1006');
     const excluded = await find('INV-1005');
     const first = await preview();
@@ -483,6 +505,85 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(replaced.decisionReason, undefined);
     assert.deepEqual(await find('INV-1005'), excluded);
     assert.equal((await request(viewer, path.replace('recalculate', 'recalculations'), 200)).data[0].reason, forced.reason);
+  });
+
+  await t.test('TC-07 and US-401 · overview scope, currency coverage, budget and retirement reconciliation', async () => {
+    const org = await Organization.create({ name: 'Analytics fixture', greenTreasuryBudget: {
+      allocatedAmount: 1500000, spentAmount: 312000, currency: 'INR', fiscalYear: 'FY2026-27',
+    } });
+    const owner = await account(org, 'ORG_ADMIN');
+    const reader = await account(org, 'AUDITOR_VIEWER');
+    const endpoint = '/analytics/overview';
+    const read = async (period, user = reader) => (await request(user,
+      endpoint + (period ? '?reportingPeriod=' + period : ''), 200)).data;
+    await request(null, endpoint, 401);
+    await request(owner, endpoint + '?organizationId=' + a.id, 403);
+    await request(system, endpoint + '?organizationId=' + org.id, 403);
+    for (const invalid of ['2026-Q5', '2026-00', '2026-9', '2026-Q3&reportingPeriod=2026-09']) {
+      await request(reader, endpoint + '?reportingPeriod=' + invalid, 400);
+    }
+    const empty = await read('latest');
+    assert.equal(empty.hasLedgerData, false);
+    assert.equal(empty.emissions.grossEstimatedTonnesCo2e, null);
+    assert.equal(empty.ledgerHealth.spendCoveragePercent, null);
+    assert.deepEqual(empty.availablePeriods, []);
+    const invoice = { ...row, vendorName: 'Packaging', rawAmount: 1682000 };
+    await post(owner, upload, { ...meta, rows: [invoice] });
+    const initial = await read('2026-Q3');
+    assert.equal(initial.emissions.grossEstimatedTonnesCo2e, 420.5);
+    assert.equal(initial.ledgerHealth.spendCoveragePercent, 100);
+    assert.equal(initial.emissions.retiredOffsetsTonnesCo2e, 0);
+    assert.equal(initial.greenTreasury.remainingBudget, 1188000);
+    assert.equal(initial.greenTreasury.fiscalYear, 'FY2026-27');
+    const retirement = (status, reportingPeriod, tonnesRetired, organizationId = org._id) =>
+      models.OffsetRetirement.create({ organizationId, status, reportingPeriod, tonnesRetired,
+        projectId: new mongoose.Types.ObjectId(), executedBy: owner.id, beneficiaryName: 'Illustrative',
+        retirementCode: randomUUID(), certificateSerial: randomUUID(), retiredAt: new Date('2026-12-01'),
+        currency: 'INR', pricePerTonneSnapshot: 100, totalCost: 100 * tonnesRetired });
+    await retirement('RETIRED', '2026-Q3', 100);
+    await retirement('RETIRED', '2026-Q3', 999, b._id);
+    for (const status of ['FAILED', 'PENDING', 'PURCHASED']) await retirement(status, '2026-Q3', 20);
+    await retirement('RETIRED', '2026-09', 1);
+    const quarter = await read('2026-Q3');
+    assert.deepEqual(quarter.emissions, { grossEstimatedTonnesCo2e: 420.5, retiredOffsetsTonnesCo2e: 100,
+      remainingUnoffsetTonnesCo2e: 320.5, offsetCoveragePercent: 23.78 });
+    assert.deepEqual(quarter.greenTreasury, initial.greenTreasury);
+    assert.deepEqual(await read('2026-Q3', owner), quarter);
+    const september = { ...meta, reportingPeriod: '2026-09' };
+    await post(owner, upload, { ...september, rows: [
+      { ...invoice, txnDate: '2026-09-01', rawAmount: 100 },
+      { ...invoice, txnDate: '2026-09-02', rawAmount: 200, currency: 'USD' },
+      { ...invoice, txnDate: '2026-09-03', rawAmount: -50, currency: 'EUR' },
+    ] });
+    const month = await read('latest');
+    assert.deepEqual(month.availablePeriods, ['2026-09', '2026-Q3']);
+    assert.equal(month.reportingPeriod, '2026-09');
+    assert.equal(month.ledgerHealth.totalTransactions, 3);
+    assert.equal(month.ledgerHealth.spendCoveragePercent, null);
+    assert.equal(month.ledgerHealth.needsReviewTransactions, 2);
+    assert.deepEqual(month.ledgerHealth.spendByCurrency.map(g => [g.currency, g.coveragePercent]),
+      [['EUR', null], ['INR', 100], ['USD', 0]]);
+    assert.equal(month.emissions.remainingUnoffsetTonnesCo2e, 0);
+    assert.equal(month.emissions.retiredOffsetsTonnesCo2e, 1);
+    assert.equal((await read('2026-Q3')).ledgerHealth.totalTransactions, 1);
+    await post(owner, upload, { ...meta, reportingPeriod: '2026-07', rows: [invoice] });
+    const zero = await read('2026-07');
+    assert.equal(zero.hasLedgerData, true);
+    assert.equal(zero.ledgerHealth.excludedTransactions, 1);
+    assert.equal(zero.emissions.grossEstimatedTonnesCo2e, 0);
+    assert.equal(zero.ledgerHealth.spendCoveragePercent, null);
+    const all = await read();
+    assert.equal(all.scope, 'ALL_TIME');
+    assert.equal(all.ledgerHealth.totalTransactions, 5);
+    assert.equal(all.emissions.grossEstimatedTonnesCo2e, 420.525);
+    assert.equal(all.emissions.retiredOffsetsTonnesCo2e, 101);
+    assert.equal(all.emissions.remainingUnoffsetTonnesCo2e, 319.525);
+    assert.equal((await read('2026-10')).hasLedgerData, false);
+    for (const user of [analyst, finance, system]) {
+      const isolated = await read(undefined, user);
+      assert.notEqual(isolated.organization.id, org.id);
+      assert.equal(isolated.greenTreasury, null);
+    }
   });
 
   await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {

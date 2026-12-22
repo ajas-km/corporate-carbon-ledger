@@ -1,8 +1,8 @@
 # Project handoff
 
-## Phase 1C Step 4 · verified
+## Phase 1C Step 5 · verified
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Step 3 was verified and pushed at 664d00f. Owner verified Step 4 and approved Step 5 only.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Step 3 was verified and pushed at 664d00f. Step 4 was verified and pushed at 621adc9. Owner verified Step 5 and approved Step 6 only.
 
 ### Fresh chat starting point
 

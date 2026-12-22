@@ -4,7 +4,8 @@ import { batchDetail, listBatches, listTransactions, transactionDetail } from '.
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
-import { roles } from '../models/fields.js';
+import { overview } from '../services/analytics.js';
+import { roles, period } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
 import { success } from '../middleware/http.js';
@@ -69,6 +70,14 @@ business.post('/ledger/batches/:batchId/recalculate/preview', authorize('ledger.
 business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'), recalculate);
 business.get('/ledger/batches/:batchId/recalculations', authorize('ledger.read'), recalculations);
 
+const overviewQuery = z.strictObject({
+  reportingPeriod: z.union([z.literal('latest'), z.string().regex(period.match)]).optional(),
+});
+business.get('/analytics/overview', authorize('analytics.read'), async (req, res) => {
+  const { reportingPeriod } = validate(overviewQuery, req.query);
+  success(req, res, await overview(req.scope, reportingPeriod));
+});
+
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
 
@@ -77,7 +86,7 @@ business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.re
 business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'), review);
 business.post('/ledger/transactions/bulk-review/preview', authorize('ledger.review'), bulkReview);
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bulkReview);
-business.get(['/analytics/overview', '/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
+business.get(['/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
 business.get('/analytics/export', authorize('reports.export'));
 business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
 business.post('/treasury/quotes', authorize('treasury.quote'));
