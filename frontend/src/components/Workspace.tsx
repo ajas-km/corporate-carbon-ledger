@@ -89,8 +89,8 @@ export default function Workspace({ identity, signOut, error }: Props) {
         <h2>Upcoming features for your role</h2>
         <div className="features">{upcoming.map(([name, description]) =>
           <section key={name} className="panel"><b>{name}</b><p>{description}</p></section>)}</div>
-      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> : tab === 'Review' && allowed('ledger.read') ?
-        <Review canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
+      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canReview={allowed('ledger.review')} canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> : tab === 'Review' && allowed('ledger.read') ?
+        <Review onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
       </section> : <Directory key={tab} members={tab === 'Team'}/>}

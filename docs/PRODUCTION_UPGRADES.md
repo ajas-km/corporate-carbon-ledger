@@ -56,3 +56,7 @@ Before production, measure scoped literal search, page sizes and deep pagination
 ### Monetary precision
 
 D19 protects individual input conversions for the local demo. Evaluate decimal arithmetic or suitable integer minor units end to end for production, including aggregation bounds, currency-specific scales, tax rounding, fingerprints, database storage, report exports and migration of historical values. The MVP still uses JavaScript numbers for calculations and totals.
+
+### Individual review
+
+Benchmark review preview and confirmation on large concurrent batches. Both currently read projected batch rows and reuse the ingestion summary calculation. Evaluate history retention and database-level append-only privileges for transaction_history alongside audit_logs. Assess reviewer name and note visibility before any real customer data is used.

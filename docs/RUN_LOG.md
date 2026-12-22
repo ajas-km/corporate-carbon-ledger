@@ -252,3 +252,13 @@ The owner approved merging PR #2 and stopping before Phase 1C. Marked it ready f
 - node scripts/check-health.mjs connected directly and through Next.js. Normal demo data untouched. Awaiting manual verification before commit, push or Step 2. TC-11 and TC-18 remain open, TC-14 creation validation remains due in Phase 1E.
 
 Owner manually verified Step 1 and authorized commit, push and Step 2 only.
+
+## Phase 1C Step 2 · Individual review
+
+- Committed the owner-verified Step 1 as b2be0d6 and pushed feat/phase-1c-review-analytics. git ls-remote confirmed the same tip. Main unchanged.
+- Consulted E9–10, E22, approved D6 and D20–D24, the verification matrix and installed Next.js guidance. Added scoped impact preview and confirmation, individual corrections from Ledger, recorded deferral, exclusion and paginated transaction history. Positive manual exclusions use MANUAL_EXCLUSION with the separate required decision reason. Deferral preserves the classification and queue trigger. An unavailable or ambiguous factor blocks categorization.
+- All decision writes share a MongoDB transaction. A stale preview is rejected. The isolated integration test failed initially on the old nine-collection expectation. Updated the model verification to check all ten collections and 34 secondary indexes.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 38/38 including injected history failure rollback, cross-tenant denial, auditor protection, TC-11 and fresh TC-04 Packaging at 881.2695 tCO₂e. npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 with isolated build and Edge, including deferral and Professional Services at 852.4055 tCO₂e. node scripts/check-health.mjs connected directly and through Next.js.
+- Test data isolated. Await manual verification before committing or pushing Step 2. No Step 3 implementation. TC-18 export and TC-14 creation API remain outstanding.
+
+Owner verified Step 2 and authorized its commit and push followed by Step 3 only.

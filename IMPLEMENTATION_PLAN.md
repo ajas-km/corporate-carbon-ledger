@@ -116,7 +116,7 @@ Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yie
 Approved sequence under D20–D27. Test and pause for manual verification at each checkpoint before committing and pushing.
 
 1. Review queue, pending count, filters, age, inspection and disabled actions. Implemented and owner verified.
-2. Individual decisions, recorded deferral, impact preview, evidence and TC-11.
+2. Individual decisions, recorded deferral, impact preview, evidence and TC-11. Implemented and owner verified.
 3. Atomic bulk review with selection validation, shared reason and one linked audit event.
 4. Batch recalculation, forced override safeguards and historical evidence.
 5. Scoped analytics backend including per-currency coverage, budget and simulated retirement fixtures.

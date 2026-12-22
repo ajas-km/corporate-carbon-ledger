@@ -1,6 +1,6 @@
 # Phase 1 verification matrix
 
-[Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 and TC-18 remain partial until Phase 1C. TC-14 requires the Phase 1E rule creation API.
+[Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 passed for individual decisions. TC-18 export remains pending. TC-14 requires the Phase 1E rule creation API.
 
 Each **page + ID** identifies one check. S refers to the 49-page standalone PRD and E to the 60-page consolidated v4.0. Page numbers use the printed page where the entry begins. The standalone catalogue reuses 16 functional IDs from pages 11–14 on pages 33–37. Test both meanings independently.
 
@@ -74,8 +74,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Step 1 pending queue uses fixed NEEDS_REVIEW with batch code, period, category, currency, vendor and search. Owner verified |
-| S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Pending |
-| S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Pending |
+| S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Step 2 owner verified. See RUN_LOG |
+| S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Step 2 owner verified. See RUN_LOG |
 | S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Pending |
 | S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Pending |
 | S13 | FR-ANL-01 | P0 | 1C | Compare before and after retirement → gross, retired and remaining stay distinct | Pending |
@@ -110,7 +110,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | TC-12 passed |
 | S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | [Step 5 backend passed](../backend/test/classification.test.js) |
-| S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Pending |
+| S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Step 2 owner verified. See RUN_LOG |
 | S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Pending |
 | S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Pending |
 | S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Pending |
@@ -171,7 +171,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S28 | AC-03 | - | 1B | Submit ambiguous description → review without estimated contribution | Pending |
 | S29 | AC-04 | - | 1B | Open calculated row → inspect factor and unit | Pending |
 | S29 | AC-05 | - | 1B | Publish later factor → prior result remains explainable | Pending |
-| S29 | AC-06 | - | 1C | Exclude transaction → reason and actor recorded | Pending |
+| S29 | AC-06 | - | 1C | Exclude transaction → reason and actor recorded | Step 2 owner verified. See RUN_LOG |
 | S29 | AC-07 | - | 1C | Change period → only permitted organization data shown | Pending |
 | S29 | AC-08 | - | 1C | Open category → underlying rows match total | Pending |
 | S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Pending |
@@ -201,7 +201,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
+| S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Step 2 owner verified. See RUN_LOG |
 | S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
 | S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Step 1 inspection owner verified |
 | S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | Pending |
@@ -266,8 +266,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S38 | BR-01 | - | 1B | Omit period → no contribution to period totals | Pending |
 | S39 | BR-02 | - | 1B | Mix eligible and unsupported rows → only calculated amounts count | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S39 | BR-03 | - | 1B | Submit weak match → hold for review | Pending |
-| S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Pending |
-| S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Pending |
+| S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Step 2 owner verified. See RUN_LOG |
+| S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Step 2 owner verified. See RUN_LOG |
 | S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Pending |
 | S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Pending |
 | S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
@@ -324,14 +324,14 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Pending |
+| E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Step 2 owner verified. See RUN_LOG |
 | E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
 | E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Partial. Step 8 verified ZERO_OR_NEGATIVE_SPEND and zero kg. Phase 1C actions pending |
+| E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Passed individual categorization rejection and exclusion. Bulk test due Step 3 |
 | E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Step 8 passed via HTTP |
 | E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Partial. Step 8 RE2 runtime passed. Phase 1E creation API validation pending |

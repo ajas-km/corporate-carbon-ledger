@@ -1,3 +1,4 @@
+import { review, history } from './review.js';
 import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
@@ -66,7 +67,9 @@ business.post('/ledger/batches/sample', authorize('ledger.upload'), sample);
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
 business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'));
-business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'));
+business.get('/ledger/review-history', authorize('ledger.read'), history);
+business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.review'), review);
+business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'), review);
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));
 business.get(['/analytics/overview', '/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
 business.get('/analytics/export', authorize('reports.export'));

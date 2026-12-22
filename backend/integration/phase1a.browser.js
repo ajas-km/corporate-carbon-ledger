@@ -210,10 +210,24 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByText(/1 transaction ·/).waitFor();
     await pending.click();
     await dialog.getByText(/Imported /).waitFor();
-    for (const name of ['Categorize', 'Exclude', 'Defer']) {
-      assert.ok(await dialog.getByRole('button', { name, exact: true }).isDisabled());
-    }
-    await click('Close');
+    await dialog.locator('[name=action]').selectOption('DEFER');
+    await dialog.locator('[name=decisionReason]').selectOption('OTHER');
+    await dialog.locator('[name=reviewNote]').fill('Waiting for invoice');
+    await click('Preview impact');
+    await click('Confirm decision');
+    await page.getByText(/Decision saved.*836.1695/).waitFor();
+    await click('Review History');
+    await page.getByText(/Waiting for invoice/).waitFor();
+    await click('Needs Review');
+    await pending.click();
+    await dialog.locator('[name=action]').selectOption('CATEGORIZE');
+    await dialog.locator('[name=mappedCategory]').selectOption('PROFESSIONAL_SERVICES');
+    await dialog.locator('[name=decisionReason]').selectOption('INVOICE_VERIFIED');
+    await click('Preview impact');
+    await dialog.getByText(/836.1695 → 852.4055/).waitFor();
+    await click('Confirm decision');
+    await page.getByText(/Decision saved.*852.4055/).waitFor();
+    await page.getByText(/No matches/).waitFor();
     await click('Review History');
     await heading('Review History');
     await click('Needs Review');

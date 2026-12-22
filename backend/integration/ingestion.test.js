@@ -272,6 +272,62 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(final.estimatedEmissionsKgCo2e, 0.42);
   });
 
+  await t.test('Phase 1C individual review, TC-04, TC-11, rollback and stale decisions', async () => {
+    const pending = await LedgerTransaction.findOne({ externalTxnId: 'INV-1006', calculationStatus: 'NEEDS_REVIEW' });
+    const path = '/ledger/transactions/' + pending.id + '/review';
+    const input = { action: 'CATEGORIZE', mappedCategory: 'PROFESSIONAL_SERVICES',
+      updatedAt: pending.updatedAt, decisionReason: 'INVOICE_VERIFIED' };
+    const preview = path + '/preview';
+    await post(auditor, preview, input, 403);
+    await post(other, preview, input, 404);
+    await post(admin, preview, { ...input, decisionReason: undefined }, 400);
+    await post(admin, preview, { ...input, decisionReason: 'OTHER', reviewNote: '  ' }, 400);
+    const { data } = await post(analyst, preview, input, 200);
+    assert.equal(data.summary.estimatedEmissionsTonnesCo2e, 852.4055);
+    assert.equal(data.status, 'COMPLETED');
+    const payload = { ...input, previewId: data.previewId };
+    await request(auditor, path, 403, 'PATCH', payload);
+    await request(other, path, 404, 'PATCH', payload);
+    await request(analyst, path, 409, 'PATCH', { ...payload, mappedCategory: 'PACKAGING' });
+    const fail = t.mock.method(models.TransactionHistory.prototype, 'save', async () => { throw Error('Forced rollback'); });
+    try { await request(analyst, path, 500, 'PATCH', payload); } finally { fail.mock.restore(); }
+    assert.equal((await LedgerBatch.findById(pending.batchId)).summary.estimatedEmissionsTonnesCo2e, 836.1695);
+    assert.equal(await AuditLog.countDocuments({ targetId: pending.id }), 0);
+    const saved = (await request(analyst, path, 200, 'PATCH', payload)).data;
+    assert.equal(saved.transaction.mappingSource, 'MANUAL_REVIEW');
+    assert.equal(saved.transaction.reviewedBy, analyst.id);
+    assert.equal(saved.transaction.estimatedEmissionsKgCo2e, 16236);
+    await request(analyst, path, 409, 'PATCH', payload);
+    const event = (await request(auditor, '/ledger/review-history', 200)).data[0];
+    assert.equal(event.auditId, saved.auditId);
+    assert.equal(event.before.calculationStatus, 'NEEDS_REVIEW');
+    assert.equal(event.after.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.09);
+    assert.equal((await request(other, '/ledger/review-history', 200)).data.length, 0);
+
+    async function decide(txn, changes) {
+      const url = '/ledger/transactions/' + txn._id + '/review';
+      const body = { updatedAt: txn.updatedAt, decisionReason: 'ACCOUNTING_CORRECTION', ...changes };
+      const response = await post(finance, url + '/preview', body, 200);
+      return (await request(finance, url, 200, 'PATCH', { ...body, previewId: response.data.previewId })).data;
+    }
+    const pack = await decide(saved.transaction, { action: 'CATEGORIZE', mappedCategory: 'PACKAGING' });
+    assert.equal(pack.transaction.estimatedEmissionsKgCo2e, 45100);
+    assert.equal(pack.before.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.09);
+    const credit = await LedgerTransaction.findOne({ rawAmount: -5000, calculationStatus: 'NEEDS_REVIEW' });
+    const creditUrl = '/ledger/transactions/' + credit.id + '/review';
+    const bad = { ...payload, updatedAt: credit.updatedAt };
+    assert.equal((await request(admin, creditUrl, 400, 'PATCH', bad)).error.code, 'VALIDATION_ERROR');
+    const excluded = await decide(credit, { action: 'EXCLUDE' });
+    assert.equal(excluded.transaction.exclusionReason, 'ZERO_OR_NEGATIVE_SPEND');
+    assert.equal(excluded.transaction.isExcluded, true);
+    const fresh = (await post(other, sample, meta)).data;
+    const txn = await LedgerTransaction.findOne({ batchId: fresh.batchId, externalTxnId: 'INV-1006' });
+    const body = { ...input, mappedCategory: 'PACKAGING', updatedAt: txn.updatedAt };
+    const url = '/ledger/transactions/' + txn.id + '/review';
+    const check = await post(other, url + '/preview', body, 200);
+    assert.equal((await request(other, url, 200, 'PATCH', { ...body, previewId: check.data.previewId })).data.summary.estimatedEmissionsTonnesCo2e, 881.2695);
+  });
+
   await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
+import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
 import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 
 type HistoryItem = Batch & { _id: string; createdAt: string; uploaderName: string | null; errorLog: string[] };
 type Transaction = {
   _id: string; rowNumber: number; externalTxnId: string; vendorName: string; description: string;
-  createdAt: string; txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
+  createdAt: string; updatedAt: string; decisionReason?: string; txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
   cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
@@ -56,10 +57,10 @@ function useLedger<T>(path: string) {
   const feedback = current?.error ? <div role="alert">{current.error}
     <button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Retry</button>
   </div> : <p role="status">Loading…</p>;
-  return { ...current, feedback };
+  return { ...current, feedback, refresh: () => setAttempt(n => n + 1) };
 }
 
-export default function Ledger({ canUpload, onUploaded }: { canUpload: boolean; onUploaded: () => void }) {
+export default function Ledger({ canReview, canUpload, onUploaded }: { canReview: boolean; canUpload: boolean; onUploaded: () => void }) {
   const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
   const [history, setHistory] = useState<Filters>({});
   const [transactions, setTransactions] = useState<Filters>({});
@@ -78,7 +79,7 @@ export default function Ledger({ canUpload, onUploaded }: { canUpload: boolean; 
     </div>
     {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows} onUploaded={onUploaded}/> :
       view === 'Batches' ? <List key="history" history filters={history} update={setHistory} openRows={openRows}/> :
-      <List key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
+      <List onSaved={canReview ? onUploaded : undefined} key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
         clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
   </div>;
 }
@@ -98,27 +99,40 @@ function queueAge(createdAt: string) {
   return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
 }
 
-export function Review({ canReview }: { canReview: boolean }) {
+function ReviewHistory() {
+  const [page, setPage] = useState(1);
+  const { data, feedback, pages } = useLedger<Decision[]>('review-history?page=' + page);
+  return <section className="panel"><h2>Review History</h2>
+    {!data ? feedback : data.length ? data.map(entry => <HistoryEntry key={entry._id} entry={entry}/>) :
+      <p>No individual decisions yet.</p>}
+    {pages && pages > 1 ? <div className="record">
+      <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      Page {page} of {pages}
+      <button disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+    </div> : null}
+  </section>;
+}
+
+export function Review({ canReview, onChanged }: { canReview: boolean; onChanged: () => void }) {
   const [past, setPast] = useState(false);
   const [filters, setFilters] = useState<Filters>({});
   return <div className="ledger">
     <div className="ledgerNav" role="group" aria-label="Review views">
       <button aria-pressed={!past} onClick={() => setPast(false)}>Needs Review</button>
       <button aria-pressed={past} onClick={() => setPast(true)}>Review History</button>
-      <small>{canReview ? 'Preview only · Changes disabled' : 'Read-only access'}</small>
+      <small>{canReview ? 'Individual review' : 'Read-only access'}</small>
     </div>
-    {past ? <section className="panel"><h2>Review History</h2>
-      <p>Decision history will be available when manual review is enabled.</p></section> :
-      <List review={canReview ? 'preview' : 'read'} filters={filters} update={setFilters}/>}
+    {past ? <ReviewHistory/> :
+      <List review onSaved={canReview ? onChanged : undefined} filters={filters} update={setFilters}/>}
   </div>;
 }
 
-type ReviewMode = 'preview' | 'read';
 
-function List({ history, review, filters, update, batch, clearBatch, openRows }: {
-  history?: boolean; review?: ReviewMode; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+function List({ history, review, onSaved, filters, update, batch, clearBatch, openRows }: {
+  history?: boolean; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
   clearBatch?: () => void; openRows?: OpenRows;
 }) {
+  const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<string>();
   const page = Number(filters.page || 1);
   const title = useRef<HTMLHeadingElement>(null);
@@ -131,13 +145,14 @@ function List({ history, review, filters, update, batch, clearBatch, openRows }:
   const params = new URLSearchParams(filters);
   if (review) params.set('calculationStatus', 'NEEDS_REVIEW');
   if (batch) params.set('batchId', batch.batchId);
-  const { data, feedback, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
+  const { data, feedback, refresh, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
     (history ? 'batches?' : 'transactions?') + params);
   const status = history ? 'status' : 'calculationStatus';
   const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
     <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {notice && <p role="status" className="basis">{notice}</p>}
     {review && <p>Open a transaction to see why it needs review. Queue age starts at import.</p>}
     {batch && <div className="record">
       <div><b>{batch.fileName} · {batch.reportingPeriod}</b><small>{batch.batchCode}</small></div>
@@ -199,11 +214,18 @@ function List({ history, review, filters, update, batch, clearBatch, openRows }:
         <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
       </div>}
     </>}
-    {selected && <Detail review={review} id={selected} close={() => setSelected(undefined)}/>}
+    {selected && <Detail review={review} saved={onSaved && (text => {
+      setSelected(undefined);
+      setNotice(text);
+      if (page > 1 && data?.length === 1) update({ ...filters, page: String(page - 1) });
+      else refresh();
+      onSaved();
+    })} id={selected} close={() => setSelected(undefined)}/>}
   </section>;
 }
 
-function Detail({ id, close, review }: { review?: ReviewMode; id: string; close: () => void }) {
+function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text: string) => void; id: string; close: () => void }) {
+  const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
   useEffect(() => {
@@ -213,8 +235,8 @@ function Detail({ id, close, review }: { review?: ReviewMode; id: string; close:
   }, []);
   const rule = row?.classification;
   const factor = row?.emissionFactorSnapshot;
-  return <dialog className="invoice" ref={dialog} aria-labelledby="invoice-title" onCancel={close}>
-    <div className="record"><h2 id="invoice-title">Transaction details</h2><button onClick={close}>Close</button></div>
+  return <dialog className="invoice" ref={dialog} aria-labelledby="invoice-title" onCancel={e => busy ? e.preventDefault() : close()}>
+    <div className="record"><h2 id="invoice-title">Transaction details</h2><button disabled={busy} onClick={close}>Close</button></div>
     {!row ? feedback : <>
       <h3>{row.externalTxnId || 'Row ' + row.rowNumber} · {row.vendorName}</h3>
       <p>{row.txnDate.slice(0, 10)} · {row.reportingPeriod} · {row.batch?.fileName}</p>
@@ -224,14 +246,7 @@ function Detail({ id, close, review }: { review?: ReviewMode; id: string; close:
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
       </div>
       {review && <p>{queueAge(row.createdAt)} · Imported {new Date(row.createdAt).toLocaleString()}</p>}
-      {review === 'preview' && <div className="basis">
-        <b>Review actions</b>
-        <p>Preview only. Decisions cannot be submitted yet.</p>
-        {row.rawAmount <= 0 ? <p>Zero or negative spend can only be excluded.</p> :
-          <button disabled>Categorize</button>}
-        <button disabled>Exclude</button>
-        <button disabled>Defer</button>
-      </div>}
+      {row.decisionReason && <p>Last decision reason · {label(row.decisionReason)}</p>}
       <dl>
         <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>
         <dt>Tax reported</dt><dd>{money(row.taxAmount, row.currency)}</dd>
@@ -255,6 +270,8 @@ function Detail({ id, close, review }: { review?: ReviewMode; id: string; close:
         <p>{money(row.cleanedAmount, row.currency)} × {factor.valueKgCo2ePerUnit} kg CO₂e/{row.currency}</p>
         <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {row.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</p>
       </div>}
+      {saved && ['NEEDS_REVIEW', 'CALCULATED'].includes(row.calculationStatus) &&
+        <ReviewActions row={row} saved={saved} busy={busy} setBusy={setBusy} categories={categories} label={label}/>}
     </>}
   </dialog>;
 }

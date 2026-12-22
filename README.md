@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -89,7 +89,7 @@ The protected overview shows the active organization and role. Team and Audit hi
 
 ## Database models
 
-The API initializes [nine Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
+The API initializes [ten Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
 
 To inspect the local collections without changing them, run the following command from the project root.
 
@@ -255,7 +255,7 @@ Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories
 
 The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.
 
-## Verify Phase 1C Step 1
+## Phase 1C Step 1 · historical checks before Step 2
 
 1. Sign in at http://127.0.0.1:3000/login with an existing reviewer account. Use an organization with the Phase 1B sample. Avoid uploading another copy.
 2. Open Review → Needs Review. Compare the navigation count to the unfiltered queue. Search for INV-1006 and apply filters. The badge always counts the whole organization.
@@ -263,4 +263,16 @@ The full regression commands remain npm --prefix backend test, npm --prefix back
 4. Close details, filter by the displayed batch code, try a nonexistent invoice and reset. Switch to Review History and back. History is a placeholder until decisions exist.
 5. With an existing auditor account, verify that the same queue is readable and action buttons are absent. An organization without pending rows should show an empty queue.
 
-No review submission is available. Normal ledger uploads still persist. Verify before Step 2.
+Step 2 supersedes the disabled actions and placeholder above. Confirmed decisions now persist.
+
+## Verify Phase 1C Step 2
+
+Use http://127.0.0.1:3000/login and an existing sample batch with INV-1006 still pending. Confirmation persists changes. Avoid replaying the sample in the same organization because duplicates are excluded.
+
+1. In Review → Needs Review, open INV-1006. Choose Defer and Other. Check that an empty explanation is blocked. Enter “Waiting for invoice”, preview and confirm. Expect unchanged totals and age. Review History shows the deferral.
+2. Reopen the invoice. Choose Categorize → Professional services → Invoice verified. Preview the change from 836.1695 to 852.4055 tCO₂e for the original sample batch. Editing a field requires another preview. Closing without confirmation cancels.
+3. Confirm the categorization. The invoice leaves the queue. In Ledger → Batches check six calculated, one excluded and zero pending. Inspect Review History for the actor, time, reason and before/after evidence.
+4. In Ledger → Transactions, open that calculated invoice and preview a reclassification to Packaging. Close without confirming to preserve the sample. Preview exclusion only on disposable data. Confirmed exclusions cannot be reopened here.
+5. Auditors can inspect history and details but cannot submit decisions. TC-11 negative spend and TC-04 Packaging are covered in isolated tests.
+
+The scoped POST /api/v1/ledger/transactions/:txnId/review/preview accepts action (CATEGORIZE, EXCLUDE or DEFER), updatedAt, decisionReason, optional reviewNote and mappedCategory only for categorization. PATCH the same path without /preview with the same fields plus previewId to confirm. GET /api/v1/ledger/review-history?page=1 lists the latest 25 decisions. Reopen stale records before previewing again.
