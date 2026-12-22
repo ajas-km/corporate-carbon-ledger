@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
+import Recalculate from './Recalculate';
 import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 
 type HistoryItem = Batch & { _id: string; createdAt: string; uploaderName: string | null; errorLog: string[] };
@@ -60,7 +61,7 @@ function useLedger<T>(path: string) {
   return { ...current, feedback, refresh: () => setAttempt(n => n + 1) };
 }
 
-export default function Ledger({ canReview, canUpload, onUploaded }: { canReview: boolean; canUpload: boolean; onUploaded: () => void }) {
+export default function Ledger({ canRecalculate, canReview, canUpload, onUploaded }: { canRecalculate: boolean; canReview: boolean; canUpload: boolean; onUploaded: () => void }) {
   const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
   const [history, setHistory] = useState<Filters>({});
   const [transactions, setTransactions] = useState<Filters>({});
@@ -78,7 +79,7 @@ export default function Ledger({ canReview, canUpload, onUploaded }: { canReview
       <small>Illustrative data</small>
     </div>
     {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows} onUploaded={onUploaded}/> :
-      view === 'Batches' ? <List key="history" history filters={history} update={setHistory} openRows={openRows}/> :
+      view === 'Batches' ? <List key="history" onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
       <List onSaved={canReview ? onUploaded : undefined} key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
         clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
   </div>;
@@ -128,10 +129,11 @@ export function Review({ canReview, onChanged }: { canReview: boolean; onChanged
 }
 
 
-function List({ history, review, onSaved, filters, update, batch, clearBatch, openRows }: {
-  history?: boolean; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+function List({ history, review, onSaved, onRecalculated, filters, update, batch, clearBatch, openRows }: {
+  history?: boolean; onRecalculated?: () => void; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
   clearBatch?: () => void; openRows?: OpenRows;
 }) {
+  const [recalculate, setRecalculate] = useState<Batch>();
   const [selection, setSelection] = useState<Transaction[]>([]);
   const [bulkOpen, setBulkOpen] = useState(false);
   const canSelect = review && !!onSaved;
@@ -159,6 +161,13 @@ function List({ history, review, onSaved, filters, update, batch, clearBatch, op
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
     <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {recalculate && <Recalculate batch={recalculate} close={() => setRecalculate(undefined)}
+      saved={onRecalculated && (text => {
+        setRecalculate(undefined);
+        setNotice(text);
+        refresh();
+        onRecalculated();
+      })}/>}
     {notice && <p role="status" className="basis">{notice}</p>}
     {review && <p>Open a transaction to see why it needs review. Queue age starts at import.</p>}
     {batch && <div className="record">
@@ -223,7 +232,14 @@ function List({ history, review, onSaved, filters, update, batch, clearBatch, op
           <div className="record"><b>{item.uploaderName ?? 'Unknown user'} · {new Date(item.createdAt).toLocaleString()}</b>
             <span>{label(item.status)}</span></div>
           {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) && openRows ?
-            <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/> :
+            <>
+              <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/>
+              <div className="record">
+                <button onClick={() => setRecalculate({ ...item, batchId: item._id })}>
+                  {onRecalculated ? 'Recalculate batch' : 'Recalculation history'}
+                </button>
+              </div>
+            </> :
             <p>{item.fileName} · {item.batchCode} · {item.reportingPeriod} · {item.errorLog.join(' ')}</p>}
         </article> :
         <div key={item._id} className={canSelect ? 'selectableRow' : undefined}>

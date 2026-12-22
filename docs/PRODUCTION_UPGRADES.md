@@ -60,3 +60,7 @@ D19 protects individual input conversions for the local demo. Evaluate decimal a
 ### Individual review
 
 Benchmark review preview and confirmation on large concurrent batches. Both currently read projected batch rows and reuse the ingestion summary calculation. Evaluate history retention and database-level append-only privileges for transaction_history alongside audit_logs. Assess reviewer name and note visibility before any real customer data is used.
+
+### Batch recalculation
+
+Measure recalculation separately from ingestion at the maximum batch size, including simultaneous reviewers and large changes to factors. The MVP reads the scoped batch in memory and writes changes in chunks of 500 inside one transaction. Evaluate background execution and operational limits before production. The dialog displays five recent runs while audit events remain stored.

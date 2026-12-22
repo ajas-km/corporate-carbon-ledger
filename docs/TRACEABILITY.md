@@ -77,7 +77,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Step 2 owner verified. See RUN_LOG |
 | S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Step 2 owner verified. See RUN_LOG |
 | S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Step 3 API passed. Owner verified |
-| S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Pending |
+| S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Step 4 automated checks passed. Owner verified |
 | S13 | FR-ANL-01 | P0 | 1C | Compare before and after retirement → gross, retired and remaining stay distinct | Pending |
 | S13 | FR-ANL-02 | P0 | 1C | Rank categories → descending totals with shares and cumulative percentages | Pending |
 | S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Pending |
@@ -112,7 +112,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | [Step 5 backend passed](../backend/test/classification.test.js) |
 | S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Step 2 owner verified. See RUN_LOG |
 | S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Step 3 isolated 15-row case and injected rollback passed. Owner verified |
-| S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Pending |
+| S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Step 4 automated checks passed. Owner verified |
 | S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Pending |
 | S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Pending |
 | S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Pending |
@@ -140,7 +140,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S24 | PR-LED-05 | P1 | 1B | Replay input → visible duplicate warning | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S24 | PR-CAL-01 | P0 | 1B | Process eligible spend → show category or explicit review reason | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S24 | PR-CAL-02 | P0 | 1B | Inspect estimate → show factor source, version and unit | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | TC-20 snapshot passed, recalculation pending |
+| S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | TC-20 and Step 4 factor refresh with historical snapshots passed |
 | S24 | PR-CAL-04 | P0 | 1C | Compare estimates and offsets → three distinct totals | Pending |
 | S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | Pending |
 | S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Pending |
@@ -195,14 +195,14 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-04 | P0 | 1B | Inspect row → authorized users can trace original values | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
+| S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Step 4 automated checks passed. Owner verified |
 | S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Step 2 owner verified. See RUN_LOG |
-| S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
+| S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Step 4 automated checks passed. Owner verified |
 | S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Step 1 inspection owner verified |
 | S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | Pending |
 | S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | Pending |
@@ -268,7 +268,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S39 | BR-03 | - | 1B | Submit weak match → hold for review | Pending |
 | S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Step 2 owner verified. See RUN_LOG |
 | S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Step 2 owner verified. See RUN_LOG |
-| S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Pending |
+| S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Step 4 automated checks passed. Owner verified |
 | S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Pending |
 | S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
 | S39 | BR-09 | - | 1A | Attempt final admin removal → organization retains administrator | Pending |

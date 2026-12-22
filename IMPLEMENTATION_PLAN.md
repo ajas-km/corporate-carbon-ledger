@@ -118,7 +118,7 @@ Approved sequence under D20–D27. Test and pause for manual verification at eac
 1. Review queue, pending count, filters, age, inspection and disabled actions. Implemented and owner verified.
 2. Individual decisions, recorded deferral, impact preview, evidence and TC-11. Implemented and owner verified.
 3. Atomic bulk review with selection validation, shared reason and one linked audit event. Implemented and owner verified.
-4. Batch recalculation, forced override safeguards and historical evidence.
+4. Batch recalculation, forced override safeguards and historical evidence. Implemented and owner verified.
 5. Scoped analytics backend including per-currency coverage, budget and simulated retirement fixtures.
 6. Responsive overview with period selection, disclosures and empty states.
 7. Category and vendor rankings, cumulative shares and supporting transaction drill-down.
@@ -128,7 +128,7 @@ Approved sequence under D20–D27. Test and pause for manual verification at eac
 
 Phase exit criteria
 
-- [ ] Add single and bulk categorization and exclusion, mandatory reasons per D6, notes, actor history and recalculation. Test manual decisions and factor history across reruns.
+- [x] Add single and bulk categorization and exclusion, mandatory reasons per D6, notes, actor history and recalculation. Test manual decisions and factor history across reruns.
 - [ ] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.
 - [ ] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
 

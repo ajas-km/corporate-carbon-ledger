@@ -3,7 +3,7 @@ import { api, ApiError, message } from '../lib/api';
 
 type Evidence = {
   mappedCategory: string; calculationStatus: string; estimatedEmissionsTonnesCo2e: number;
-  decisionReason: string; reviewNote: string;
+  decisionReason?: string; reviewNote: string; mappingSource: string;
   emissionFactorSnapshot?: { factorCode: string; version: string; valueKgCo2ePerUnit: number };
 };
 type Impact = {
@@ -13,7 +13,7 @@ type Impact = {
 };
 export type Decision = {
   _id: string; invoice: string; vendor: string; actorName: string; action: string; createdAt: string;
-  before: Evidence; after: Evidence;
+  before: Evidence; after: Evidence; recalculationReason?: string;
 };
 const reasons = ['INVOICE_VERIFIED', 'FINANCE_CONFIRMED', 'INCORRECT_CLASSIFICATION',
   'VENDOR_SERVICE_VERIFIED', 'ACCOUNTING_CORRECTION', 'OTHER'];
@@ -22,6 +22,7 @@ const title = (s: string) => s[0] + s.slice(1).toLowerCase().replaceAll('_', ' '
 function Outcome({ value }: { value: Evidence }) {
   const factor = value.emissionFactorSnapshot;
   return <span>{title(value.calculationStatus)} · {title(value.mappedCategory)} · {value.estimatedEmissionsTonnesCo2e} tCO₂e
+    <small>{title(value.mappingSource)} · {value.mappingSource === 'NONE' ? 'No category assigned' : 'Classification source'}</small>
     {factor && <small> {factor.factorCode} · {factor.version} · {factor.valueKgCo2ePerUnit} kg CO₂e per currency unit</small>}
   </span>;
 }
@@ -30,7 +31,8 @@ export function HistoryEntry({ entry }: { entry: Decision }) {
   return <article className="batchCard">
     <b>{entry.invoice} · {entry.vendor}</b>
     <p>{title(entry.action)} · {entry.actorName} · {new Date(entry.createdAt).toLocaleString()}</p>
-    <p>{title(entry.after.decisionReason)} {entry.after.reviewNote && '· ' + entry.after.reviewNote}</p>
+    {entry.recalculationReason && <p>{entry.recalculationReason}</p>}
+    {entry.after.decisionReason && <p>{title(entry.after.decisionReason)} {entry.after.reviewNote && '· ' + entry.after.reviewNote}</p>}
     <p>Before · <Outcome value={entry.before}/></p>
     <p>After · <Outcome value={entry.after}/></p>
   </article>;

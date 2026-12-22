@@ -136,7 +136,8 @@ footer span { padding: 0 6px; }
 
 .queueCount { display: inline-block; margin-left: 6px; padding: 2px 8px; background: #d9f3d8; color: #143a34; border-radius: 20px; font-size: 13px; }
 .invoice .basis button:disabled { margin: 4px 6px 0 0; background: white; color: #536e66; cursor: not-allowed; }
-.invoice .decision { gap: 12px; }
+.invoice .decision { display: grid; gap: 12px; }
+.invoice .decision > * { min-width: 0; }
 .invoice .decision button { background: #0c403b; color: white; padding: 13px; }
 .decision [role="alert"] { color: #972517; }
 .decision [role="status"] { background: white; border-radius: 9px; padding: 12px; }

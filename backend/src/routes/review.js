@@ -1,3 +1,4 @@
+import { evidence } from '../services/evidence.js';
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -18,15 +19,6 @@ const decision = z.strictObject({
 const commit = decision.extend({ previewId: z.string().regex(/^[a-f0-9]{64}$/) });
 function invalid(message) { throw new ApiError(400, 'VALIDATION_ERROR', message); }
 function stale() { throw new ApiError(409, 'STALE_REVIEW', 'The data changed. Reopen the transaction and preview again.'); }
-
-function evidence(row) {
-  const { mappedCategory, mappingSource, mappingConfidence, classification, calculationStatus,
-    reviewReason, exclusionReason, decisionReason, reviewNote, reviewedAt, reviewedBy,
-    emissionFactorSnapshot, estimatedEmissionsKgCo2e, estimatedEmissionsTonnesCo2e, cleanedAmount, currency } = row;
-  return { mappedCategory, mappingSource, mappingConfidence, classification, calculationStatus,
-    reviewReason, exclusionReason, decisionReason, reviewNote, reviewedAt, reviewedBy,
-    emissionFactorSnapshot, estimatedEmissionsKgCo2e, estimatedEmissionsTonnesCo2e, cleanedAmount, currency };
-}
 
 function propose(row, input, country, factors) {
   const { action, mappedCategory, decisionReason, reviewNote } = input;

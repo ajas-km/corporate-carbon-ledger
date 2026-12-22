@@ -272,3 +272,13 @@ Owner verified Step 2 and authorized its commit and push followed by Step 3 only
 - Await owner verification per README before committing and pushing Step 3. No Step 4 work started. TC-18 and TC-14 remain due in later checkpoints.
 
 Owner verified Step 3 and authorized its commit and push followed by Step 4 only.
+
+## Phase 1C Step 4 · Batch recalculation
+
+- Owner verified Step 3. Committed 664d00f on feat/phase-1c-review-analytics and confirmed git push with git ls-remote. Main unchanged.
+- Applied S13, E10, E12, E22, D23 and D24. Reuse original tax policy, active rules and period-end factors. Preserve previous exclusions and duplicate decisions. Refresh manual factors without replacing manual categories by default. Forced mode requires reason, preview and confirmation. Recheck impact at save. Record every confirmed run, including unchanged runs, and link changed-row evidence to the audit event in the same MongoDB transaction.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 40/40, then 41/41 after adding retired exclusion rule, manual exclusion and credit regression coverage. Confirmed 852.4055 tCO₂e on repeated standard runs, changed rule and factor behavior, preserved old factor evidence, stale preview rejection, scoped access and injected history failure rollback. Final 10,000-row import regression took 958.4, 866.6 and 810.2 ms. Those timings measure ingestion only.
+- npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 including the isolated production build, standard and forced changes, mandatory reason, Review History, mobile auditor view and bulk regression. node scripts/check-health.mjs connected directly and through Next.js. Isolated test data only.
+- Await owner verification before committing or pushing Step 4. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
+
+Owner verified Step 4 and authorized its commit and push followed by Step 5 only.

@@ -5,7 +5,7 @@ import { appendOnly } from './plugins/appendOnly.js';
 const schema = new Schema({
   organizationId: reference('Organization'), transactionId: reference('LedgerTransaction'),
   batchId: reference('LedgerBatch'), actorId: reference('User'), actorName: text,
-  auditId: reference('AuditLog'), action: text, invoice: text, vendor: text,
+  recalculationReason: String, auditId: reference('AuditLog'), action: text, invoice: text, vendor: text,
   before: { type: Schema.Types.Mixed, required: true },
   after: { type: Schema.Types.Mixed, required: true },
 }, { collection: 'transaction_history', timestamps: { createdAt: true, updatedAt: false } });

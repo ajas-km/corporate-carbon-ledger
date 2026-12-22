@@ -8,7 +8,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public details: { row?: number; path: string; message: string }[] = []) { super(message); }
 }
 
-export async function api<T>(path: string, body?: Record<string, string | string[]> | FormData, signal?: AbortSignal, method?: 'POST' | 'PATCH') {
+export async function api<T>(path: string, body?: Record<string, string | string[] | boolean> | FormData, signal?: AbortSignal, method?: 'POST' | 'PATCH') {
   const response = await fetch('/api/v1/' + path, {
     method: body ? method ?? 'POST' : 'GET',
     headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,

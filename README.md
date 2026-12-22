@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -288,3 +288,14 @@ Use an isolated demo organization if possible. Uploading and confirming decision
 5. Auditors can inspect but cannot select or submit. Selections persist across queue pages, clear on filter application or reset and are limited to 100 rows from one batch. If stale, reload Review and reselect.
 
 POST /api/v1/ledger/transactions/bulk-review/preview accepts txnIds and matching versions (updatedAt strings in the same order), action CATEGORIZE or EXCLUDE, mappedCategory for categorization, decisionReason and optional reviewNote (required for OTHER). POST the same body with previewId to /api/v1/ledger/transactions/bulk-review. One MongoDB transaction saves all rows, a single batch summary, one audit event and one history entry per row linked to that event.
+
+## Verify Phase 1C Step 4
+
+Use an existing administrator or sustainability analyst account at http://127.0.0.1:3000/login. In Ledger → Batches, find the original seven-row sample with INV-1006 manually assigned to Professional Services. Do not upload a duplicate.
+
+1. Open Recalculate batch. Leave Preserve manual categories selected. Preview the impact with unchanged illustrative rules and factors. Expect 852.4055 → 852.4055 tCO₂e, six calculated, zero pending, one excluded, one manual category preserved and 100% INR coverage.
+2. Confirm the standard run, reopen and repeat. Check that totals do not increase. The dialog lists the latest five confirmed runs including unchanged runs. Audit history records BATCH_RECALCULATED. Changed rows alone get before/after entries in Review History.
+3. Select Advanced · Replace manual categories. Check that a blank reason blocks preview. Enter “Verify automatic classification” and preview. With the original rules, expect INV-1006 to return to review and total emissions to fall to 836.1695 tCO₂e. **Close without confirming** to preserve the original demo. A confirmed forced run replaces manual categories in this batch and retains previous decisions in history.
+4. On the completed Step 3 fixture, standard mode should preserve both exclusions and both manual categories at 0.75 tCO₂e. Auditors and treasury managers have read-only run history.
+
+POST /api/v1/ledger/batches/:batchId/recalculate/preview accepts forceReclassify (boolean, default false) and reason. The UI sends the matching previewId and confirmed true to POST /api/v1/ledger/batches/:batchId/recalculate. Direct standard recalculation also accepts an empty object per E22. Forced runs require a nonblank reason, matching preview and explicit confirmation. GET /api/v1/ledger/batches/:batchId/recalculations returns the latest five runs for the scoped batch.

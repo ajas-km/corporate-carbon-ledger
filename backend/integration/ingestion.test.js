@@ -385,6 +385,106 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(result.data.summary.needsReviewRows, 84);
   });
 
+  await t.test('Reprocessing keeps manual exclusions and retired exclusion matches, including forced runs', async () => {
+    const scoped = { organizationId: a._id };
+    const rule = await models.CategoryMappingRule.create({ ...scoped, ruleName: 'Temporary exemption',
+      ruleKind: 'EXCLUSION', exclusionReason: 'NON_EMISSION_TRANSFER', keywordsOrPattern: ['Zeta waiver'] });
+    const { data } = await post(admin, upload, { ...meta, rows: ['Zeta waiver', 'Zeta charge', 'Zeta credit'].map(
+      (vendorName, i) => ({ ...row, vendorName, rawAmount: i === 2 ? -100 : 100, externalTxnId: 'RECALC-' + i })) });
+    const stored = () => LedgerTransaction.find({ batchId: data.batchId }).sort({ rowNumber: 1 }).lean();
+    const txn = (await stored())[1];
+    const url = '/ledger/transactions/' + txn._id + '/review';
+    const body = { action: 'EXCLUDE', decisionReason: 'FINANCE_CONFIRMED', updatedAt: txn.updatedAt };
+    const check = await post(admin, url + '/preview', body, 200);
+    await request(admin, url, 200, 'PATCH', { ...body, previewId: check.data.previewId });
+    const original = await stored();
+    rule.isActive = false;
+    await rule.save();
+    const path = '/ledger/batches/' + data.batchId + '/recalculate';
+    const force = { forceReclassify: true, reason: 'Recheck exemption' };
+    const preview = await post(admin, path + '/preview', force, 200);
+    const saved = await post(admin, path, { ...force, confirmed: true, previewId: preview.data.previewId }, 200);
+    assert.equal(saved.data.summary.excludedRows, 2);
+    assert.equal(saved.data.summary.needsReviewRows, 1);
+    assert.deepEqual(await stored(), original);
+  });
+
+  await t.test('FR-REV-05 and US-304 · explicit recalculation, history, stale preview and rollback', async () => {
+    const org = await Organization.create({ name: 'Recalculation fixture' });
+    const reviewer = await account(org, 'SUSTAINABILITY_ANALYST');
+    const manager = await account(org, 'TREASURY_MANAGER');
+    const viewer = await account(org, 'AUDITOR_VIEWER');
+    const batch = (await post(reviewer, sample, meta)).data;
+    const path = '/ledger/batches/' + batch.batchId + '/recalculate';
+    const run = async (body = {}) => (await post(reviewer, path, body, 200)).data;
+    const preview = async (body = {}) => (await post(reviewer, path + '/preview', body, 200)).data;
+    const find = externalTxnId => LedgerTransaction.findOne({ batchId: batch.batchId, externalTxnId }).lean();
+    await post(manager, path, {}, 403);
+    await post(viewer, path + '/preview', {}, 403);
+    await post(other, path, {}, 404);
+    await request(other, path.replace('recalculate', 'recalculations'), 404);
+    const pending = await find('INV-1006');
+    const reviewPath = '/ledger/transactions/' + pending._id + '/review';
+    const input = { updatedAt: pending.updatedAt, action: 'CATEGORIZE', mappedCategory: 'PROFESSIONAL_SERVICES',
+      decisionReason: 'INVOICE_VERIFIED' };
+    const quote = await post(reviewer, reviewPath + '/preview', input, 200);
+    await request(reviewer, reviewPath, 200, 'PATCH', { ...input, previewId: quote.data.previewId });
+    const original = await find('INV-1006');
+    const excluded = await find('INV-1005');
+    const first = await preview();
+    assert.equal(first.manualRows, 1);
+    assert.equal(first.changedRows, 0);
+    assert.equal(first.summary.estimatedEmissionsTonnesCo2e, 852.4055);
+    await run({ previewId: first.previewId });
+    assert.equal((await run()).summary.estimatedEmissionsTonnesCo2e, 852.4055);
+    assert.deepEqual(await find('INV-1006'), original);
+    const duplicate = (await post(reviewer, sample, meta)).data;
+    const dup = await post(reviewer, '/ledger/batches/' + duplicate.batchId + '/recalculate', {}, 200);
+    assert.equal(dup.data.summary.duplicateRows, 7);
+    assert.equal(dup.data.summary.estimatedEmissionsKgCo2e, 0);
+    const forced = { forceReclassify: true, reason: 'Verify new matching rules' };
+    await post(reviewer, path + '/preview', { ...forced, reason: '  ' }, 400);
+    await post(reviewer, path, forced, 400);
+    const oldPreview = await preview(forced);
+    assert.equal(oldPreview.summary.needsReviewRows, 1);
+    assert.equal(oldPreview.summary.estimatedEmissionsTonnesCo2e, 836.1695);
+    await models.CategoryMappingRule.create({ organizationId: org._id, ruleName: 'Override fixture',
+      priority: 1, keywordsOrPattern: [original.vendorName, (await find('INV-1001')).vendorName], targetCategory: 'PACKAGING' });
+    const basis = factors.find(f => f.category === 'PROFESSIONAL_SERVICES');
+    await EmissionFactor.create({ ...basis, factorCode: 'PROF-TEST', effectiveFrom: new Date('2026-09-01'),
+      factorValueKgCo2e: 0.10, version: 'v2' });
+    await post(reviewer, path, { ...forced, confirmed: true, previewId: oldPreview.previewId }, 409);
+    assert.deepEqual(await find('INV-1006'), original);
+    const before = await LedgerBatch.findById(batch.batchId).lean();
+    const auditCount = await AuditLog.countDocuments({ targetId: batch.batchId });
+    const failure = t.mock.method(models.TransactionHistory, 'insertMany', async () => { throw Error('History unavailable'); });
+    try { await post(reviewer, path, {}, 500); } finally { failure.mock.restore(); }
+    assert.deepEqual(await find('INV-1006'), original);
+    assert.deepEqual(await LedgerBatch.findById(batch.batchId).lean(), before);
+    assert.equal(await AuditLog.countDocuments({ targetId: batch.batchId }), auditCount);
+    const refreshed = await run();
+    assert.equal((await find('INV-1001')).mappedCategory, 'PACKAGING');
+    const retained = await find('INV-1006');
+    assert.equal(retained.mappedCategory, 'PROFESSIONAL_SERVICES');
+    assert.equal(retained.estimatedEmissionsKgCo2e, 18040);
+    assert.equal(retained.decisionReason, original.decisionReason);
+    const record = await models.TransactionHistory.findOne({ transactionId: original._id, auditId: refreshed.auditId });
+    assert.equal(record.before.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.09);
+    assert.equal(record.after.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.10);
+    assert.equal((await run()).changedRows, 0);
+    const forcePreview = await preview(forced);
+    const commit = { ...forced, confirmed: true, previewId: forcePreview.previewId };
+    await post(reviewer, path, { ...commit, confirmed: false }, 400);
+    await run(commit);
+    await post(reviewer, path, commit, 409);
+    const replaced = await find('INV-1006');
+    assert.equal(replaced.mappedCategory, 'PACKAGING');
+    assert.equal(replaced.mappingSource, 'RULE_ENGINE');
+    assert.equal(replaced.decisionReason, undefined);
+    assert.deepEqual(await find('INV-1005'), excluded);
+    assert.equal((await request(viewer, path.replace('recalculate', 'recalculations'), 200)).data[0].reason, forced.reason);
+  });
+
   await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];

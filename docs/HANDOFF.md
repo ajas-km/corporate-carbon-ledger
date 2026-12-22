@@ -1,8 +1,8 @@
 # Project handoff
 
-## Phase 1C Step 3 · verified
+## Phase 1C Step 4 · verified
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Owner verified Step 3 and approved Step 4 only.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. Step 1 was verified and pushed at b2be0d6. Step 2 was verified and pushed at ebaeb78. Step 3 was verified and pushed at 664d00f. Owner verified Step 4 and approved Step 5 only.
 
 ### Fresh chat starting point
 
@@ -13,7 +13,7 @@
 
 Read [D1–D19](DECISIONS.md), the [eight checkpoints](../IMPLEMENTATION_PLAN.md#1b--ledger-and-calculation), the matrix and run log. Inspect frontend/AGENTS.md, the current workspace, session permissions, /org/current, and prototype/index.html. The source PDFs are corporate_carbon_ledger_standalone_prd.pdf and corporate_carbon_ledger_prd_v4_0.pdf. Refer to §§6–7, 15–19 and Appendices A–B as needed.
 
-- **Step 6** — POST /ledger/batches/upload and /sample call services/ingestion.js. One MongoDB transaction serializes imports per organization, calls classifyLedger, selects period-end factors, saves batch and rows with classification and factor evidence, then records BATCH_UPLOADED. Read summary.spendByCurrency for money and nullable coverage. Step 7 lists and details use ledger.read, including auditor access. Only ledger.upload users see Upload. Step 8 validated bulk import passed three timed 10,000-row runs per suite. Keep validators/importRow.js and the transaction model aligned. Individual and bulk review are now available. Batch recalculation is pending.
+- **Step 6** — POST /ledger/batches/upload and /sample call services/ingestion.js. One MongoDB transaction serializes imports per organization, calls classifyLedger, selects period-end factors, saves batch and rows with classification and factor evidence, then records BATCH_UPLOADED. Read summary.spendByCurrency for money and nullable coverage. Step 7 lists and details use ledger.read, including auditor access. Only ledger.upload users see Upload. Step 8 validated bulk import passed three timed 10,000-row runs per suite. Keep validators/importRow.js and the transaction model aligned. Individual and bulk review are now available. Ledger → Batches provides recalculation and recent runs. Preview forced mode only on the original demo to preserve manual decisions. Changed rows have linked Review History entries.
 - **Approved choices** — Calendar quarters. Reject the entire batch for dates outside the selected range with row numbers. Support mixed currencies with separate spend and coverage per currency and no conversion. Keep the description of upcoming features accurate. AI classification and configurable fiscal calendars are production work. Verified FX is for later evaluation.
 - **Sequence** — Upload UI → parse and validate → detect duplicates → clean → classify by rules → calculate and persist → ledger views → integration tests. Stop after each checkpoint for owner verification. Use the approved recommendations without reopening settled decisions. Explain and ask about any material new choice.
 
