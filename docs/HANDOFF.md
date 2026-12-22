@@ -1,12 +1,12 @@
 # Project handoff
 
-## Resume here · Phase 1B
+## Phase 1B merged · paused before Phase 1C
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. On feat/phase-1b-ledger the owner verified Steps 1–8 through cd1617a and approved D17–D18. **Next action** — Wait for explicit owner approval before merging [draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) into main. The owner approved the fixes only. Both findings were corrected and retested. No merge or Phase 1C implementation yet. See the Step 8 checks in README and RUN_LOG. Uploads now persist in the signed-in organization. Use npm --prefix backend run check:phase1b for isolated checks.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Wait for explicit approval before starting Phase 1C.
 
 ### Fresh chat starting point
 
-- Use the existing local internship workspace and branch feat/phase-1b-ledger. Verify git status -sb, git log -1, remote PR head/base and checks before any Git action. Main was 6fa053b at review. Do not merge, switch branches, start Phase 1C or change demo data without owner direction.
+- Use the existing local internship workspace and branch feat/phase-1b-ledger. Verify git status -sb, git log -1 and the health endpoints. Preserve demo data. Check for a pending documentation PR before resuming.
 - All eight checkpoints are owner verified. [Numeric fixes and results](RUN_LOG.md#phase-1b-numeric-validation-fixes) cover direct API overflow, CSV and JSON precision, rollback and the 10,000-row benchmark. Test command from the root is npm --prefix backend run check:phase1b. It uses a temporary Docker database. Normal browser uploads persist.
 - Before changes, read this file, IMPLEMENTATION_PLAN.md, DECISIONS.md, TRACEABILITY.md, RUN_LOG.md, PRODUCTION_UPGRADES.md, README.md and applicable AGENTS.md. Original private PDFs are in the sibling folder ../New folder/final. Never commit source PDFs or environment files.
 - Preserve architecture, data and UI. Explain each step first. Present options, tradeoffs and a recommendation for material new decisions. Use the documented approvals. Test, update records, push checkpoints and pause for manual verification. Keep MVP classification rule-based and AI for production.
