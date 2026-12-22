@@ -214,6 +214,31 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.deepEqual(await counts(), before);
   });
 
+  await t.test('unsafe money is rejected consistently before any ledger or audit writes', async () => {
+    const counts = () => Promise.all([LedgerBatch, LedgerTransaction, AuditLog].map(model => model.countDocuments()));
+    const before = await counts();
+    const literalPost = async body => {
+      const response = await fetch(base + upload, { method: 'POST', body,
+        headers: { origin: config.origins[0], cookie: admin.cookie, 'content-type': 'application/json' } });
+      assert.equal(response.status, 400);
+      return response.json();
+    };
+    for (const [field, literal] of [['taxAmount', '1e400'], ['rawAmount', '9007199254740993'],
+      ['taxAmount', '1e-400'], ['rawAmount', '1.00000000000000001']]) {
+      // Send literal JSON tokens. Stringifying an already overflowed JS number would send null.
+      const body = JSON.stringify({ ...meta, rows: [row, { ...row, [field]: 'TOKEN' }] }).replace('"TOKEN"', literal);
+      const csv = 'txnDate,vendorName,rawAmount,taxAmount\n2026-07-12,Freight,100,0\n2026-07-13,Freight,' +
+        (field === 'rawAmount' ? literal + ',0' : '100,' + literal);
+      for (const result of [await literalPost(body), await file(body, 'unsafe.json', 400),
+        await file(csv, 'unsafe.csv', 400)]) {
+        assert.equal(result.error.code, 'VALIDATION_ERROR');
+        assert.equal(result.error.details[0].path, 'rows.1.' + field);
+        assert.equal(result.error.details[0].row, 2);
+      }
+    }
+    assert.deepEqual(await counts(), before);
+  });
+
   await t.test('10,000-row CSV through HTTP, calculation and commit', async () => {
     const timings = [];
     for (let run = 1; run <= 3; run++) {

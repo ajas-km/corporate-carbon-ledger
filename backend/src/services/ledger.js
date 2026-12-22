@@ -67,7 +67,12 @@ function csvRows(text) {
 
 function jsonRows(text) {
   let data;
-  try { data = JSON.parse(text); }
+  try {
+    data = JSON.parse(text, (key, value, context) => {
+      if (typeof value !== 'number' || (key !== 'rawAmount' && key !== 'taxAmount')) return value;
+      return checkedDecimal(context.source, value);
+    });
+  }
   catch { invalid('Malformed JSON. Check quotes, brackets and commas.'); }
   const rows = Array.isArray(data) ? data : data?.rows;
   if (!Array.isArray(rows)) invalid('Provide an array of transactions or an object containing a rows array.');
@@ -76,10 +81,31 @@ function jsonRows(text) {
 }
 
 const decimal = /^-?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?$/;
+// At 2^46 the spacing of adjacent binary64 numbers exceeds one cent.
+// Compare source and round-trip decimal digits without expanding exponents.
+const amountLimit = 2 ** 46;
+function canonical(source) {
+  const [mantissa, exponent = '0'] = source.split(/e/i);
+  const [whole, fraction = ''] = mantissa.replace(/^-/, '').split('.');
+  const digits = (whole + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  let end = digits.length;
+  while (digits[end - 1] === '0') end--;
+  return digits.slice(0, end) + 'e' + (Number(exponent) - fraction.length + (digits.length - end));
+}
+
+function checkedDecimal(source, value) {
+  if (!Number.isFinite(value) || Math.abs(value) >= amountLimit) return NaN;
+  const roundTrip = String(value);
+  if (source === roundTrip) return value;
+  return canonical(source) === canonical(roundTrip) ? value : NaN;
+}
+
 function money(value) {
   if (typeof value === 'number') return value;
   if (typeof value !== 'string' || !decimal.test(value.trim())) return NaN;
-  return Number(value.replaceAll(',', ''));
+  const source = value.trim().replaceAll(',', '');
+  return checkedDecimal(source, Number(source));
 }
 
 const blank = value => value == null || (typeof value === 'string' && !value.trim());
@@ -104,8 +130,8 @@ function validateRows(rows, settings) {
     if (typeof vendorName !== 'string' || !vendorName.trim()) issue('vendorName', 'Enter a vendor name.');
     const rawAmount = money(source.rawAmount);
     const taxAmount = blank(source.taxAmount) ? 0 : money(source.taxAmount);
-    if (!Number.isFinite(rawAmount)) issue('rawAmount', 'Enter a numeric amount with valid digit grouping.');
-    if (!Number.isFinite(taxAmount) || taxAmount < 0) issue('taxAmount', 'Enter a nonnegative tax amount.');
+    if (!Number.isFinite(rawAmount)) issue('rawAmount', 'Use valid digit grouping and an amount below 70,368,744,177,664 in magnitude without precision loss.');
+    if (!Number.isFinite(taxAmount) || taxAmount < 0) issue('taxAmount', 'Enter nonnegative tax below 70,368,744,177,664 without precision loss.');
     const currency = blank(source.currency) ? settings.currency : source.currency;
     if (!currencies.includes(currency)) issue('currency', 'Use ' + currencies.join(', ') + ' or leave blank.');
     const result = { txnDate, vendorName, rawAmount, taxAmount, currency };

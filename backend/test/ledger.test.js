@@ -104,3 +104,25 @@ test('CSV and JSON row cap includes 25,000 and rejects 25,001', () => {
   assert.equal(json(Array(25000).fill(row)).rows.length, 25000);
   assert.throws(() => json(Array(25001).fill(row)), large);
 });
+
+test('monetary inputs reject overflow, underflow, lost precision and unsafe cent ranges', () => {
+  for (const field of ['rawAmount', 'taxAmount']) {
+    for (const literal of ['1e400', '1e-400', '9007199254740993', '70368744177664',
+      '70368744177663.999', '1.00000000000000001', '"90,07,19,92,54,74,09,993"']) {
+      const text = '[{"txnDate":"2026-07-01","vendorName":"Demo","rawAmount":' +
+        (field === 'rawAmount' ? literal : '100,"taxAmount":' + literal) + '}]';
+      assert.throws(() => run(text), err => err.code === 'VALIDATION_ERROR' &&
+        err.details[0].path === 'rows.0.' + field, field + ' ' + literal);
+    }
+    for (const value of ['9007199254740993', '70368744177664', '1.00000000000000001']) {
+      assert.throws(() => json([{ ...row, [field]: value }]), invalid);
+    }
+  }
+  assert.throws(() => json([{ ...row, rawAmount: '-70368744177664' }]), invalid);
+  const accepted = run('[{"txnDate":"2026-07-01","vendorName":"Demo","rawAmount":70368744177663.99,"taxAmount":1.2300e1}]');
+  assert.equal(accepted.rows[0].rawAmount.toFixed(2), '70368744177663.99');
+  assert.equal(accepted.rows[0].taxAmount, 12.3);
+  assert.equal(json([{ ...row, rawAmount: '-0001.2500' }]).rows[0].rawAmount, -1.25);
+  assert.equal(json([{ ...row, taxAmount: null }]).rows[0].taxAmount, 0);
+  assert.equal(json([{ ...row, rawAmount: '0.125' }]).rows[0].rawAmount, 0.125);
+});

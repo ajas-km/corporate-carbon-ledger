@@ -13,7 +13,14 @@ export function createApp(checkDatabase, config = authConfig()) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext, helmet(), cors({ origin: config.origins, credentials: true }));
-  app.use(cookieParser(), verifyOrigin(config), express.json({ limit: '1mb' }));
+  app.use(cookieParser(), verifyOrigin(config));
+  // Keep the original JSON for numeric token validation. Re-serializing parsed
+  // values can silently round amounts or turn an overflowed tax into null.
+  app.use('/api/v1/ledger/batches/upload', express.json({
+    limit: '1mb',
+    verify(req, _res, bytes) { req.ledgerBytes = bytes; },
+  }));
+  app.use(express.json({ limit: '1mb' }));
   async function ready(_req, _res, next) {
     try {
       await checkDatabase();

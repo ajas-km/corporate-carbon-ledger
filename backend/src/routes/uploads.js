@@ -22,10 +22,10 @@ export async function upload(req, res) {
   let settings = req.body;
   if (req.file) {
     input = { bytes: req.file.buffer, filename: req.file.originalname };
-  } else if (req.is('application/json') && Array.isArray(req.body?.rows)) {
+  } else if (req.ledgerBytes && Array.isArray(req.body?.rows)) {
     const { rows, ...metadata } = req.body;
     settings = metadata;
-    input = { bytes: Buffer.from(JSON.stringify(rows)), filename: 'ledger.json', directJson: true };
+    input = { bytes: req.ledgerBytes, filename: 'ledger.json', directJson: true };
   } else throw new ApiError(400, 'VALIDATION_ERROR', 'Supply a file or a JSON rows array.');
   success(req, res, await ingest(req.scope, req.identity.user, input, settings), 201);
 }

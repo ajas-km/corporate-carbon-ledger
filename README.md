@@ -161,7 +161,7 @@ npm --prefix backend run check:ledger -- sample 2026-Q4
 
 For another illustrative file, pass its absolute path, period and default currency after --. Relative paths start in backend. Defaults are sample, 2026-Q3, INR and tax exclusion enabled. Use UTF-8 CSV with a header or JSON containing an array or an object with a rows array. Settings are separate from file contents.
 
-Each transaction needs txnDate (YYYY-MM-DD), vendorName (nonblank text) and rawAmount. Optional text fields externalTxnId, description and accountCode default to empty strings. Use strings for identifiers to retain leading zeros. Optional taxAmount defaults to zero and must be nonnegative. Blank currency uses the batch default. Supported codes are INR, USD and EUR. Quote amounts containing commas in CSV. JSON supports numbers and numeric strings. Omit currency symbols.
+Each transaction needs txnDate (YYYY-MM-DD), vendorName (nonblank text) and rawAmount. Optional text fields externalTxnId, description and accountCode default to empty strings. Use strings for identifiers to retain leading zeros. Optional taxAmount defaults to zero and must be nonnegative. Blank currency uses the batch default. Supported codes are INR, USD and EUR. Quote amounts containing commas in CSV. JSON supports numbers and numeric strings. Omit currency symbols. The absolute value of rawAmount and the nonnegative taxAmount must each be below 70,368,744,177,664. Values that overflow, underflow to zero or lose decimal digits on numeric conversion are rejected for the entire batch. Use Node.js 24 to preserve JSON token text during validation.
 
 The parser checks up to 25,000 transactions and 10 MB per file or 1 MB for direct JSON (1 MB = 1,048,576 bytes). Transaction numbers start at 1, excluding CSV headers and empty lines. Correct structural errors first. For readable records the validator lists field errors across the batch and returns no partial result.
 
@@ -249,7 +249,7 @@ Start Docker Desktop and ensure the local replica set is running. From the repos
 npm --prefix backend run check:phase1b
 ~~~
 
-Expect 18 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage and three timed 10,000-row runs under 5,000 ms each. The suite creates a temporary local database and removes it afterwards. It requires no personal login and does not upload into the normal application workspace.
+Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage and three timed 10,000-row runs under 5,000 ms each. The suite creates a temporary local database and removes it afterwards. It requires no personal login and does not upload into the normal application workspace.
 
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 

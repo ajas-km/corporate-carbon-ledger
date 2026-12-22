@@ -52,3 +52,7 @@ Phase 1E must prevent ambiguous factor creation (D18). Before onboarding custome
 ## Ledger read performance
 
 Before production, measure scoped literal search, page sizes and deep pagination with representative data. Evaluate indexed search and cursor pagination if needed. Recheck import latency under sustained load. Local imports met the target after Step 8 optimization. Retest with customer-like data and production infrastructure before relying on these results.
+
+### Monetary precision
+
+D19 protects individual input conversions for the local demo. Evaluate decimal arithmetic or suitable integer minor units end to end for production, including aggregation bounds, currency-specific scales, tax rounding, fingerprints, database storage, report exports and migration of historical values. The MVP still uses JavaScript numbers for calculations and totals.
