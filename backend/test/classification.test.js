@@ -56,3 +56,17 @@ test('classification preserves exclusions, duplicate flags and credit review', (
   ];
   assert.deepEqual(classifyRows(rows, [rule]), rows);
 });
+
+test('TC-14 runtime: reject backreferences and execute nested repetition on 100 KiB with RE2', t => {
+  const pattern = { ...rule, patternType: 'REGEX', keywordsOrPattern: ['(a)\\1'] };
+  assert.throws(() => classify({}, [pattern]), { status: 400, code: 'UNSAFE_REGEX' });
+  const description = 'a'.repeat(100 * 1024 - 1) + '!';
+  const nested = { ...pattern, keywordsOrPattern: ['(a+)+$'] };
+  const start = performance.now();
+  const result = classify({ description }, [nested]);
+  const elapsed = performance.now() - start;
+  assert.equal(result.classification.outcome, 'NO_MATCH');
+  assert.equal(classify({ description: 'aaa' }, [nested]).classification.outcome, 'MATCHED');
+  t.diagnostic('TC-14 runtime including compilation: ' + elapsed.toFixed(2) + ' ms');
+  assert.ok(elapsed < 50);
+});

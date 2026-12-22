@@ -192,3 +192,27 @@ Owner verified 9263624. Reviewed git status, current batch, transaction and fact
 - npm --prefix frontend run typecheck and npm --prefix backend test passed (41/41 backend). npm --prefix backend run test:db passed 35/35, including multi-tenant reads, paging, combined filters and rejection of invalid query shapes. npm --prefix backend run test:browser passed the production build and desktop and 375 px Edge checks including read-only auditor access, invoice evidence, Escape, filter restoration, empty results and 30-row mobile pagination. node scripts/check-health.mjs reported both endpoints connected.
 - The focused ingestion test command also ran the volume cases. Its 10,000-row upload took 5.076 s, above the five-second target. The full rerun took 4.824 s. Track variability in Step 8. All test writes used temporary databases.
 - Wait for owner verification via README before Step 8. TC-18 export stays in Phase 1C. No review actions or export functionality added.
+
+### Phase 1B Step 8 integration testing
+
+Owner verified Step 7 at f63eac5. Reviewed v4.0 pp. 48–51 and Appendix A.3. No new product decisions. Tested on the local MongoDB replica set with disposable databases. Normal API and proxy health checks both returned connected.
+
+- Extended [ingestion tests](../backend/integration/ingestion.test.js) to compare each invoice, outcome, cleaned value, factor, kg and tonnes against Appendix A.3. Five calculated, one excluded, one pending. Gross ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650. Coverage 89.52%, emissions 836,169.5 kg or 836.1695 tCO₂e.
+- TC-03, 10, 12, 13, 20 and 22 passed. Checked concurrent replay, individual repeats, period and field errors without writes, currency separation, ambiguous and superseding factors, tenant isolation, rollback and audit. The 25,000-row boundary persisted successfully.
+- TC-11 partial. A −5000 row is held for review at zero kg. Phase 1C must verify rejection of manual categorization and successful exclusion. TC-14 partial. Runtime rejected the backreference with UNSAFE_REGEX, and the accepted nested pattern completed on 100 KiB in 1.12 ms including compilation. The admin creation API must return 400 VALIDATION_ERROR for the invalid rule in Phase 1E. TC-18 export remains in Phase 1C.
+
+#### Local performance evidence
+
+The timed operation includes multipart preparation through receipt of the committed HTTP response. Each run has 10,000 distinct invoice IDs, 100 vendors, two categories, varying dates and amounts. Every run checks INR 1,045,000 calculated and 350,500 kg CO₂e plus 10,000 saved rows and one upload audit event. The suite fails if any measured run reaches 5,000 ms.
+
+| Run group | First ms | Second ms | Third ms | Median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Initial baseline | 7354.7 | 7935.5 | 7552.9 | 7552.9 |
+| After bulk validation change | 935.4 | 884.5 | 1060.7 | 935.4 |
+| Final focused command | 920.1 | 892.1 | 1031.9 | 920.1 |
+| Full database suite | 1263.1 | 1110.8 | 1046.0 | 1110.8 |
+
+A temporary single-run probe initially used a three-run median index. After correcting the probe, insertMany took 4480 ms including 652 ms of driver writes, and duplicate lookup took 39 ms. Removed the probe. First imports now use a strict Zod validator, model defaults and ordered lean insertMany in the same transaction. Lean inserts bypass Mongoose document middleware. [Parity tests](../backend/test/importRow.test.js) compare all three outcomes against validated model documents and reject malformed or manual input. No schema, index or existing data changes.
+
+- npm --prefix backend run check:phase1b passed 18/18. npm --prefix backend test passed 44/44. npm --prefix backend run test:db passed 36/36. npm --prefix backend run test:browser passed 1/1 including production build, desktop and mobile Edge flows. No skips. npm --prefix frontend run typecheck passed.
+- Await owner verification before PR review or Phase 1C. Representative customer coverage and production performance remain unverified.

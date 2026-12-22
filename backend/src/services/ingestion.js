@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { AuditLog, EmissionFactor, LedgerBatch, LedgerTransaction, Organization } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
+import { prepareImportRow } from '../validators/importRow.js';
 import { parseLedger } from './ledger.js';
 import { classifyLedger } from './classification.js';
 import { calculateRows, periodEnd, summarize } from './calculation.js';
@@ -34,10 +35,9 @@ export async function ingest(scope, actor, input, settings) {
       reportingPeriod, currency, excludeTax, status, summary,
     }).save({ session });
     for (let start = 0; start < rows.length; start += 1000) {
-      const chunk = rows.slice(start, start + 1000).map((row, i) => ({
-        ...row, ...scope, batchId: batch._id, reportingPeriod, rowNumber: start + i + 1,
-      }));
-      await LedgerTransaction.insertMany(chunk, { session, ordered: true });
+      const now = new Date();
+      const chunk = rows.slice(start, start + 1000).map((row, i) => prepareImportRow(row, batch, start + i + 1, now));
+      await LedgerTransaction.insertMany(chunk, { session, ordered: true, lean: true });
     }
     await new AuditLog({
       ...scope, actorId: actor.id, actorRole: actor.role, actionType: 'BATCH_UPLOADED',

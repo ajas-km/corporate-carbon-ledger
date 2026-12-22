@@ -12,7 +12,7 @@ import * as models from '../src/models/index.js';
 
 const { Organization, User, LedgerBatch, LedgerTransaction, AuditLog, EmissionFactor } = models;
 
-test('Step 6 ledger ingestion and atomic persistence', async t => {
+test('Phase 1B ledger integration and atomic persistence', async t => {
   const name = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + name + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -89,6 +89,27 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     assert.equal(s.spendByCurrency[0].coveragePercent, 89.52);
     const rows = await LedgerTransaction.find({ batchId: data.batchId }).sort({ rowNumber: 1 }).lean();
     assert.equal(rows.length, 7);
+    // Independent expected values from Appendix A.3, in source file order.
+    const expected = [
+      ['FREIGHT_LOGISTICS', 205000, 0.42, 86100],
+      ['RAW_MATERIALS_METALS', 984000, 0.68, 669120],
+      ['PACKAGING', 147600, 0.25, 36900],
+      ['CLOUD_IT_SERVICES', 114800, 0.14, 16072],
+      ['TAX_OR_DUTY', 0, undefined, 0],
+      ['LOW_CONFIDENCE', 180400, undefined, 0],
+      ['BUSINESS_TRAVEL', 90250, 0.31, 27977.5],
+    ];
+    for (const [i, txn] of rows.entries()) {
+      const [outcome, cleaned, factor, kg] = expected[i];
+      assert.equal(txn.externalTxnId, 'INV-' + (1001 + i));
+      assert.equal(txn.calculationStatus, i === 4 ? 'EXCLUDED' : i === 5 ? 'NEEDS_REVIEW' : 'CALCULATED');
+      assert.equal(txn.isExcluded ? txn.exclusionReason : txn.reviewReason !== 'NONE' ?
+        txn.reviewReason : txn.mappedCategory, outcome);
+      assert.equal(txn.cleanedAmount, cleaned);
+      assert.equal(txn.emissionFactorSnapshot?.valueKgCo2ePerUnit, factor);
+      assert.equal(txn.estimatedEmissionsKgCo2e, kg);
+      assert.equal(txn.estimatedEmissionsTonnesCo2e, kg / 1000);
+    }
     assert.equal(rows[0].emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
     assert.equal(rows[0].classification.score, 0.92);
     assert.equal(rows[5].classification.outcome, 'NO_MATCH');
@@ -141,6 +162,22 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     await request(admin, batches + '?status=UNKNOWN', 400);
   });
 
+  await t.test('TC-11 ingestion and TC-13 whole-word category matching', async () => {
+    const rows = ['environment compliance fee', 'protective mailers', 'courier'].map((description, i) => ({
+      ...row, vendorName: 'Demo', description, rawAmount: i === 2 ? -5000 : 100,
+    }));
+    const { data } = await post(admin, upload, { ...meta, rows });
+    const [fee, mailers, credit] = await LedgerTransaction.find({ batchId: data.batchId }).sort({ rowNumber: 1 }).lean();
+    assert.equal(fee.mappedCategory, 'UNMAPPED');
+    assert.equal(fee.reviewReason, 'LOW_CONFIDENCE');
+    assert.equal(mailers.mappedCategory, 'PACKAGING');
+    assert.equal(mailers.estimatedEmissionsKgCo2e, 25);
+    assert.equal(credit.calculationStatus, 'NEEDS_REVIEW');
+    assert.equal(credit.reviewReason, 'ZERO_OR_NEGATIVE_SPEND');
+    assert.equal(credit.estimatedEmissionsKgCo2e, 0);
+    assert.equal(data.summary.estimatedEmissionsKgCo2e, 25);
+  });
+
   await t.test('simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
     const results = await Promise.all([finance, analyst].map(actor => post(actor, upload, { ...meta, rows: [row, row] })));
     assert.deepEqual(results.map(r => r.data.summary.calculatedRows).sort(), [0, 2]);
@@ -162,7 +199,11 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     const size = 10 * 1024 * 1024;
     const text = JSON.stringify([{ ...row, externalTxnId: 'boundary' }]);
     await file(text.padEnd(size), 'exact.json', 201);
-    const before = await LedgerBatch.countDocuments();
+    const counts = () => Promise.all([LedgerBatch, LedgerTransaction, AuditLog].map(model => model.countDocuments()));
+    const before = await counts();
+    await post(admin, upload, { rows: [row] }, 400);
+    const invalid = await file('txnDate,vendorName,rawAmount\n2026-07-01,Example,1\n2026-08-01,,bad\n', 'invalid.csv', 400);
+    assert.deepEqual(invalid.error.details.map(d => d.path), ['rows.1.vendorName', 'rows.1.rawAmount']);
     for (const result of [
       await file(text.padEnd(size + 1), 'over.json', 413),
       await file('txnDate,vendorName,rawAmount\n' + '2026-07-01,Demo,1\n'.repeat(25001), 'over.csv', 413),
@@ -170,20 +211,33 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     ]) assert.equal(result.error.code, 'FILE_TOO_LARGE');
     const bad = await post(admin, upload, { ...meta, rows: [row, { ...row, txnDate: '2026-10-01' }] }, 400);
     assert.equal(bad.error.details[0].row, 2);
-    assert.equal(await LedgerBatch.countDocuments(), before);
+    assert.deepEqual(await counts(), before);
   });
 
   await t.test('10,000-row CSV through HTTP, calculation and commit', async () => {
-    const csv = 'txnDate,vendorName,rawAmount\n' + '2026-07-01,Demo Freight,1\n'.repeat(10000);
-    const start = performance.now();
-    const { data } = await file(csv, 'volume.csv', 201);
-    const elapsed = Math.round(performance.now() - start);
-    assert.equal(data.summary.calculatedRows, 10000);
-    assert.equal(data.summary.estimatedEmissionsKgCo2e, 4200);
-    assert.equal(await LedgerTransaction.countDocuments({ batchId: data.batchId }), 10000);
-    t.diagnostic('10,000 rows saved in ' + elapsed + ' ms (local target under 5000 ms)');
+    const timings = [];
+    for (let run = 1; run <= 3; run++) {
+      const csv = 'externalTxnId,txnDate,vendorName,description,rawAmount,taxAmount,currency\n' +
+        Array.from({ length: 10000 }, (_, i) => [
+          'BENCH-' + run + '-' + i, '2026-07-' + String(1 + i % 31).padStart(2, '0'),
+          'Vendor ' + i % 100, i % 2 ? 'Freight' : 'Packaging', 110 + i % 10, 10, 'INR',
+        ].join(',')).join('\n');
+      const start = performance.now();
+      const { data } = await file(csv, 'volume-' + run + '.csv', 201);
+      const elapsed = performance.now() - start;
+      timings.push(elapsed);
+      t.diagnostic('10,000 rows run ' + run + ': ' + elapsed.toFixed(1) + ' ms');
+      assert.equal(data.summary.calculatedRows, 10000);
+      assert.equal(data.summary.duplicateRows, 0);
+      assert.equal(data.summary.calculatedSpendAmount, 1045000);
+      assert.equal(data.summary.estimatedEmissionsKgCo2e, 350500);
+      assert.equal(await LedgerTransaction.countDocuments({ batchId: data.batchId }), 10000);
+      assert.equal(await AuditLog.countDocuments({ targetId: data.batchId, actionType: 'BATCH_UPLOADED' }), 1);
+    }
+    const median = [...timings].sort((a, b) => a - b)[1];
+    t.diagnostic('Median ' + median.toFixed(1) + ' ms, under 5000 ms: ' + timings.filter(ms => ms < 5000).length + '/3');
+    assert.ok(timings.every(ms => ms < 5000), 'Each measured upload must finish in under five seconds');
   });
-
   await t.test('TC-22 maximum valid row count persists through the last chunk', async () => {
     const csv = 'txnDate,vendorName,rawAmount\n' + '2026-07-02,Max Freight,1\n'.repeat(25000);
     const { data } = await file(csv, 'maximum.csv', 201);
@@ -201,6 +255,9 @@ test('Step 6 ledger ingestion and atomic persistence', async t => {
     assert.deepEqual(saved.map(r => r.reviewReason), ['AMBIGUOUS_FACTOR', 'CURRENCY_MISMATCH', 'NONE']);
     assert.equal(saved[0].cleanedAmount, 100);
     assert.equal(saved[0].mappedCategory, 'FREIGHT_LOGISTICS');
+    assert.equal(saved[1].estimatedEmissionsKgCo2e, 0);
+    assert.equal(saved[1].currency, 'USD');
+    assert.equal(saved[1].calculationStatus, 'NEEDS_REVIEW');
     assert.equal(data.summary.estimatedEmissionsKgCo2e, 68);
     const persisted = await LedgerBatch.findById(data.batchId).lean();
     assert.equal(persisted.summary.grossSpendAmount, null);

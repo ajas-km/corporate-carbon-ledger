@@ -240,3 +240,17 @@ This walkthrough only reads existing data. Sign in to the same organization used
 4. Search by invoice, vendor, description or account code. Combine status, category, currency and period as needed. Try a nonexistent invoice and reset. Previous and Next appear above 25 rows. Auditors can browse Batches and Transactions without Upload.
 
 GET /api/v1/ledger/batches accepts reportingPeriod and status. GET /api/v1/ledger/transactions accepts reportingPeriod, batchId, calculationStatus, mappedCategory, currency, vendor and search. Search terms are case-insensitive literal text. Both lists accept page (default 1) and limit (default 25, maximum 100). History uses newest upload first, batch rows use original file order and the combined list uses descending transaction date. Summary cards describe whole batches. Detail views read saved evidence without recalculating.
+
+## Verify Phase 1B Step 8
+
+Start Docker Desktop and ensure the local replica set is running. From the repository root run the following.
+
+~~~powershell
+npm --prefix backend run check:phase1b
+~~~
+
+Expect 18 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage and three timed 10,000-row runs under 5,000 ms each. The suite creates a temporary local database and removes it afterwards. It requires no personal login and does not upload into the normal application workspace.
+
+Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
+
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.

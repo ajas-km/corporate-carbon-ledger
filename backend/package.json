@@ -15,7 +15,8 @@
     "check:duplicates": "node --test integration/duplicates.test.js",
     "check:cleaning": "node --test integration/cleaning.test.js",
     "check:classification": "node --test integration/classification.test.js",
-    "check:calculation": "node --test integration/ingestion.test.js"
+    "check:calculation": "node --test integration/ingestion.test.js",
+    "check:phase1b": "node --test --test-concurrency=1 test/importRow.test.js test/classification.test.js integration/ingestion.test.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

@@ -47,8 +47,8 @@ Step 6 serializes same-organization imports using a transactional organization v
 
 ## Factor governance and upload performance
 
-Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The local 10,000-row test uses a small repeated CSV record and is close to the five-second target. Review the pinned Multer dependency during routine dependency updates.
+Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
 
 ## Ledger read performance
 
-Before production, measure scoped literal search, page sizes and deep pagination with representative data. Evaluate indexed search and cursor pagination if needed. Recheck import latency under sustained load. Local 10,000-row runs have varied across the five-second target.
+Before production, measure scoped literal search, page sizes and deep pagination with representative data. Evaluate indexed search and cursor pagination if needed. Recheck import latency under sustained load. Local imports met the target after Step 8 optimization. Retest with customer-like data and production infrastructure before relying on these results.
