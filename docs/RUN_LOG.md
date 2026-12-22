@@ -216,3 +216,12 @@ A temporary single-run probe initially used a three-run median index. After corr
 
 - npm --prefix backend run check:phase1b passed 18/18. npm --prefix backend test passed 44/44. npm --prefix backend run test:db passed 36/36. npm --prefix backend run test:browser passed 1/1 including production build, desktop and mobile Edge flows. No skips. npm --prefix frontend run typecheck passed.
 - Await owner verification before PR review or Phase 1C. Representative customer coverage and production performance remain unverified.
+
+### Phase 1B final review
+
+Owner verified Step 8 at cd1617a. Fetched origin/main (6fa053b) and origin/feat/phase-1b-ledger (cd1617a), confirmed ancestry and reviewed the nine commits and 40-file change set. git diff --check passed. No environment files, private PDFs or local dependency folders were added. Opened [draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) against main. Hold merge for the following findings.
+
+1. Direct JSON uploads serialize already parsed rows in backend/src/routes/uploads.js. A local conversion and parser probe with taxAmount 1e400 reproduced a file validation error but direct-path conversion to null and then zero tax. Reject non-finite input before this conversion and test both paths through HTTP.
+2. backend/src/services/ledger.js converted the valid-looking numeric string 9007199254740993 to 9007199254740992. Agree on safe monetary bounds or exact decimal handling, then add tests for accepted and rejected values including unchanged database counts after rejection.
+
+Final checks at cd1617a used isolated test databases. npm --prefix backend test passed 44/44, npm --prefix backend run test:db passed 36/36, npm --prefix backend run test:browser passed 1/1 and npm --prefix frontend run typecheck passed. npm --prefix backend run check:phase1b passed 18/18 with 10,000-row imports at 1629.3, 1314.3 and 1154.5 ms. The database rerun measured 1248.1, 1102.1 and 1182.1 ms. No skips. node scripts/check-health.mjs confirmed both endpoints connected. These passing suites do not cover the two review probes. TC-11 and TC-18 still need Phase 1C endpoints and TC-14 needs the Phase 1E rule creation endpoint.

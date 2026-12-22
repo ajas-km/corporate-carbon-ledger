@@ -2,7 +2,7 @@
 
 ## Resume here · Phase 1B
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. On feat/phase-1b-ledger the owner verified Steps 1–7 through f63eac5 and approved D17–D18. **Next action** — Wait for owner verification of Step 8 before the Phase 1B pull request or Phase 1C. See the Step 8 checks in README and RUN_LOG. Uploads now persist in the signed-in organization. Use npm --prefix backend run check:phase1b for isolated checks.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. On feat/phase-1b-ledger the owner verified Steps 1–8 through cd1617a and approved D17–D18. **Next action** — Review [draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) and the two numeric input findings before merge. No merge or Phase 1C implementation yet. See the Step 8 checks in README and RUN_LOG. Uploads now persist in the signed-in organization. Use npm --prefix backend run check:phase1b for isolated checks.
 
 Read [D1–D18](DECISIONS.md), the [eight checkpoints](../IMPLEMENTATION_PLAN.md#1b--ledger-and-calculation), the matrix and run log. Inspect frontend/AGENTS.md, the current workspace, session permissions, /org/current, and prototype/index.html. The source PDFs are corporate_carbon_ledger_standalone_prd.pdf and corporate_carbon_ledger_prd_v4_0.pdf. Refer to §§6–7, 15–19 and Appendices A–B as needed.
 

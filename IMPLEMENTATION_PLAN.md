@@ -103,11 +103,13 @@ Follow [D4 and D7–D12](docs/DECISIONS.md). Stop for owner verification after e
 - [x] **5. Classification.** Owner verified 9263624. Apply priority, tenant tie-breaks, exact codes, normalized whole words and RE2. Use the first match and send unresolved or below-0.75 cases to review. AI is reserved for production.
 - [x] **6. Calculation and persistence.** Owner verified 98b2a97. Select period-end factors by category, country and currency. Save factor snapshots, kg and tonnes, and separate spend totals and coverage per currency. Flag unavailable factors. Wire the real upload pipeline and verify rollback, tenant isolation and audit events.
 - [x] **7. Ledger views.** Owner verified f63eac5. Show results, history, filters and transaction details. Keep pending and excluded rows visible and distinguish spend by currency.
-- [ ] **8. Integration testing.** Automated checks run, awaiting owner verification. Reconcile the fixture row by row. Exercise file limits, replay, mixed currencies, out-of-period rejection and the 10,000-row processing target under five seconds. Record results and outstanding checks.
+- [x] **8. Integration testing.** Owner verified cd1617a. Reconcile the fixture row by row. Exercise file limits, replay, mixed currencies, out-of-period rejection and the 10,000-row processing target under five seconds. Record results and outstanding checks.
 
 Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yield five calculated, one excluded and one pending. Gross spend ₹24,03,600, eligible ₹17,22,050, calculated ₹15,41,650, coverage 89.52%, gross **836.1695 tCO₂e**.
 
 [Step 8 evidence](docs/RUN_LOG.md#phase-1b-step-8-integration-testing) — TC-03, 10, 12, 13, 20, 22 and Appendix A.3 passed. TC-11 ingestion passed, manual categorization denial and exclusion success require Phase 1C. TC-14 runtime passed, rule creation through the admin API requires Phase 1E. Keep both full cases open until those endpoints are tested.
+
+**Final review** — [Draft PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) is open. Hold merge pending the numeric overflow and monetary precision findings in [the review log](docs/RUN_LOG.md#phase-1b-final-review). All eight owner checks are complete.
 
 ### 1C · Review, analytics and reports
 

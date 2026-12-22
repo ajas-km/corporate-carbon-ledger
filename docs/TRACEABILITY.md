@@ -57,7 +57,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | --- | --- | --- | --- | --- | --- |
 | S11 | FR-ING-01 | P0 | 1B | Submit CSV, JSON and sample → accept valid inputs up to 10 MB and 25,000 rows | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S11 | FR-ING-02 | P0 | 1B | Submit two batches → distinct codes and traceable metadata | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
+| S11 | FR-ING-03 | P0 | 1B | Omit date, vendor or amount or corrupt a number → explain failure and preserve prior batches | Standard cases passed. [Review findings](RUN_LOG.md#phase-1b-final-review) open for overflow and precision |
 | S11 | FR-ING-04 | P0 | 1B | Repeat a row within and across uploads → SHA-256 distinguishes occurrences and flags replay | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S11 | FR-ING-05 | P1 | 1B | Load bundled sample → same processing path as upload | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S11 | FR-CLN-01 | P0 | 1B | Toggle tax exclusion → subtract tax only when enabled and floor at zero | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
