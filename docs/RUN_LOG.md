@@ -243,3 +243,12 @@ The owner approved merging PR #2 and stopping before Phase 1C. Marked it ready f
 - git fetch origin main, git switch main and git merge --ff-only origin/main synchronized the workspace. git diff --exit-code 8e1f963 HEAD showed identical trees. git status -sb was clean.
 - node scripts/check-health.mjs initially reported ECONNREFUSED on port 5000. docker compose ps showed healthy MongoDB and netstat confirmed both listeners. The retry passed directly and through the frontend proxy without intervention. No reseeding or configuration changes.
 - Regression evidence remains recorded under the numeric fixes above. No full suite rerun during the merge. TC-11 and TC-18 remain due in Phase 1C and TC-14 in Phase 1E.
+
+## Phase 1C Step 1 · Review queue
+
+- Owner approved the ten checkpoints and D20–D27. Fetched main and created feat/phase-1c-review-analytics from fc9b94f. Read the installed Next.js client component guide under docs/app/getting-started after the numbered path was absent. An initial edit script failed on newline escaping before writing files. Corrected the script and reapplied.
+- Reused scoped ledger reads and added exact batch-code filtering. Pending rows show age since import and review cause. Review actions are disabled for reviewers and absent for auditors. No decision writes or history storage yet.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:browser passed with an isolated production build, Edge and temporary MongoDB. Added immediate badge refresh after upload and reran npm --prefix frontend run typecheck and test:browser successfully (1/1). Coverage includes badge refresh, batch and invoice filtering, detail, disabled actions, retained search and mobile auditor access.
+- node scripts/check-health.mjs connected directly and through Next.js. Normal demo data untouched. Awaiting manual verification before commit, push or Step 2. TC-11 and TC-18 remain open, TC-14 creation validation remains due in Phase 1E.
+
+Owner manually verified Step 1 and authorized commit, push and Step 2 only.

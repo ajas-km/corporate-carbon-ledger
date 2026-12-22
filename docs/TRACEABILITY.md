@@ -73,7 +73,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Step 7 ledger filters passed, Phase 1C review pending |
+| S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Step 1 pending queue uses fixed NEEDS_REVIEW with batch code, period, category, currency, vendor and search. Owner verified |
 | S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Pending |
 | S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Pending |
 | S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Pending |
@@ -203,10 +203,10 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
 | S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
-| S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Pending |
+| S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Step 1 inspection owner verified |
 | S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | Pending |
 | S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | Pending |
-| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Pending |
+| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Step 1 import age and pending count owner verified |
 | S34 | FR-CLS-09 | P2 | Later | Related rule suggestions | Deferred |
 | S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |

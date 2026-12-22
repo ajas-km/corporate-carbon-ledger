@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
 import Brand from './Brand';
-import Ledger from './Ledger';
+import Ledger, { Review, PendingCount } from './Ledger';
 
 const roles: Record<string, string> = {
   SYSTEM_ADMIN: 'System administrator', ORG_ADMIN: 'Organization administrator',
@@ -57,12 +57,11 @@ export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger'] : []), ...(allowed('users.manage') ? ['Team'] : []),
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
+  const [uploadVersion, setUploadVersion] = useState(0);
   const upcoming = [
-
-    ...(allowed('ledger.review') ? [['Review', 'Resolve transactions that need a decision.']] : []),
     ['Hotspots', 'Explore emissions by supplier and category.'],
     ['Treasury', allowed('treasury.retire') ? 'Manage the budget and simulate retirements.'
       : allowed('treasury.quote') ? 'Browse projects and preview quotes.' : 'View simulated retirement history.'],
@@ -72,7 +71,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
     <aside className="rail">
       <Brand/>
       <nav aria-label="Workspace">{tabs.map(label => <button key={label}
-        aria-current={tab === label ? 'page' : undefined} onClick={() => setTab(label)}>{label}</button>)}</nav>
+        aria-current={tab === label ? 'page' : undefined} onClick={() => setTab(label)}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
       <button className="exit" onClick={signOut}>Sign out</button>
     </aside>
     <div className="content">
@@ -90,7 +89,8 @@ export default function Workspace({ identity, signOut, error }: Props) {
         <h2>Upcoming features for your role</h2>
         <div className="features">{upcoming.map(([name, description]) =>
           <section key={name} className="panel"><b>{name}</b><p>{description}</p></section>)}</div>
-      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canUpload={canUpload}/> : tab === 'My account' ? <section className="panel">
+      </> : tab === 'Ledger' && allowed('ledger.read') ? <Ledger canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> : tab === 'Review' && allowed('ledger.read') ?
+        <Review canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
       </section> : <Directory key={tab} members={tab === 'Team'}/>}

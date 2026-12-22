@@ -109,9 +109,24 @@ Gate — TC-03, 10, 11, 12, 13, 14, 20, 22 and v4.0 Appendix A.3. Seven rows yie
 
 [Step 8 evidence](docs/RUN_LOG.md#phase-1b-step-8-integration-testing) — TC-03, 10, 12, 13, 20, 22 and Appendix A.3 passed. TC-11 ingestion passed, manual categorization denial and exclusion success require Phase 1C. TC-14 runtime passed, rule creation through the admin API requires Phase 1E. Keep both full cases open until those endpoints are tested.
 
-**Final review** — [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Both [numeric review findings](docs/RUN_LOG.md#phase-1b-numeric-validation-fixes) were fixed and retested. Phase 1C awaits separate approval. All eight owner checks are complete.
+**Final review** — [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Both [numeric review findings](docs/RUN_LOG.md#phase-1b-numeric-validation-fixes) were fixed and retested. Phase 1C planning is approved. All eight owner checks are complete.
 
 ### 1C · Review, analytics and reports
+
+Approved sequence under D20–D27. Test and pause for manual verification at each checkpoint before committing and pushing.
+
+1. Review queue, pending count, filters, age, inspection and disabled actions. Implemented and owner verified.
+2. Individual decisions, recorded deferral, impact preview, evidence and TC-11.
+3. Atomic bulk review with selection validation, shared reason and one linked audit event.
+4. Batch recalculation, forced override safeguards and historical evidence.
+5. Scoped analytics backend including per-currency coverage, budget and simulated retirement fixtures.
+6. Responsive overview with period selection, disclosures and empty states.
+7. Category and vendor rankings, cumulative shares and supporting transaction drill-down.
+8. Compatible period comparisons with coverage, method and scope warnings.
+9. CSV and JSON reports, controlled governance export, privacy warnings and audit events.
+10. Isolated integration, regression, accessibility, performance and usability checks before draft PR.
+
+Phase exit criteria
 
 - [ ] Add single and bulk categorization and exclusion, mandatory reasons per D6, notes, actor history and recalculation. Test manual decisions and factor history across reruns.
 - [ ] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.

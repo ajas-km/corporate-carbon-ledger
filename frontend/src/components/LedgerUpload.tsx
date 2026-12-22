@@ -23,7 +23,9 @@ function periodRange(year: string, period: string) {
 
 export type OpenRows = (batch: Batch, status?: string) => void;
 
-export default function LedgerUpload({ openRows }: { openRows: OpenRows }) {
+type UploadProps = { openRows: OpenRows; onUploaded: () => void };
+
+export default function LedgerUpload({ openRows, onUploaded }: UploadProps) {
   const [defaults, setDefaults] = useState<Defaults>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -43,10 +45,10 @@ export default function LedgerUpload({ openRows }: { openRows: OpenRows }) {
   if (error) return <div role="alert">{error}
     <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
   </div>;
-  return defaults ? <UploadSettings {...defaults} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
+  return defaults ? <UploadSettings {...defaults} onUploaded={onUploaded} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
 }
 
-function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows }: Defaults & { openRows: OpenRows }) {
+function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows, onUploaded }: Defaults & UploadProps) {
   const [sample, setSample] = useState(false);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
@@ -80,6 +82,7 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows }: Default
       }
       const result = await api<Batch>('ledger/batches/' + (sample ? 'sample' : 'upload'), body);
       setSaved(result.data);
+      onUploaded();
       setFile(undefined);
     } catch (err) {
       if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();

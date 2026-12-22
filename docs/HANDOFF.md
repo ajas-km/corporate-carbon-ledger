@@ -1,12 +1,12 @@
 # Project handoff
 
-## Phase 1B merged · paused before Phase 1C
+## Phase 1C Step 1 · verified
 
-[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Wait for explicit approval before starting Phase 1C.
+[Phase 1A PR #1](https://github.com/ajas-km/corporate-carbon-ledger/pull/1) merged into main at 6fa053b. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. All eight checkpoints were manually verified. The merged tree matches 8e1f963 including both numeric fixes. Documentation PR #3 merged at fc9b94f. The owner approved all ten Phase 1C checkpoints and D20–D27. The owner verified Step 1 and approved Step 2 only.
 
 ### Fresh chat starting point
 
-- Use the existing local internship workspace and branch feat/phase-1b-ledger. Verify git status -sb, git log -1 and the health endpoints. Preserve demo data. Check for a pending documentation PR before resuming.
+- Use the existing local internship workspace and branch feat/phase-1c-review-analytics. Verify git status -sb, git log -1 and the health endpoints. Preserve demo data. Review is read-only. History is a placeholder. Queue age uses transaction creation time for initial ingestion.
 - All eight checkpoints are owner verified. [Numeric fixes and results](RUN_LOG.md#phase-1b-numeric-validation-fixes) cover direct API overflow, CSV and JSON precision, rollback and the 10,000-row benchmark. Test command from the root is npm --prefix backend run check:phase1b. It uses a temporary Docker database. Normal browser uploads persist.
 - Before changes, read this file, IMPLEMENTATION_PLAN.md, DECISIONS.md, TRACEABILITY.md, RUN_LOG.md, PRODUCTION_UPGRADES.md, README.md and applicable AGENTS.md. Original private PDFs are in the sibling folder ../New folder/final. Never commit source PDFs or environment files.
 - Preserve architecture, data and UI. Explain each step first. Present options, tradeoffs and a recommendation for material new decisions. Use the documented approvals. Test, update records, push checkpoints and pause for manual verification. Keep MVP classification rule-based and AI for production.

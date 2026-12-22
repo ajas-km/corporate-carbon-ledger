@@ -20,7 +20,7 @@ const transactions = page.extend({
   calculationStatus: z.enum(LedgerTransaction.schema.path('calculationStatus').enumValues).optional(),
   mappedCategory: z.enum([...categories, 'UNMAPPED']).optional(),
   currency: z.enum(currencies).optional(),
-  vendor: term, search: term,
+  vendor: term, search: term, batchCode: term,
 });
 
 async function sendPage(req, res, Model, filter, sort, page, limit, enrich) {
@@ -53,7 +53,12 @@ export async function listBatches(req, res) {
 }
 
 export async function listTransactions(req, res) {
-  const { page, limit, vendor, search, ...filter } = validate(transactions, req.query);
+  const { page, limit, vendor, search, batchCode, ...filter } = validate(transactions, req.query);
+  if (batchCode) {
+    const batch = await LedgerBatch.findOne({ ...req.scope, batchCode: batchCode.toUpperCase() }).select('_id').lean();
+    filter.batchId = batch && (!filter.batchId || filter.batchId.toLowerCase() === String(batch._id))
+      ? batch._id : { $in: [] };
+  }
   if (vendor) filter.vendorName = new RegExp(RegExp.escape(vendor), 'i');
   if (search) {
     const literal = new RegExp(RegExp.escape(search), 'i');

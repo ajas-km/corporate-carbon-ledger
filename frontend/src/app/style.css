@@ -133,3 +133,6 @@ footer span { padding: 0 6px; }
   .ledgerRow > span:last-child { grid-column: 1 / -1; }
   .invoice { padding: 0 16px 16px; }
 }
+
+.queueCount { display: inline-block; margin-left: 6px; padding: 2px 8px; background: #d9f3d8; color: #143a34; border-radius: 20px; font-size: 13px; }
+.invoice .basis button:disabled { margin: 4px 6px 0 0; background: white; color: #536e66; cursor: not-allowed; }

@@ -144,6 +144,7 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await select('Source', 'sample');
     await click('Upload ledger');
     await heading('Ledger upload complete');
+    await page.locator('nav .queueCount').filter({ hasText: /^\s*1$/ }).waitFor();
     await page.getByText('836.1695 tCO₂e').waitFor();
     await page.getByText(/89\.52%/).waitFor();
     await click('Prepare another upload');
@@ -198,6 +199,26 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByText(/16 transactions/).waitFor();
     t.diagnostic('History, count drill-down, factor evidence, review reason, empty state and filter restoration passed');
     await fits();
+    await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+    await heading('Review queue');
+    const pending = page.locator('.ledgerRow').filter({ hasText: 'INV-1006' });
+    await pending.first().waitFor();
+    const code = await pending.first().locator('small').nth(1).innerText();
+    await page.getByLabel('Batch code', { exact: true }).fill(code);
+    await page.getByLabel('Search', { exact: true }).fill('INV-1006');
+    await click('Apply filters');
+    await page.getByText(/1 transaction ·/).waitFor();
+    await pending.click();
+    await dialog.getByText(/Imported /).waitFor();
+    for (const name of ['Categorize', 'Exclude', 'Defer']) {
+      assert.ok(await dialog.getByRole('button', { name, exact: true }).isDisabled());
+    }
+    await click('Close');
+    await click('Review History');
+    await heading('Review History');
+    await click('Needs Review');
+    assert.equal(await page.getByLabel('Search', { exact: true }).inputValue(), 'INV-1006');
+    await fits();
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -246,7 +267,14 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
       assert.ok(nav.includes('Ledger'));
-      assert.equal(await page.getByText('Review', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
+      assert.ok(nav.includes('Review'));
+      await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+      await heading('Review queue');
+      await page.locator('.ledgerRow').first().click();
+      await page.getByRole('dialog').getByText(/Imported /).waitFor();
+      assert.equal(await page.getByText('Review actions', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
+      await fits();
+      await click('Close');
       if (role === 'AUDITOR_VIEWER') {
         await click('Ledger');
         await heading('Batch history');

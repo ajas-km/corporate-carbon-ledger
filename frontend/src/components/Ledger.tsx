@@ -5,7 +5,7 @@ import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 type HistoryItem = Batch & { _id: string; createdAt: string; uploaderName: string | null; errorLog: string[] };
 type Transaction = {
   _id: string; rowNumber: number; externalTxnId: string; vendorName: string; description: string;
-  txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
+  createdAt: string; txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
   cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
@@ -59,7 +59,7 @@ function useLedger<T>(path: string) {
   return { ...current, feedback };
 }
 
-export default function Ledger({ canUpload }: { canUpload: boolean }) {
+export default function Ledger({ canUpload, onUploaded }: { canUpload: boolean; onUploaded: () => void }) {
   const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
   const [history, setHistory] = useState<Filters>({});
   const [transactions, setTransactions] = useState<Filters>({});
@@ -76,16 +76,48 @@ export default function Ledger({ canUpload }: { canUpload: boolean }) {
         onClick={() => setView(item)}>{item}</button>)}
       <small>Illustrative data</small>
     </div>
-    {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows}/> :
+    {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows} onUploaded={onUploaded}/> :
       view === 'Batches' ? <List key="history" history filters={history} update={setHistory} openRows={openRows}/> :
       <List key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
         clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
   </div>;
 }
 
-function List({ history, filters, update, batch, clearBatch, openRows }: {
-  history?: boolean; filters: Filters; update: (next: Filters) => void; batch?: Batch;
-  clearBatch?: () => void; openRows: OpenRows;
+export function PendingCount() {
+  const { total } = useLedger<Transaction[]>('transactions?calculationStatus=NEEDS_REVIEW&limit=1');
+  return total == null ? null : <span className="queueCount"> {total}</span>;
+}
+
+function queueAge(createdAt: string) {
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 60000));
+  if (!Number.isFinite(minutes)) return 'Queue age unavailable';
+  if (minutes < 1) return 'Queued just now';
+  if (minutes < 60) return 'Pending for ' + minutes + ' min';
+  if (minutes < 1440) return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
+  const days = Math.floor(minutes / 1440);
+  return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+}
+
+export function Review({ canReview }: { canReview: boolean }) {
+  const [past, setPast] = useState(false);
+  const [filters, setFilters] = useState<Filters>({});
+  return <div className="ledger">
+    <div className="ledgerNav" role="group" aria-label="Review views">
+      <button aria-pressed={!past} onClick={() => setPast(false)}>Needs Review</button>
+      <button aria-pressed={past} onClick={() => setPast(true)}>Review History</button>
+      <small>{canReview ? 'Preview only · Changes disabled' : 'Read-only access'}</small>
+    </div>
+    {past ? <section className="panel"><h2>Review History</h2>
+      <p>Decision history will be available when manual review is enabled.</p></section> :
+      <List review={canReview ? 'preview' : 'read'} filters={filters} update={setFilters}/>}
+  </div>;
+}
+
+type ReviewMode = 'preview' | 'read';
+
+function List({ history, review, filters, update, batch, clearBatch, openRows }: {
+  history?: boolean; review?: ReviewMode; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+  clearBatch?: () => void; openRows?: OpenRows;
 }) {
   const [selected, setSelected] = useState<string>();
   const page = Number(filters.page || 1);
@@ -97,6 +129,7 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
     }
   }, [page, batch?.batchId]);
   const params = new URLSearchParams(filters);
+  if (review) params.set('calculationStatus', 'NEEDS_REVIEW');
   if (batch) params.set('batchId', batch.batchId);
   const { data, feedback, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
     (history ? 'batches?' : 'transactions?') + params);
@@ -104,7 +137,8 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
   const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
-    <h2 ref={title} tabIndex={-1}>{history ? 'Batch history' : 'Transactions'}</h2>
+    <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {review && <p>Open a transaction to see why it needs review. Queue age starts at import.</p>}
     {batch && <div className="record">
       <div><b>{batch.fileName} · {batch.reportingPeriod}</b><small>{batch.batchCode}</small></div>
       <button onClick={clearBatch}>All batches</button>
@@ -119,10 +153,11 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
     }}>
       {!batch && <label>Reporting period<input name="reportingPeriod" placeholder="2026-Q3 or 2026-09"
         pattern="[0-9]{4}-(Q[1-4]|0[1-9]|1[0-2])" title="Use YYYY-Q1 to YYYY-Q4 or YYYY-MM" defaultValue={filters.reportingPeriod}/></label>}
+      {review ? <label>Batch code<input name="batchCode" placeholder="BATCH-…" maxLength={120} defaultValue={filters.batchCode}/></label> :
       <label>Status<select name={status} defaultValue={filters[status]}>
         <option value="">All statuses</option>
         {choices.map(s => <option key={s} value={s}>{label(s)}</option>)}
-      </select></label>
+      </select></label>}
       {!history && <>
         <label>Category<select name="mappedCategory" defaultValue={filters.mappedCategory}>
           <option value="">All categories</option>
@@ -140,12 +175,12 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
     {!data ? feedback : <>
       <p role="status">{total} {history ? (total === 1 ? 'batch' : 'batches') : (total === 1 ? 'transaction' : 'transactions')} · {history ? 'Newest upload first' :
         batch ? 'File order' : 'Latest transaction date first'}</p>
-      {!data.length && <p>{Object.keys(filters).length ? 'No matches. Try resetting the filters.' : 'No records yet.'}</p>}
+      {!data.length && <p>{Object.keys(filters).length ? 'No matches. Try resetting the filters.' : review ? 'No transactions need review.' : 'No records yet.'}</p>}
       {data.map(item => 'batchCode' in item ?
         <article className="batchCard" key={item._id}>
           <div className="record"><b>{item.uploaderName ?? 'Unknown user'} · {new Date(item.createdAt).toLocaleString()}</b>
             <span>{label(item.status)}</span></div>
-          {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) ?
+          {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) && openRows ?
             <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/> :
             <p>{item.fileName} · {item.batchCode} · {item.reportingPeriod} · {item.errorLog.join(' ')}</p>}
         </article> :
@@ -153,7 +188,8 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
           <span><b>{item.externalTxnId || 'Row ' + item.rowNumber} · {item.vendorName}</b>
             <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
             {!batch && <small>{item.batch?.batchCode}</small>}</span>
-          <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small></span>
+          <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
+            {review && <small>{queueAge(item.createdAt)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
           <span>{item.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e <b aria-hidden="true">›</b></span>
         </button>)}
@@ -163,11 +199,11 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
         <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
       </div>}
     </>}
-    {selected && <Detail id={selected} close={() => setSelected(undefined)}/>}
+    {selected && <Detail review={review} id={selected} close={() => setSelected(undefined)}/>}
   </section>;
 }
 
-function Detail({ id, close }: { id: string; close: () => void }) {
+function Detail({ id, close, review }: { review?: ReviewMode; id: string; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
   useEffect(() => {
@@ -187,6 +223,15 @@ function Detail({ id, close }: { id: string; close: () => void }) {
       <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
       </div>
+      {review && <p>{queueAge(row.createdAt)} · Imported {new Date(row.createdAt).toLocaleString()}</p>}
+      {review === 'preview' && <div className="basis">
+        <b>Review actions</b>
+        <p>Preview only. Decisions cannot be submitted yet.</p>
+        {row.rawAmount <= 0 ? <p>Zero or negative spend can only be excluded.</p> :
+          <button disabled>Categorize</button>}
+        <button disabled>Exclude</button>
+        <button disabled>Defer</button>
+      </div>}
       <dl>
         <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>
         <dt>Tax reported</dt><dd>{money(row.taxAmount, row.currency)}</dd>

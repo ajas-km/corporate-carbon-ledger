@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C has not started. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -254,3 +254,13 @@ Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 
 The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.
+
+## Verify Phase 1C Step 1
+
+1. Sign in at http://127.0.0.1:3000/login with an existing reviewer account. Use an organization with the Phase 1B sample. Avoid uploading another copy.
+2. Open Review → Needs Review. Compare the navigation count to the unfiltered queue. Search for INV-1006 and apply filters. The badge always counts the whole organization.
+3. Open the pending invoice. Check the import age, unmatched category explanation, INR 1,80,400 cleaned spend and zero contribution. Categorize, Exclude and Defer should be disabled.
+4. Close details, filter by the displayed batch code, try a nonexistent invoice and reset. Switch to Review History and back. History is a placeholder until decisions exist.
+5. With an existing auditor account, verify that the same queue is readable and action buttons are absent. An organization without pending rows should show an empty queue.
+
+No review submission is available. Normal ledger uploads still persist. Verify before Step 2.
