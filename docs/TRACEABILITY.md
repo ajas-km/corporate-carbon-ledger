@@ -2,6 +2,8 @@
 
 [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 passed for individual decisions. TC-18 export passed in Phase 1C Step 9. TC-14 requires the Phase 1E rule creation API.
 
+[Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. TC-07 requires a repeat with the Phase 1D simulated retirement workflow.
+
 Each **page + ID** identifies one check. S refers to the 49-page standalone PRD and E to the 60-page consolidated v4.0. Page numbers use the printed page where the entry begins. The standalone catalogue reuses 16 functional IDs from pages 11–14 on pages 33–37. Test both meanings independently.
 
 The table covers 254 source entries. Seven P2 entries are deferred. The remaining 247 include overlapping goals, requirements, scenarios and tests. They are not 247 separate features. A dash indicates no assigned priority. The approved plan includes P0 and P1 despite the narrower minimum release language on S30.
@@ -347,7 +349,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Step 9 implemented and owner verified |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Ledger filters rejected invalid shapes in Step 7. [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |
 
-## Draft PR #4 corrections
+## PR #4 corrections
 
 | Decision | PRD evidence | Regression coverage |
 |---|---|---|

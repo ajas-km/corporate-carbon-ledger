@@ -341,3 +341,10 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 - Added unresolved vendor evidence, kg-based reporting, operational response filtering, typed direct CSV records and resolved-period navigation. Covered both vendor directions, mixed coverage, tiny emissions and offset coverage, restricted history and nested responses, CSV metadata, failure handling and concurrent uploads.
 - The first Edge regression used Box supplier. The existing box rule classified that invoice, so the small-total assertion timed out. Changed the isolated vendor to North supplier in both quarters and retained Packaging only on the earlier invoice. The rerun and final dual-session walkthrough passed. No production rule changes.
 - Backend unit 48/48, isolated database 47/47 including injected export failure, benchmark 9/9 reads under 500 ms p95, frontend typecheck and production Edge passed. Both health endpoints connected. See PHASE_1C_VERIFICATION.md for timings. No demo data changes or new owner timings.
+
+## Phase 1C merge · 2026-12-23
+
+- [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. The owner verified corrections at 3420357. GitGuardian passed and GitHub reported clean mergeability before and after marking the draft ready.
+- GitHub confirmed the merge. Local and remote main advanced from fc9b94f to 60a17b3. The feature branch remains at 3420357 locally and remotely. The squash commit 60a17b3 and feature tip 3420357 share tree ecf15db942e269acce6ced8faa05d45e725cdab2.
+- Backend and frontend health endpoints connected. The pre-merge results in PHASE_1C_VERIFICATION.md apply to this identical tree. No new full test run was performed after merge.
+- Phase 1D has not started. Repeat TC-07 with its simulation and complete TC-14 via the Phase 1E rule creation API.
