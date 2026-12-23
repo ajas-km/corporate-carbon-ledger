@@ -45,7 +45,7 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica set', async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -118,6 +118,21 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    await click('Treasury');
+    await click('Set budget');
+    await page.getByLabel('Allocation').fill('100.123');
+    await page.getByLabel('Fiscal year').fill('FY2026-27');
+    await click('Save budget');
+    await page.getByText(/up to two decimals/).waitFor();
+    await click('Cancel');
+    await click('Set budget');
+    await page.getByLabel('Allocation').fill('500000.25');
+    await page.getByLabel('Fiscal year').fill('FY2026-27');
+    await click('Save budget');
+    await page.getByText('Budget saved.').waitFor();
+    await page.getByText(/5,00,000.25/).first().waitFor();
+    await fits();
+    await click('Overview');
     await click('Load sample ledger');
     await page.getByText(/7 illustrative invoices/).waitFor();
     await click('Overview');
@@ -409,6 +424,22 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
+      await click('Treasury');
+      await heading('Green treasury budget');
+      await fits();
+      if (role === 'TREASURY_MANAGER') {
+        await click('Edit budget');
+        assert.ok(await page.getByRole('combobox', { name: 'Currency' }).isDisabled());
+        assert.ok(await page.getByLabel('Fiscal year').isDisabled());
+        await page.getByLabel('Allocation').fill('1');
+        await click('Save budget');
+        await page.getByText(/cannot be less than spending/).waitFor();
+        await fits();
+        await click('Cancel');
+      } else {
+        await page.getByText(/read-only access to this budget/).waitFor();
+        assert.equal(await page.getByRole('button', { name: /Edit budget|Set budget/ }).count(), 0);
+      }
       assert.ok(nav.includes('Ledger'));
       assert.ok(nav.includes('Review'));
       await page.locator('nav button').filter({ hasText: /^Review/ }).click();

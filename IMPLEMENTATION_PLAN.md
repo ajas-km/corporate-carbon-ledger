@@ -139,7 +139,7 @@ Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a su
 Approved sequence (D42–D49). Verify each checkpoint separately.
 
 1. Budget API and audited updates — implemented and owner verified.
-2. Treasury navigation and budget UI.
+2. Treasury navigation and budget UI — owner verified.
 3. Local simulated provider and catalog API.
 4. Catalog interface and filters.
 5. Non-mutating quotes.

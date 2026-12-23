@@ -354,3 +354,9 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 Branched from verified main d5f6d57. Approved D42–D49. Implemented S13 FR-TRS-01 and S17 US-501 backend using E13 and E22. Organization-scoped updates and BUDGET_UPDATED snapshots commit together. Unchanged submissions skip the write. The dashboard and current organization share the remaining balance calculation.
 
 Backend unit suite passed 48/48. After sandbox loopback timeouts the isolated replica set suite passed 51/51 with local access, including role and tenant restrictions, numeric validation, spending locks, audit rollback and overview reconciliation. Both health endpoints connected. No demo changes. README contains manual checks. Owner manually verified Step 1. Pushed 90e43d9 with approval. Step 2 only is authorized.
+
+## Phase 1D Step 2 — Treasury navigation and budget UI
+
+Step 1 verification record pushed at 44a1716. Added a permission-aware Treasury tab, simulation notice, organization balances, budget editor and emissions context shared with Overview (S13, S17, S36 and E22). No catalog or retirement operations. No new production decisions.
+
+TypeScript passed. The first Edge test timed out finding the currency field by exact label. Switched the test to its accessible combobox role. Full production Next.js build and Edge suite passed on an isolated replica-set database, including desktop setup, validation, cancellation, mobile spending locks and read-only roles. Both health endpoints connected. Owner manually verified Step 2 and authorized commit, push and Step 3 only.

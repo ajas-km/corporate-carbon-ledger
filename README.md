@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 is implemented locally on feat/phase-1d-green-treasury from d5f6d57. D42–D49 approved. Owner verified Step 1 (90e43d9) and authorized Step 2 only. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Owner verified Step 2 Treasury navigation and budget UI and authorized Step 3 only. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -386,7 +386,7 @@ The command builds an isolated production copy and opens one practice window at 
 The first two timers start at the login request and end when the expected Gross estimate appears. The review timer runs from the loaded 50-row queue through its empty state. Send all three HUMAN lines and any issues. If a window was closed early, rerun for fresh tasks. For the visual check, try Tab, Enter and Escape, grayscale or high contrast, and native 200% browser zoom after recording the timings. Check that status labels, dialog focus, controls and report warnings are clear. Return zoom to 100% with Ctrl+0.
 ## Phase 1D Step 1 manual verification
 
-The budget API uses the existing session. No Treasury screen yet. Use a disposable test organization. Successful changes persist and create audit history. To avoid any demo writes, run the isolated HTTP scenarios from the project root with `node --test backend/integration/access.test.js`.
+The budget API uses the existing session. For the Treasury screen see Step 2 below. Use a disposable test organization. Successful changes persist and create audit history. To avoid any demo writes, run the isolated HTTP scenarios from the project root with `node --test backend/integration/access.test.js`.
 
 1. Sign in as an organization administrator at http://127.0.0.1:3000/login. Inspect `/api/v1/org/current` first. In the application tab's developer console define this helper.
 
@@ -406,3 +406,13 @@ async function testBudget(allocatedAmount) {
 5. Sign in as an analyst or auditor, redefine the helper and repeat the negative amount request. Expect 403 before validation. No credentials need to be copied.
 
 The PATCH body requires all three fields. Use INR, USD or EUR and consecutive FYyyyy-yy years. Send a nonnegative plain JSON number below 2^46 with at most two decimal places. Spending is server-controlled. After spending begins a lower allocation than spent or a currency or fiscal year change returns 422.
+
+## Phase 1D Step 2 manual verification
+
+Use a disposable organization for successful edits. Changes persist and create budget audit entries. To preserve your existing allocation, cancel the editor before saving.
+
+1. Sign in as an organization administrator or treasury manager. Choose a populated period in Overview and open Treasury. Check the simulation notice, fiscal year, currency, allocation, simulated spend and available amount. Compare all three emissions figures with Overview.
+2. Change the reporting period. The organization budget stays fixed. Return to Overview to check the same selection. Check the empty-period message using an empty month from Overview.
+3. Select Set budget or Edit budget. Try a negative allocation, 100.123 and a nonconsecutive year such as FY2026-29. Verify errors. Cancel and check the previous values remain.
+4. In a fresh test organization save INR 500000.25 for FY2026-27. Reopen Treasury after refresh and verify the available amount. Check Audit history as administrator. With existing spend the year and currency must stay locked and allocation must cover spending.
+5. Confirm analysts and auditors see read-only balances. At 375 px verify navigation, values and editor fit. No catalog, quote or retirement actions ship in this step.

@@ -9,7 +9,7 @@ const Hotspots = dynamic(() => import('./Hotspots'), { loading: () => <p role="s
 type Spend = {
   currency: string; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
 };
-type OverviewData = {
+export type OverviewData = {
   reportingPeriod: string | null; availablePeriods: string[]; hasLedgerData: boolean;
   emissions: {
     grossEstimatedTonnesCo2e: number | null; retiredOffsetsTonnesCo2e: number;
