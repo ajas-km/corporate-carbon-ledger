@@ -38,7 +38,7 @@ test('role and tenant boundaries on the local replica set', async t => {
   }
   async function request(actor, path, status, method = 'GET', body) {
     const response = await fetch(base + path, {
-      method, body: JSON.stringify(body),
+      method, body: typeof body === 'string' ? body : JSON.stringify(body),
       headers: { origin: config.origins[0], 'content-type': 'application/json',
         ...(actor && { cookie: actor.cookie }) },
     });
@@ -118,6 +118,23 @@ test('role and tenant boundaries on the local replica set', async t => {
     }
     assert.equal(await AuditLog.countDocuments(), 0);
   });
+  const budgetPath = '/org/treasury-budget';
+  const initial = { allocatedAmount: 500000, currency: 'INR', fiscalYear: 'FY2026-27' };
+  await t.test('budget rejects foreign scope, unauthorized roles and malformed money or years', async () => {
+    for (const actor of [analyst, auditor]) await request(actor, budgetPath, 403, 'PATCH', initial);
+    await request(system, budgetPath + '?organizationId=' + a.id, 403, 'PATCH', initial);
+    await request(admin, budgetPath, 403, 'PATCH', { ...initial, organizationId: b.id });
+    for (const change of [{ allocatedAmount: -1 }, { allocatedAmount: 2 ** 46 }, { allocatedAmount: 1.001 },
+      { allocatedAmount: '1' }, { spentAmount: 0 }, { currency: 'XYZ' }, { fiscalYear: 'FY2026-29' },
+      { fiscalYear: 'invalid' }, { fiscalYear: undefined }]) {
+      await request(finance, budgetPath, 400, 'PATCH', { ...initial, ...change });
+    }
+    for (const token of ['1.00000000000000001', '1e-400', '1e400']) {
+      await request(admin, budgetPath, 400, 'PATCH', JSON.stringify(initial).replace('500000', token));
+    }
+    assert.equal(await AuditLog.countDocuments(), 0);
+    assert.equal((await request(auditor, '/org/current', 200)).data.greenTreasuryBudget.remainingAmount, 0);
+  });
   await t.test('role changes take effect on current sessions, audit visibility stays local', async () => {
     const path = '/admin/users/' + analyst.id;
     await request(admin, path, 200, 'PATCH', { role: 'AUDITOR_VIEWER' });
@@ -142,5 +159,39 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
     assert.equal(await User.countDocuments({ organizationId: b._id, role: 'ORG_ADMIN', status: 'ACTIVE' }), 1);
     assert.equal(await AuditLog.countDocuments({ organizationId: b._id }), 1);
+  });
+  const events = { organizationId: a._id, actionType: 'BUDGET_UPDATED' };
+  await t.test('US-501: scoped budgets, unchanged retries and audited changes', async () => {
+    const expected = { ...initial, spentAmount: 0, remainingAmount: 500000 };
+    assert.deepEqual((await request(finance, budgetPath, 200, 'PATCH', initial)).data, expected);
+    await request(admin, budgetPath, 200, 'PATCH', initial);
+    assert.equal(await AuditLog.countDocuments(events), 1);
+    const log = await AuditLog.findOne(events).lean();
+    assert.equal(String(log.actorId), finance.id);
+    assert.equal(log.targetId, a.id);
+    assert.equal(log.beforeSnapshot.allocatedAmount, 0);
+    assert.deepEqual(log.afterSnapshot, expected);
+    await request(system, budgetPath, 200, 'PATCH', { ...initial, currency: 'USD', allocatedAmount: 0 });
+    assert.deepEqual((await request(auditor, '/org/current', 200)).data.greenTreasuryBudget, expected);
+    assert.equal((await Organization.findById(b.id)).greenTreasuryBudget.allocatedAmount, 0);
+  });
+  await t.test('D42: preserve spend, lock year and currency, reconcile cents with overview', async () => {
+    await Organization.updateOne({ _id: a.id }, { $set: { 'greenTreasuryBudget.spentAmount': 20.11 } });
+    for (const change of [{ allocatedAmount: 20.10 }, { currency: 'EUR' }, { fiscalYear: 'FY2027-28' }]) {
+      await request(admin, budgetPath, 422, 'PATCH', { ...initial, ...change });
+    }
+    assert.equal(await AuditLog.countDocuments(events), 1);
+    const result = await request(admin, budgetPath, 200, 'PATCH', { ...initial, allocatedAmount: 20.12 });
+    assert.equal(result.data.remainingAmount, 0.01);
+    assert.equal(result.data.spentAmount, 20.11);
+    assert.equal((await request(finance, '/analytics/overview', 200)).data.greenTreasury.remainingBudget, 0.01);
+    const exact = await request(admin, budgetPath, 200, 'PATCH', { ...initial, allocatedAmount: 20.11 });
+    assert.equal(exact.data.remainingAmount, 0);
+  });
+  await t.test('failed audit rolls back allocation', async t => {
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    await request(finance, budgetPath, 500, 'PATCH', initial);
+    assert.equal((await Organization.findById(a.id)).greenTreasuryBudget.allocatedAmount, 20.11);
+    assert.equal(await AuditLog.countDocuments(events), 3);
   });
 });

@@ -45,3 +45,11 @@ These decisions apply to the local demo. Track later changes in [Production upgr
 | D39 | Convert calculated kg to tonnes without intermediate display rounding. Retain six kg decimals and up to nine equivalent tonne decimals for new ledger calculations. | Compute balances and coverage first. Adapt the display for small amounts. Preserve stored historical evidence. |
 | D40 | Use audit.read for reviewer identity, private notes, linked audit references and private recalculation text in ledger responses. Keep audit.export separate. | Analysts and treasury managers retain decisions, dates, calculation evidence and operational summaries. Apply the same restriction to their own prior notes. |
 | D41 | Label direct CSV rows TRANSACTION or REPORT_METADATA. Pass the resolved dashboard period to Reports and preserve all time. | Keep sidebar Latest independent. Fail incomplete generation before sending an attachment. Retain the existing in-memory architecture for the demo. |
+| D42-A | One active budget per organization. Preserve spending and lock currency and year after spending begins. | Never allocate less than spent. Defer rollover. |
+| D43-A | Use two decimal places for money and retirement quantities, minimum 0.01 tonnes. | Use safe arithmetic, round final cost to cents, reject zero cost and preserve full ledger precision. |
+| D44-B | Send an explicit populated calendar month or quarter for quotes and execution. | Default to latest populated period. Exclude all time. Budget remains independent. |
+| D45-B | Recheck terms at execution and reconfirm material changes. | No reservations. Preserve specific insufficiency errors. |
+| D46-B | Disable repeated confirmation and deduplicate by organization, actor and request ID. | Return original result on retry and reject changed payloads. |
+| D47-B | Snapshot project code, name, registry, type, country, vintage, price, currency, provider and fiscal year. | Retain references and support older receipts. |
+| D48-B | Preserve ledger corrections and historical retirements. | Warn on excess, floor remaining at zero and prevent further retirement while exhausted. Test concurrent corrections. |
+| D49-A | Show simulated receipts on screen and in existing applicable exports. | Defer separate PDF receipts. |

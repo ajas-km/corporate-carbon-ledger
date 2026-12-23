@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { budgetView } from './budget.js';
 import { LedgerTransaction, OffsetRetirement, Organization } from '../models/index.js';
 import { currencies } from '../models/fields.js';
 import { forbidden } from '../middleware/access.js';
@@ -55,7 +56,7 @@ function treasury(budget) {
   return {
     fiscalYear: budget.fiscalYear ?? null, currency: budget.currency,
     allocatedBudget: round(budget.allocatedAmount, 2), spentBudget: round(budget.spentAmount, 2),
-    remainingBudget: round(Math.max(0, budget.allocatedAmount - budget.spentAmount), 2),
+    remainingBudget: budgetView(budget).remainingAmount,
     scope: 'ORGANIZATION_BUDGET',
   };
 }

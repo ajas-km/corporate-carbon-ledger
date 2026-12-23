@@ -84,7 +84,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S13 | FR-ANL-02 | P0 | 1C | Rank categories → descending totals with shares and cumulative percentages | Step 7 implemented and owner verified |
 | S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Step 7 implemented and owner verified |
 | S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Step 9 implemented and owner verified |
-| S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Pending |
+| S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Step 1 API implemented, owner verification pending. UI due Step 2. |
 | S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Pending |
 | S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
 | S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Pending |
@@ -118,7 +118,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Step 7 implemented and owner verified |
 | S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Step 9 implemented and owner verified |
-| S17 | US-501 | P0 | 1D | Set budget as treasury manager → show available balance | Pending |
+| S17 | US-501 | P0 | 1D | Set budget as treasury manager → show available balance | Step 1 API implemented, owner verification pending. UI due Step 2. |
 | S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Pending |
 | S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Pending |
 | S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Pending |

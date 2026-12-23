@@ -1,3 +1,4 @@
+import { budgetInput, budgetView, updateBudget } from '../services/budget.js';
 import { recalculate, recalculations } from './recalculate.js';
 import { review, bulkReview, history } from './review.js';
 import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
@@ -47,6 +48,7 @@ export const business = Router();
 business.get('/org/current', authorize('organization.read'), async (req, res) => {
   const org = await Organization.findById(req.scope.organizationId).select('-__v').lean();
   if (!org) throw notFound();
+  org.greenTreasuryBudget = budgetView(org.greenTreasuryBudget);
   success(req, res, org);
 });
 business.get('/ledger/batches', authorize('ledger.read'), listBatches);
@@ -103,8 +105,9 @@ for (const group of ['categories', 'vendors']) {
   });
 }
 
-// Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
-business.patch('/org/treasury-budget', authorize('treasury.budget'));
+business.patch('/org/treasury-budget', authorize('treasury.budget'), async (req, res) => {
+  success(req, res, await updateBudget(req.identity.user, req.scope, validate(budgetInput, req.body)));
+});
 
 business.get('/ledger/review-history', authorize('ledger.read'), history);
 business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.review'), review);

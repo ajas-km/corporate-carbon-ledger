@@ -136,6 +136,21 @@ Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a su
 
 ### 1D · Green treasury
 
+Approved sequence (D42–D49). Verify each checkpoint separately.
+
+1. Budget API and audited updates — implemented locally, owner verification pending.
+2. Treasury navigation and budget UI.
+3. Local simulated provider and catalog API.
+4. Catalog interface and filters.
+5. Non-mutating quotes.
+6. Preview and cancellation UI with execution disabled.
+7. Atomic retirement, retry protection and concurrency tests.
+8. Execution UI, history and simulated receipts.
+9. Analytics and exports including TC-07.
+10. Regression, usability, documentation and draft PR after approval.
+
+Phase completion checklist
+
 - [ ] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
 - [ ] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
 - [ ] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.

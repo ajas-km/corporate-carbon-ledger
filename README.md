@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D has not started. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 is implemented locally on feat/phase-1d-green-treasury from d5f6d57. D42–D49 approved. Await owner verification and authorization before commit, push or Step 2. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -384,3 +384,25 @@ The command builds an isolated production copy and opens one practice window at 
 3. **Review** — Sign in and open Review. All 50 fictional Juniper Works invoices have been verified for Packaging for this exercise. Open one row and select Categorize, Packaging and Invoice verified. Preview impact and confirm. Select the remaining 25 checkboxes on page 1 and 24 on page 2 without changing filters. Choose Review selected and apply the same category and reason. Preview and confirm 49 decisions. Expect **No transactions need review.** Target under ten minutes. After the timer prints, check Overview for **12.5 tCO₂e**.
 
 The first two timers start at the login request and end when the expected Gross estimate appears. The review timer runs from the loaded 50-row queue through its empty state. Send all three HUMAN lines and any issues. If a window was closed early, rerun for fresh tasks. For the visual check, try Tab, Enter and Escape, grayscale or high contrast, and native 200% browser zoom after recording the timings. Check that status labels, dialog focus, controls and report warnings are clear. Return zoom to 100% with Ctrl+0.
+## Phase 1D Step 1 manual verification
+
+The budget API uses the existing session. No Treasury screen yet. Use a disposable test organization. Successful changes persist and create audit history. To avoid any demo writes, run the isolated HTTP scenarios from the project root with `node --test backend/integration/access.test.js`.
+
+1. Sign in as an organization administrator at http://127.0.0.1:3000/login. Inspect `/api/v1/org/current` first. In the application tab's developer console define this helper.
+
+```js
+async function testBudget(allocatedAmount) {
+  const response = await fetch('/api/v1/org/treasury-budget', {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({allocatedAmount, currency: 'INR', fiscalYear: 'FY2026-27'})
+  });
+  console.log(response.status, await response.json());
+}
+```
+
+2. In a fresh test organization run `await testBudget(500000)`, then `await testBudget(600000.25)`. Expect 200, zero spent and remaining equal to allocation. Repeat the second call. No extra audit event should appear.
+3. Run `await testBudget(-1)` and `await testBudget(1.001)`. Expect 400. Verify unchanged greenTreasuryBudget via `/api/v1/org/current` and greenTreasury via `/api/v1/analytics/overview`. Refresh Overview.
+4. As admin inspect `/api/v1/admin/audit-logs?actionType=BUDGET_UPDATED` for two new events. The list exposes metadata only. The isolated tests check stored before and after values, spending locks and rollback.
+5. Sign in as an analyst or auditor, redefine the helper and repeat the negative amount request. Expect 403 before validation. No credentials need to be copied.
+
+The PATCH body requires all three fields. Use INR, USD or EUR and consecutive FYyyyy-yy years. Send a nonnegative plain JSON number below 2^46 with at most two decimal places. Spending is server-controlled. After spending begins a lower allocation than spent or a currency or fiscal year change returns 422.

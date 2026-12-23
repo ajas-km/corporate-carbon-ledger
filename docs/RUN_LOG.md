@@ -348,3 +348,9 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 - GitHub confirmed the merge. Local and remote main advanced from fc9b94f to 60a17b3. The feature branch remains at 3420357 locally and remotely. The squash commit 60a17b3 and feature tip 3420357 share tree ecf15db942e269acce6ced8faa05d45e725cdab2.
 - Backend and frontend health endpoints connected. The pre-merge results in PHASE_1C_VERIFICATION.md apply to this identical tree. No new full test run was performed after merge.
 - Phase 1D has not started. Repeat TC-07 with its simulation and complete TC-14 via the Phase 1E rule creation API.
+
+## Phase 1D Step 1 — simulated budget API
+
+Branched from verified main d5f6d57. Approved D42–D49. Implemented S13 FR-TRS-01 and S17 US-501 backend using E13 and E22. Organization-scoped updates and BUDGET_UPDATED snapshots commit together. Unchanged submissions skip the write. The dashboard and current organization share the remaining balance calculation.
+
+Backend unit suite passed 48/48. After sandbox loopback timeouts the isolated replica set suite passed 51/51 with local access, including role and tenant restrictions, numeric validation, spending locks, audit rollback and overview reconciliation. Both health endpoints connected. No demo changes. README contains manual checks. Waiting for owner verification before commit, push or Step 2.
