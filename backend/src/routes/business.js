@@ -4,6 +4,7 @@ import { batchDetail, listBatches, listTransactions, transactionDetail } from '.
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
+import { exportReport, previewReport } from './reports.js';
 import { comparison } from '../services/comparison.js';
 import { hotspots, overview } from '../services/analytics.js';
 import { roles, period } from '../models/fields.js';
@@ -61,7 +62,12 @@ business.patch('/admin/users/:userId', authorize('users.manage'), async (req, re
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
   await list(req, res, AuditLog, auditQuery,
-    'organizationId actorId actorRole actionType targetCollection targetId createdAt', event => event.toJSON());
+    'organizationId actorId actorRole actionType targetCollection targetId createdAt ' +
+    'afterSnapshot.reportingPeriod afterSnapshot.format afterSnapshot.recordCount afterSnapshot.filters',
+    event => {
+      const { afterSnapshot, ...entry } = event.toJSON();
+      return entry.targetCollection === 'reports' ? { ...entry, report: afterSnapshot } : entry;
+    });
 });
 
 business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);
@@ -106,7 +112,9 @@ business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'),
 business.post('/ledger/transactions/bulk-review/preview', authorize('ledger.review'), bulkReview);
 business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bulkReview);
 
-business.get('/analytics/export', authorize('reports.export'));
+business.get('/analytics/export/preview', authorize('reports.export'), previewReport);
+business.get('/analytics/export', authorize('reports.export'), exportReport(false));
+business.get('/audit/export', authorize('audit.export'), exportReport(true));
 business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
 business.post('/treasury/quotes', authorize('treasury.quote'));
 business.post('/treasury/retirements', authorize('treasury.retire'));

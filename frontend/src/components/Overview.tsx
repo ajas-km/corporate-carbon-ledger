@@ -25,6 +25,7 @@ type OverviewData = {
 };
 export type Destination = 'sample' | 'file' | 'transactions' | 'review' | 'batches';
 type Props = {
+  reports: () => void;
   hotspotsOnly: boolean;
   period: string; selectPeriod: (period: string) => void;
   open: (destination: Destination, period: string) => void;
@@ -90,7 +91,7 @@ function Metrics({ data, open, canReview }: Pick<Props, 'open' | 'canReview'> & 
   </>;
 }
 
-export default function Overview({ hotspotsOnly, period, selectPeriod, open, canUpload, canReview }: Props) {
+export default function Overview({ reports, hotspotsOnly, period, selectPeriod, open, canUpload, canReview }: Props) {
   const [result, setResult] = useState<{ period: string; data?: OverviewData; error?: string }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -113,6 +114,7 @@ export default function Overview({ hotspotsOnly, period, selectPeriod, open, can
   return <div className={styles.overview}>
     <div className={styles.toolbar}>
       <span>Illustrative data · Spend-based estimates</span>
+      <button onClick={reports}>Export reports →</button>
       <label>Reporting period
         <select value={period} onChange={event => selectPeriod(event.target.value)}>
           <option value="latest">Latest{periods.length ? ' · ' + periods[0] : ''}</option>

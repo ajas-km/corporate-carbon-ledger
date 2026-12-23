@@ -318,3 +318,11 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 - Corrected a Windows text encoding issue during editing. Verified the UTF-8 diff. Initial browser run covered regression only. Expanded Edge checks passed including mobile auditor access, desktop swapping, keyboard vendor inspection, both period scopes and a single populated month.
 - Final backend unit tests 47/47 and isolated replica-set tests 45/45 passed. Frontend typecheck, isolated production build and browser integration passed including a fresh headless preview session. Both health endpoints connected. The optional visible preview awaits owner use. No changes to demo data.
 - Owner manually verified Step 8 and authorized commit and push. Step 9 awaits discussion and approval.
+
+## Phase 1C Step 9 · Reports and exports
+
+- Step 8 pushed at a54004c. Owner approved D31-B, D32-B, D33-A and D34-B. Reviewed the reporting and privacy requirements in S26–27, S36 and S46, E10, E13, E23, E48, E50–51 and Appendix D (E56–58), plus installed Next.js client guidance.
+- Added organization-scoped preview and on-demand CSV, ZIP (fflate 0.8.4) and JSON reports. Separate audit.export allows linked evidence for governance roles. Generation is logged before sending. No report archive. Direct CSV uses one invoice per row with report context once. Contributor filters omit unallocated simulated offsets and unrelated batch totals.
+- Initial browser process result unavailable after session interruption. A rerun timed out locating Category on mobile. Added explicit accessible names to report filters and reran. Final isolated production Edge suite passed including standard ZIP and CSV, audit JSON, mobile layout, cancellation without an event, preview filters and audit history scope.
+- Backend unit tests passed 48/48 and isolated MongoDB integration tests passed 46/46. TC-18 verified the auditor quote 403 and export 200. TC-24 covered formula characters, numeric credits and CSV parsing. Checked tenant boundaries, all standard roles, governance restrictions, forced history, scoping, empty packages, retired certificates and reconciliation. Both health endpoints connected. Anonymous preview returned 401.
+- Existing demo data untouched. Owner manually verified Step 9 and authorized commit and push. Step 10 awaits discussion and approval.

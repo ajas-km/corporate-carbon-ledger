@@ -64,3 +64,7 @@ Benchmark review preview and confirmation on large concurrent batches. Both curr
 ### Batch recalculation
 
 Measure recalculation separately from ingestion at the maximum batch size, including simultaneous reviewers and large changes to factors. The MVP reads the scoped batch in memory and writes changes in chunks of 500 inside one transaction. Evaluate background execution and operational limits before production. The dialog displays five recent runs while audit events remain stored.
+
+## Report generation and distribution
+
+Step 9 builds CSV, JSON and ZIP responses in memory using a snapshot of the organization ledger. Benchmark large all-time scopes, concurrent requests, spreadsheet cell limits for nested evidence and ZIP compression before deployment. Evaluate streaming or bounded background processing, abuse controls, and retention rules if persistent downloads are introduced. Review sensitive free-text fields and export authorization with governance owners. Current audit events record generation only.

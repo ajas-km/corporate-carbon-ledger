@@ -528,18 +528,55 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByLabel('Comparison period').selectOption('2026-10');
     await page.getByText(/Only like periods/).waitFor();
     t.diagnostic('AC-11 mobile auditor, desktop swap, both invoice scopes and month isolation passed');
+    await click('Overview');
+    await heading('Spend coverage');
+    await select('Reporting period', '2026-Q3');
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q3');
+    await fits();
+    const reportEvents = () => models.AuditLog.countDocuments({ targetCollection: 'reports' });
+    const prior = await reportEvents();
+    const standard = page.locator('section').filter({ hasText: 'Standard emissions report' });
+    const auditReport = page.locator('section').filter({ hasText: 'Audit evidence report' });
+    await auditReport.getByText('JSON', { exact: true }).click();
+    await page.getByRole('dialog').getByText(/reviewer identities/).waitFor();
+    await click('Cancel');
+    assert.equal(await reportEvents(), prior);
+    const saveReport = async (section, format, filename) => {
+      await section.getByText(format, { exact: true }).click();
+      const file = page.waitForEvent('download');
+      await click('Confirm download');
+      const saved = await file;
+      assert.equal(saved.suggestedFilename(), filename);
+      assert.equal(await saved.failure(), null);
+      await saved.delete();
+    };
+    await saveReport(auditReport, 'JSON', 'carbon-audit-2026-Q3.json');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
+    await page.getByText(/Offsets are not allocated/).waitFor();
+    await fits();
+    await saveReport(standard, 'CSV package (.zip)', 'carbon-standard-2026-Q3.zip');
+    await saveReport(standard, 'Single CSV', 'carbon-standard-2026-Q3.csv');
+    assert.equal(await reportEvents(), prior + 3);
+    await click('Audit history');
+    await page.getByText('AUDIT REPORT GENERATED', { exact: true }).waitFor();
+    await page.getByText(/2026-Q3 · RAW_MATERIALS_METALS · ZIP/).waitFor();
+    await fits();
+    t.diagnostic('Reports desktop and mobile downloads, scoped preview, confirmation, cancel and audit passed');
     assert.deepEqual(errors, []);
 
     // Optional owner walkthrough. Reuse only the disposable auditor session.
     {
-      const interactive = process.argv.includes('--preview-comparison');
+      const reports = process.argv.includes('--preview-reports');
+      const interactive = reports || process.argv.includes('--preview-comparison');
       const preview = await chromium.launch({ channel: 'msedge', headless: !interactive });
       try {
         const view = await preview.newPage({ baseURL: origin, viewport: null,
           storageState: await page.context().storageState() });
         await view.goto('/dashboard');
-        await view.getByRole('button', { name: 'Compare periods', exact: true }).click();
-        await view.getByRole('heading', { name: 'Contributors', exact: true }).waitFor();
+        await view.getByRole('button', { name: reports ? 'Reports' : 'Compare periods', exact: true }).click();
+        await view.getByRole('heading', { name: reports ? 'Standard emissions report' : 'Contributors', exact: true }).waitFor();
         if (interactive) await view.waitForEvent('close', { timeout: 0 });
       } finally {
         await preview.close();

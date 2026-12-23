@@ -1,0 +1,22 @@
+.reports { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.reports section { padding: clamp(16px, 2vw, 26px); border-radius: 18px; }
+.reports h2, .dialog h2 { font-size: 19px; letter-spacing: -.025em; }
+.filters, .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.filters select { width: 100%; min-width: 0; }
+.metrics { margin: 18px 0; font-variant-numeric: tabular-nums; }
+.metrics div { padding: 16px; border-radius: 14px; background: #edf6ef; font-size: 14px; }
+.metrics div:first-child { background: #0c403b; color: white; }
+.metrics strong { display: block; margin-top: 8px; font-size: clamp(18px, 2vw, 25px); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.actions button { padding: 10px 16px; border-radius: 10px; background: #edf6ef; color: #103c32; }
+.reports section .actions button:first-child, .dialog .actions button:last-child { background: #c5ec99; }
+.actions button:disabled { opacity: .6; }
+.dialog { width: min(94vw, 500px); border: none; border-radius: 20px; padding: 25px; color: #143a34; overflow-wrap: anywhere; }
+.dialog::backdrop { background: #092b27a6; }
+.dialog p { line-height: 1.55; }
+.dialog .actions { justify-content: flex-end; }
+@media (max-width: 720px) {
+  .filters, .metrics { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .metrics div { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .metrics strong { margin-top: 0; }
+}

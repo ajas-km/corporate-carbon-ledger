@@ -1,3 +1,5 @@
+import { unzipSync } from 'fflate';
+import { parse } from 'csv-parse/sync';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -47,6 +49,13 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const json = await response.json();
     if (status) assert.equal(response.status, status, path + ' ' + json.error?.code);
     return { ...json, status: response.status };
+  }
+  async function download(actor, path) {
+    const response = await fetch(base + path, { headers: { cookie: actor.cookie } });
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get('content-disposition'), /^attachment/);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return Buffer.from(await response.arrayBuffer());
   }
   const a = await Organization.create({ name: 'Alpha' });
   const b = await Organization.create({ name: 'Beta' });
@@ -505,6 +514,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(replaced.decisionReason, undefined);
     assert.deepEqual(await find('INV-1005'), excluded);
     assert.equal((await request(viewer, path.replace('recalculate', 'recalculations'), 200)).data[0].reason, forced.reason);
+    const auditReport = JSON.parse(await download(viewer, '/audit/export?format=json'));
+    assert.ok(auditReport.decisions.some(d => d.actorRole && d.actorName && d.after.decisionReason === 'INVOICE_VERIFIED'));
+    assert.ok(auditReport.recalculations.some(r => r.reason === forced.reason && r.forceReclassify));
+    assert.doesNotMatch(JSON.stringify(auditReport), /ipAddress|userAgent|passwordHash|@example.org/);
   });
 
   await t.test('TC-07 and US-401 · overview scope, currency coverage, budget and retirement reconciliation', async () => {
@@ -544,6 +557,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     await retirement('RETIRED', '2026-Q3', 999, b._id);
     for (const status of ['FAILED', 'PENDING', 'PURCHASED']) await retirement(status, '2026-Q3', 20);
     await retirement('RETIRED', '2026-09', 1);
+    const report = JSON.parse(await download(reader, '/analytics/export?format=json&reportingPeriod=2026-Q3'));
+    assert.equal(report.retirements.length, 1);
+    assert.equal(report.metrics.retiredOffsetsTonnesCo2e, 100);
+    assert.equal(report.metrics.remainingUnoffsetFootprintTonnesCo2e, 320.5);
     const quarter = await read('2026-Q3');
     assert.deepEqual(quarter.emissions, { grossEstimatedTonnesCo2e: 420.5, retiredOffsetsTonnesCo2e: 100,
       remainingUnoffsetTonnesCo2e: 320.5, offsetCoveragePercent: 23.78 });
@@ -583,6 +600,64 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
       const isolated = await read(undefined, user);
       assert.notEqual(isolated.organization.id, org.id);
       assert.equal(isolated.greenTreasury, null);
+    }
+  });
+
+  await t.test('TC-18 and TC-24 · export permissions, snapshot, scoped ZIP, audit and negative credits', async () => {
+    const org = await Organization.create({ name: 'Report fixture' });
+    const owner = await account(org, 'ORG_ADMIN');
+    const reader = await account(org, 'AUDITOR_VIEWER');
+    const normal = '/analytics/export?format=';
+    const audit = '/audit/export?format=';
+    await request(null, normal + 'json', 401);
+    await request(reader, normal + 'json&organizationId=' + a.id, 403);
+    await request(reader, normal + 'pdf', 400);
+    await request(reader, normal + 'json&reportingPeriod=2026-Q5', 400);
+    await request(reader, normal + 'json&vendorKey[]=1', 400);
+    for (const actor of [finance, analyst]) await request(actor, audit + 'json', 403);
+    await post(owner, sample, meta);
+    await post(owner, upload, { ...meta, reportingPeriod: '2026-Q4',
+      rows: [{ ...row, txnDate: '2026-10-01', vendorName: '=SUM(1)', rawAmount: -30 }] });
+    await post(reader, '/treasury/quotes', {}, 403);
+    const data = JSON.parse(await download(reader, normal + 'json&reportingPeriod=2026-Q3'));
+    assert.equal(data.metrics.grossEstimatedEmissionsTonnesCo2e, 836.1695);
+    assert.equal(data.metrics.pendingReview, 1);
+    assert.equal(data.transactions.length, 7);
+    assert.equal(data.categoryHotspots[0].totalTonnesCo2e, 669.12);
+    assert.equal(data.vendorHotspots[0].totalTonnesCo2e, 669.12);
+    assert.ok(data.transactions.some(t => t.emissionFactor?.version));
+    assert.doesNotMatch(JSON.stringify(data), /reviewNote|actorName|reviewedBy|decisions|passwordHash/);
+    const readCsv = bytes => parse(bytes, { columns: true, bom: true });
+    const invoices = readCsv(await download(owner, normal + 'csv&reportingPeriod=2026-Q3'));
+    assert.equal(invoices.length, data.transactions.length);
+    assert.match(invoices[0].disclosures, /illustrative/);
+    const q = 'reportingPeriod=2026-Q3&category=RAW_MATERIALS_METALS&vendorKey=' +
+      encodeURIComponent(data.vendorHotspots[0].vendorKey);
+    const preview = (await request(reader, '/analytics/export/preview?' + q, 200)).data;
+    assert.equal(preview.metrics.totalTransactions, 1);
+    assert.equal(preview.metrics.retiredOffsetsTonnesCo2e, null);
+    const zip = unzipSync(await download(reader, normal + 'zip&' + q));
+    assert.equal(Object.keys(zip).length, 7);
+    const read = readCsv;
+    assert.equal(read(zip['transactions.csv'])[0].externalTxnId, 'INV-1002');
+    assert.equal(+read(zip['summary.csv'])[0].grossEstimatedEmissionsTonnesCo2e, 669.12);
+    const direct = read(await download(reader, normal + 'csv&reportingPeriod=latest'));
+    assert.equal(direct.length, 1);
+    const [credit] = direct;
+    assert.equal(credit.vendorName, "'=SUM(1)");
+    assert.equal(credit.rawAmount, '-30');
+    const logs = await AuditLog.find({ organizationId: org.id, actorId: reader.id, actionType: 'REPORT_GENERATED' });
+    assert.equal(logs.length, 3);
+    assert.ok(logs.every(e => e.actorId.equals(reader.id) && e.afterSnapshot.requestId === e.targetId));
+    assert.doesNotMatch(JSON.stringify(logs), /INV-1002|reviewNote/);
+    for (const actor of [owner, finance, analyst, system, other]) {
+      const file = JSON.parse(await download(actor, normal + 'json'));
+      assert.equal(String(file.organization.id) === org.id, actor === owner);
+    }
+    for (const actor of [owner, reader, system]) {
+      const files = unzipSync(await download(actor, audit + 'zip&reportingPeriod=2030-Q1'));
+      assert.ok(files['decisions.csv'] && files['recalculations.csv']);
+      assert.equal(read(files['transactions.csv']).length, 0);
     }
   });
 

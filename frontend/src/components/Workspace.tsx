@@ -12,7 +12,10 @@ const roles: Record<string, string> = {
 };
 
 type Member = { id: string; fullName: string; email: string; role: string; status: string };
-type Event = { _id: string; actionType: string; targetCollection: string; createdAt: string };
+type Event = {
+  actorId: string; actorRole: string;
+  report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
+  _id: string; actionType: string; targetCollection: string; createdAt: string };
 
 function Directory({ members }: { members: boolean }) {
   const [page, setPage] = useState(1);
@@ -42,7 +45,12 @@ function Directory({ members }: { members: boolean }) {
         <div><b>{row.fullName}</b><small>{row.email}</small></div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
       </div> : <div key={row._id} className="record">
-        <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small></div>
+        <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
+          {row.report && <>
+            <small>{[row.report.reportingPeriod, row.report.filters?.mappedCategory, row.report.filters?.vendorKey,
+              row.report.format.toUpperCase(), row.report.recordCount + ' transactions'].filter(Boolean).join(' · ')}</small>
+            <small>{row.actorRole} · {row.actorId}</small>
+          </>}</div>
         <time>{new Date(row.createdAt).toLocaleString()}</time>
       </div>)}
     {pages > 1 && <div className="record">
@@ -55,13 +63,14 @@ function Directory({ members }: { members: boolean }) {
 
 type Props = { identity: Identity; signOut: () => Promise<void>; error: string };
 
+const Reports = dynamic(() => import('./Reports'), { loading: () => <p role="status">Loading reports…</p> });
 const Comparison = dynamic(() => import('./Comparison'), { loading: () => <p role="status">Loading comparison…</p> });
 
 export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []), ...(allowed('users.manage') ? ['Team'] : []),
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []), ...(allowed('reports.export') ? ['Reports'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
@@ -83,7 +92,8 @@ export default function Workspace({ identity, signOut, error }: Props) {
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
+      {tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={period} audit={allowed('audit.export')}/> :
+        tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={() => setTab('Reports')} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger
           initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}

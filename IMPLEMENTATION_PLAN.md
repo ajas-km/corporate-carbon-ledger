@@ -73,7 +73,7 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 | Organization | GET /org/current · PATCH /org/treasury-budget |
 | Batches | POST /ledger/batches/upload, /ledger/batches/sample, /ledger/batches/:batchId/recalculate · GET /ledger/batches, /ledger/batches/:batchId |
 | Transactions | GET /ledger/transactions, /ledger/transactions/:txnId · PATCH /ledger/transactions/:txnId/review · POST /ledger/transactions/bulk-review |
-| Analytics | GET /analytics/overview, /analytics/hotspots/categories, /analytics/hotspots/vendors, /analytics/comparison, /analytics/export |
+| Analytics | GET /analytics/overview, /analytics/hotspots/categories, /analytics/hotspots/vendors, /analytics/comparison, /analytics/export/preview, /analytics/export, /audit/export |
 | Treasury | GET /treasury/projects, /treasury/retirements · POST /treasury/quotes, /treasury/retirements |
 | Administration | GET and POST /admin/emission-factors, /admin/mapping-rules, /admin/users · POST /admin/projects · PATCH each of these four resources by ID · GET /admin/audit-logs |
 
@@ -90,7 +90,7 @@ Paths relative to /api/v1, grouped by v4.0 §16. Preserve its pagination, respon
 
 - [x] Run the [Step 7 integration review](docs/RUN_LOG.md#step-7-integration-review) through the actual Next.js rewrite, Express and an isolated MongoDB replica set.
 
-Gate — health connected. TC-01, 02, 17, 19, 21, 23 and 25 passed on current routes. TC-18 remains open until the auditor can download an export in Phase 1C. Recheck dependent cases once their features exist.
+Gate — health connected. TC-01, 02, 17, 19, 21, 23 and 25 passed on current routes. TC-18 passed in Phase 1C Step 9 integration. Recheck dependent cases once their features exist.
 
 ### 1B · Ledger and calculation
 
@@ -123,14 +123,14 @@ Approved sequence under D20–D27. Test and pause for manual verification at eac
 6. Responsive overview with period selection, disclosures and empty states. Implemented and owner verified.
 7. Category and vendor rankings, cumulative shares and supporting transaction drill-down. Implemented and owner verified.
 8. Compatible period comparisons with coverage, method and scope warnings under D28–D30. Implemented and owner verified.
-9. CSV and JSON reports, controlled governance export, privacy warnings and audit events.
+9. CSV, ZIP and JSON reports, controlled governance export, privacy warnings and audit events under D31–D34. Implemented and owner verified.
 10. Isolated integration, regression, accessibility, performance and usability checks before draft PR.
 
 Phase exit criteria
 
 - [x] Add single and bulk categorization and exclusion, mandatory reasons per D6, notes, actor history and recalculation. Test manual decisions and factor history across reruns.
 - [x] Build overview, spend coverage, ranked vendor and category hotspots and comparable-period views. Warn about scope or methodology differences. Trace each result to its rows.
-- [ ] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
+- [x] Export scoped CSV and JSON with period, organization, generated time, estimation limits, pending and excluded data and simulated retirement context. Warn about sensitive data, sanitize spreadsheet values and reconcile with the screen.
 
 Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a successful export for TC-18. Assign INV-1006 to PROFESSIONAL_SERVICES. ₹1,80,400 × 0.09 adds 16,236 kg. Batch becomes COMPLETED at **852.4055 tCO₂e**. Repeating recalculation must not add it again.
 

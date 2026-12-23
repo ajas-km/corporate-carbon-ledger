@@ -12,7 +12,7 @@ function latestFirst(a, b) {
   return dateRange(b)[1].localeCompare(dateRange(a)[1]) || a.localeCompare(b);
 }
 
-async function ledgerPeriods(organizationId, session) {
+export async function ledgerPeriods(organizationId, session) {
   const periods = await LedgerTransaction.distinct('reportingPeriod', { organizationId }).session(session);
   return periods.sort(latestFirst);
 }
@@ -103,14 +103,14 @@ export async function overview(scope, requested) {
   }, { readConcern: { level: 'snapshot' } });
 }
 
-export async function hotspots(scope, group, { reportingPeriod, limit }) {
+export async function hotspots(scope, group, { reportingPeriod, limit }, session = null, filters = {}) {
   const organizationId = new mongoose.Types.ObjectId(scope.organizationId);
   const vendor = group === 'vendors';
   if (reportingPeriod === 'latest') {
     reportingPeriod = (await ledgerPeriods(organizationId, null))[0];
     if (!reportingPeriod) return [];
   }
-  const match = { organizationId, calculationStatus: 'CALCULATED', isExcluded: false };
+  const match = { organizationId, ...filters, calculationStatus: 'CALCULATED', isExcluded: false };
   if (reportingPeriod) match.reportingPeriod = reportingPeriod;
   const totals = {
     _id: vendor ? '$vendorKey' : '$mappedCategory',
@@ -129,9 +129,9 @@ export async function hotspots(scope, group, { reportingPeriod, limit }) {
     { $group: totals },
     { $facet: {
       denominator: [{ $group: { _id: null, kg: { $sum: '$kg' } } }],
-      ranked: [{ $sort: { kg: -1, _id: 1 } }, ...(vendor ? [{ $limit: limit }] : [])],
+      ranked: [{ $sort: { kg: -1, _id: 1 } }, ...(vendor && limit ? [{ $limit: limit }] : [])],
     } },
-  ]);
+  ]).session(session);
   const gross = result.denominator[0]?.kg ?? 0;
   const percent = kg => gross ? round(100 * kg / gross, 2) : 0;
   let cumulative = 0;

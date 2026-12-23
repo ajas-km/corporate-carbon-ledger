@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. Step 8 period comparison is owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. Step 8 period comparison is owner verified. Step 9 reports and exports are owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -253,7 +253,7 @@ Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage
 
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 
-The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. Admin rule creation remains due in Phase 1E.
 
 ## Phase 1C Step 1 · historical checks before Step 2
 
@@ -343,3 +343,18 @@ The signed-in [category API](http://127.0.0.1:3000/api/v1/analytics/hotspots/cat
 5. Select 2026-10 in the preview. No quarter should appear as its baseline. Check the tables at mobile width and use Tab and Enter to inspect a value. A missing or incompatible calculation basis suppresses changes. A zero baseline shows N/A for percentage change.
 
 The signed-in GET /api/v1/analytics/comparison?baseline=2026-Q3&comparison=2026-Q4 uses a single organization snapshot. Gross and contributor differences are in kg CO₂e in the API and tonnes in the view. No FX conversion or offset adjustment is applied. The MVP records spend-based factor units, codes, rates and versions. These checks cannot establish whether every source invoice was uploaded or whether organizational boundaries changed outside the ledger.
+
+## Verify Phase 1C Step 9
+
+For an isolated walkthrough, run `npm --prefix backend run preview:reports` from the repository root with Docker MongoDB and Edge available. The production browser checks run first. A separate Edge window then opens Reports with a test auditor session. Keep the terminal running and close the window normally to let the test remove its temporary database. Files saved to your Downloads folder remain on your computer.
+
+Alternatively, sign in at http://127.0.0.1:3000/login. **Each confirmed report generation writes an audit event in the current organization.** Previewing or cancelling does not. Ledger records are unchanged.
+
+1. Select 2026-Q3 on Overview and choose **Export reports →**. Check the selected period, gross estimate, calculated count, unresolved and excluded counts, coverage and simulated retirements against Overview. The Reports tab also supports latest, populated months or quarters and all time.
+2. Choose a format and inspect the organization, period, filters and privacy warning. Cancel. Check that no new event or file appears. Confirm a standard JSON and verify the metrics, transaction evidence and limitations. Reviewer notes and decision history must be absent.
+3. Download the standard CSV package. Check summary, spend-coverage, transactions, category-hotspots, vendor-hotspots, retirements and methodology. Reconcile calculated kg divided by 1,000 with gross tonnes. Keep currencies separate. Direct CSV contains one row per invoice with report context in the first row, or one context row if empty. JSON and ZIP are preferable for long nested evidence.
+4. In the isolated preview select 2026-Q4. The Box supplier packaging transaction contributes 0.025 tCO₂e. Try filtering by vendor and category. Organization-wide offsets are unavailable for contributor filters. Select 2026-10 to check a period without eligible spend.
+5. Return to Q3 without filters. As an auditor or administrator, inspect audit JSON or ZIP. Look for linked actor, time, action, reason, notes where available, before/after evidence and forced recalculation history. Audit ZIP adds decisions.csv and recalculations.csv. Analysts and treasury managers should see only the standard report.
+6. Check Audit history for REPORT GENERATED and AUDIT REPORT GENERATED with actor ID, role, time, scope, format and transaction count. Try the controls at mobile width. An event records generation and cannot confirm that the file was saved.
+
+The authenticated GET routes are `/api/v1/analytics/export/preview`, `/api/v1/analytics/export` and `/api/v1/audit/export`. Downloads require `format=csv`, `format=json` or `format=zip`. Optional filters are `reportingPeriod` (calendar month, quarter or latest, omitted for all time), `category` and exact normalized `vendorKey`. The UI confirms the resolved period before download. Each export reads a fresh snapshot. Concurrent edits can change results since preview. No two-period report or permanent server archive is created.
