@@ -1,0 +1,17 @@
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 14px; margin-top: 18px; }
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.actions button { margin: 0; }
+.actions small { color: #49665e; margin-left: auto; }
+.project { display: grid; grid-template-columns: minmax(0, 2fr) 1fr 1fr; gap: 12px 20px; padding: 22px 0; border-top: 1px solid #dce7e0; }
+.project:last-child { padding-bottom: 0; }
+.project small, .project span { font-size: 14px; color: #49665e; }
+.project h3 { font-size: 17px; line-height: 1.35; margin: 4px 0; }
+.project strong { display: block; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.project details { grid-column: 1 / -1; }
+.project summary { color: #006854; cursor: pointer; font-size: 14px; font-weight: 650; width: fit-content; }
+.project summary span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 1100px) {
+  .project { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .project > div:first-child { grid-column: 1 / -1; }
+  .actions small { margin-left: 0; }
+}

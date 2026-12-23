@@ -119,6 +119,33 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await heading('Overview');
     await heading('Start your emissions estimate');
     await click('Treasury');
+    const catalog = page.getByRole('region', { name: 'Simulated project catalog' });
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    await catalog.getByRole('combobox', { name: 'Registry' }).selectOption('GOLD_STANDARD');
+    await catalog.getByRole('combobox', { name: 'Project type' }).selectOption('CLEAN_COOKSTOVES');
+    await catalog.getByLabel('Country').fill('india');
+    const maxPrice = catalog.getByLabel('Max price per tonne');
+    await maxPrice.fill('950');
+    await click('Apply filters');
+    await catalog.getByText('1 project', { exact: true }).waitFor();
+    await catalog.getByText('Rural Improved Clean Cookstoves Initiative').waitFor();
+    await catalog.locator('summary').click();
+    await catalog.getByText(/Vintage year 2025/).waitFor();
+    await maxPrice.fill('-1');
+    await click('Apply filters');
+    await catalog.getByRole('alert').waitFor();
+    await maxPrice.fill('949');
+    await click('Apply filters');
+    await catalog.getByText(/No matching projects/).waitFor();
+    await click('Reset filters');
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    assert.equal(await maxPrice.inputValue(), '');
+    await page.route('**/api/v1/treasury/projects', route => route.fulfill({
+      status: 503, json: { success: false, error: { message: 'Catalog unavailable' } },
+    }), { times: 1 });
+    await click('Apply filters');
+    await click('Retry catalog');
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
     await click('Set budget');
     await page.getByLabel('Allocation').fill('100.123');
     await page.getByLabel('Fiscal year').fill('FY2026-27');
@@ -426,6 +453,9 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
       await click('Treasury');
       await heading('Green treasury budget');
+      await catalog.getByText('3 projects', { exact: true }).waitFor();
+      await catalog.locator('summary').first().click();
+      await catalog.getByText(/Vintage year/).first().waitFor();
       await fits();
       if (role === 'TREASURY_MANAGER') {
         await click('Edit budget');

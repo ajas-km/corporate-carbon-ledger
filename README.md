@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Owner verified Step 3 and authorized Step 4 only. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 owner verified. Step 5 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -435,3 +435,10 @@ With the original seed data, append these query strings to the projects URL.
 | ?maxPrice=-1 | HTTP 400 VALIDATION_ERROR |
 
 Country is a case-insensitive whole name. Maximum price is inclusive, in each listed currency without FX conversion. Use a nonnegative decimal below 2^46 with at most two fractional digits. Unknown and repeated filters are rejected. Compare availableTonnes and /api/v1/org/current before and after browsing. Both must remain unchanged. A private signed-out session should receive 401.
+
+## Phase 1D Step 4 manual verification
+
+1. Sign in and open Treasury. Scroll to Simulated project catalog below the emissions estimate. Check the simulation disclosure and compare the three original projects with the Step 3 API. The shared catalog is independent of the selected ledger period.
+2. Select Gold Standard and Clean cookstoves, enter India and a maximum price of 950, then Apply filters. Expect PRJ-GS-3089 only. Expand Project details and check vintage 2025. Registry names are illustrative. Inventory and prices are simulated.
+3. Apply 949 for no results. Try -1 and 100.123 for validation errors. Reset filters should restore all three projects and clear the fields. A maximum of 950 alone includes both Gold Standard projects.
+4. On a mobile viewport, check that details, price and stock fit. Analysts and auditors can browse. Check that the budget and inventory remain unchanged. No quotes, payments or retirements are available in this checkpoint.

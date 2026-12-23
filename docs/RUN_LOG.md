@@ -279,7 +279,7 @@ Owner verified Step 3 and authorized its commit and push followed by Step 4 only
 - Applied S13, E10, E12, E22, D23 and D24. Reuse original tax policy, active rules and period-end factors. Preserve previous exclusions and duplicate decisions. Refresh manual factors without replacing manual categories by default. Forced mode requires reason, preview and confirmation. Recheck impact at save. Record every confirmed run, including unchanged runs, and link changed-row evidence to the audit event in the same MongoDB transaction.
 - npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 40/40, then 41/41 after adding retired exclusion rule, manual exclusion and credit regression coverage. Confirmed 852.4055 tCO₂e on repeated standard runs, changed rule and factor behavior, preserved old factor evidence, stale preview rejection, scoped access and injected history failure rollback. Final 10,000-row import regression took 958.4, 866.6 and 810.2 ms. Those timings measure ingestion only.
 - npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 including the isolated production build, standard and forced changes, mandatory reason, Review History, mobile auditor view and bulk regression. node scripts/check-health.mjs connected directly and through Next.js. Isolated test data only.
-- Await owner verification before committing or pushing Step 4. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
+- Owner verified Step 4 and approved commit, push and Step 5 only. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
 
 Owner verified Step 4 and authorized its commit and push followed by Step 5 only.
 
@@ -366,3 +366,9 @@ TypeScript passed. The first Edge test timed out finding the currency field by e
 Step 2 pushed at c1c1d86. Implemented S13, S14 and E23 catalog reads through OffsetProviderService and MockCatalogProvider. Active VERIFIED local seed projects only. Filters combine by intersection. See README for manual checks. No changes to demo data, provider credentials or frontend.
 
 Backend tests passed 48/48 unit and 52/52 isolated database checks. Verified role access, forbidden tenant overrides, hidden projects, filter validation, empty matches and unchanged project and organization records and retirement and audit counts. Both health endpoints connected. Owner manually verified Step 3 and approved commit, push and Step 4 only.
+
+## Phase 1D Step 4 — simulated project catalog UI
+
+Step 3 pushed at 4c37539. Treasury now lists simulated projects below emissions with price, inventory, registry, type, location and expandable vintage details (S13, S36, E14). No new API, dependency or production decision. Step 5 remains pending.
+
+TypeScript, production Next.js build and full Edge integration passed with a temporary database. Covered combined filters, inclusive price, invalid price, empty results, reset, recovery from a simulated 503 and mobile detail expansion for auditor, manager and analyst. Both health checks connected. README contains manual checks. Owner verified Step 4 and approved commit, push and Step 5 only.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import type { OverviewData } from './Overview';
 import { formatTonnes } from './emissions';
+import ProjectCatalog from './ProjectCatalog';
 import styles from './Treasury.module.css';
 
 type Budget = {
@@ -132,5 +133,6 @@ export default function Treasury({ period, selectPeriod, canEdit }: Props) {
       </dl> : <p>No ledger transactions for this period. You can still view the organization budget.</p>}
       {data.ledgerHealth.needsReviewTransactions > 0 && <p>Transactions awaiting review may change this estimate.</p>}
     </section>
+    <ProjectCatalog/>
   </div>;
 }
