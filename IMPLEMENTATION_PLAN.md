@@ -145,7 +145,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 5. Non-mutating quotes — owner verified.
 6. Preview and cancellation UI with execution disabled — owner verified.
 7. Atomic retirement, retry protection and concurrency tests — owner verified.
-8. Execution UI, history and simulated receipts.
+8. Execution UI, history and simulated receipts — owner verified.
 9. Analytics and exports including TC-07.
 10. Regression, usability, documentation and draft PR after approval.
 

@@ -421,12 +421,30 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await click('Review simulation');
     assert.equal(await modal.getByLabel('Beneficiary').inputValue(), fixtureOrg.name);
     await modal.getByLabel('Reason (optional)').fill('Preview only');
-    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isDisabled());
+    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isEnabled());
     await click('Back to quote');
     await quantity.fill('20');
     assert.equal(await modal.getByText('Review simulation').count(), 0);
     await click('Cancel');
     await modal.waitFor({ state: 'hidden' });
+    // Use a separate browser context on the temporary server. No production/demo session is reused.
+    const manualTreasury = process.argv.includes('--preview-treasury');
+    const walkthrough = await chromium.launch({ channel: 'msedge', headless: !manualTreasury });
+    try {
+      const view = await walkthrough.newPage({ baseURL: origin, viewport: null,
+        storageState: await page.context().storageState() });
+      await view.goto('/dashboard');
+      await view.getByRole('button', { name: 'Treasury', exact: true }).click();
+      await view.getByLabel('Reporting period').selectOption('2026-Q3');
+      await view.getByText('736.1695 tCO₂e', { exact: true }).waitFor();
+      await view.getByRole('button', { name: /Preview quote for Sundarbans/ }).waitFor();
+      if (manualTreasury) {
+        await view.waitForEvent('close', { timeout: 0 });
+        return;
+      }
+    } finally {
+      await walkthrough.close();
+    }
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -765,6 +783,59 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
         await preview.close();
       }
     }
+    // Exercise execution only after the fixed Phase 1C and preview fixtures have been verified.
+    await signOut();
+    await signIn('treasury_manager@example.org', password);
+    await heading('Overview');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await click('Treasury');
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('50');
+    await click('Review simulation');
+    await modal.getByLabel('Reason (optional)').fill('Mobile simulation');
+    // Lose the first successful response. The same request must recover the original receipt.
+    await page.route('**/api/v1/treasury/retirements', async route => {
+      const actual = await route.fetch();
+      assert.equal(actual.status(), 201);
+      await route.fulfill({ status: 503, json: { success: false, error: { message: 'Response unavailable' } } });
+    }, { times: 1 });
+    await click('Confirm simulated retirement');
+    await modal.getByText(/result is unknown/).waitFor();
+    assert.ok(await modal.getByLabel('Beneficiary').isDisabled());
+    await click('Retry same confirmation');
+    await heading('Simulated retirement receipt');
+    await modal.getByText('Mobile simulation').waitFor();
+    const serial = await modal.getByText(/^CERT-VERRA_VCS-/).innerText();
+    assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await click('Close receipt');
+    assert.equal(retirementRequests, 2);
+    assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 2);
+    await catalog.getByText('3,150 tCO₂e').waitFor();
+    await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
+    await fits();
+    await page.reload();
+    await click('Treasury');
+    const history = page.getByRole('region', { name: 'Retirement history' });
+    await history.getByLabel('History period').selectOption('2026-Q3');
+    const projectOption = history.locator('option').filter({ hasText: 'PRJ-VCS-2041' });
+    await history.getByLabel('History project').selectOption(await projectOption.getAttribute('value'));
+    await history.getByRole('button', { name: /View receipt/ }).click();
+    await modal.getByText(serial).waitFor();
+    await click('Close receipt');
+    assert.deepEqual(errors, []);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('0.01');
+    await click('Review simulation');
+    await click('Confirm simulated retirement');
+    await heading('Simulated retirement receipt');
+    await modal.getByText(/INR.*11[.]50/).waitFor();
+    await click('Close receipt');
+    assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 3);
+    assert.deepEqual(errors, []);
+    t.diagnostic('Step 8 mobile confirmation, lost-response retry, refreshed balances and filtered receipt after reload passed');
   } finally {
     await browser?.close();
     web.close();

@@ -58,6 +58,21 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     assert.deepEqual((await post(actor, endpoint, body, 200)).data, receipt);
     await post(actor, endpoint, { ...body, retirementReason: 'Changed' }, 409);
     await post(actor, endpoint, { ...body, requestId: randomUUID() }, 422);
+    const history = (await request(actor, endpoint + '?projectId=' + item.id, 200)).data;
+    assert.deepEqual(history.records, [receipt]);
+    assert.equal(history.projects[0].name, 'Sundarbans & Coastal Mangrove Restoration');
+    assert.doesNotMatch(JSON.stringify(history), /requestDigest|requestId|actorId|auditId/);
+    const auditor = await account(org, 'AUDITOR_VIEWER');
+    const evidence = (await request(auditor, endpoint + '?reportingPeriod=2026-Q3', 200)).data.records[0];
+    assert.equal(evidence.actorId, actor.id);
+    assert.equal(evidence.auditId, String(logs[0]._id));
+    const foreign = await account(await Organization.create({ name: 'Other org' }), 'ORG_ADMIN');
+    assert.deepEqual((await request(foreign, endpoint, 200)).data, { records: [], projects: [], periods: [] });
+    await request(foreign, endpoint + '?organizationId=' + org.id, 403);
+    for (const invalid of ['page=0', 'limit=101', 'projectId=bad', 'reportingPeriod=latest']) {
+      await request(actor, endpoint + '?' + invalid, 400);
+    }
+    assert.equal((await request(actor, endpoint + '?reportingPeriod=2026-09', 200)).meta.pagination.total, 0);
   });
 
   await t.test('D45 · authorization, stale terms, strict confirmation and forced audit rollback', async t => {
@@ -98,6 +113,11 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     await post(actor, endpoint, await confirmation(actor, item, 20.5));
     assert.equal(await stock(item), 2779.5);
     assert.equal(await count(org), 2);
+    const first = await request(actor, endpoint + '?page=1&limit=1', 200);
+    const last = await request(actor, endpoint + '?page=2&limit=1', 200);
+    assert.equal(first.meta.pagination.totalPages, 2);
+    assert.equal(first.data.records[0].tonnesRetired, 20.5);
+    assert.equal(last.data.records[0].tonnesRetired, 400);
   });
 
   for (const [code, quantity] of [['INSUFFICIENT_INVENTORY', 10], ['INSUFFICIENT_BUDGET', 10],

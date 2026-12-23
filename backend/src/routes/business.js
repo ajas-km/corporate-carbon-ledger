@@ -1,4 +1,4 @@
-import { executeRetirement, retirementInput } from '../services/retirement.js';
+import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
 import { previewQuote, quoteInput } from '../services/quote.js';
 import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
 import { budgetInput, budgetView, updateBudget } from '../services/budget.js';
@@ -124,7 +124,14 @@ business.get('/audit/export', authorize('audit.export'), exportReport(true));
 business.get('/treasury/projects', authorize('treasury.read'), async (req, res) => {
   success(req, res, await offsetProvider.listProjects(validate(projectFilters, req.query)));
 });
-business.get('/treasury/retirements', authorize('treasury.read'));
+const historyQuery = pagination.omit({ organizationId: true }).extend({
+  reportingPeriod: z.string().regex(period.match).optional(), projectId: id.optional(),
+}).refine(({ page, limit }) => Number.isSafeInteger(page * limit), 'Invalid page.');
+business.get('/treasury/retirements', authorize('treasury.read'), async (req, res) => {
+  const query = validate(historyQuery, req.query);
+  const { data, meta } = await retirementHistory(req.scope, query, req.identity.permissions.includes('audit.read'));
+  success(req, res, data, 200, meta);
+});
 business.post('/treasury/quotes', authorize('treasury.quote'), async (req, res) => {
   success(req, res, await previewQuote(req.scope, validate(quoteInput, req.body)));
 });

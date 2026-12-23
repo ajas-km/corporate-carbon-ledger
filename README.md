@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified. Step 8 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 owner verified. Step 9 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -469,16 +469,16 @@ async function preview(tonnesToRetire, reportingPeriod = period) {
 
 1. Sign in as an organization administrator or treasury manager with a populated ledger period and INR budget. Finish any open budget edit. In Treasury select Preview quote for the Sundarbans project. Latest resolves to a specific period. All time and empty periods require choosing a populated month or quarter inside the dialog.
 2. Enter 50 and select Calculate quote. At INR 1,150 per tonne expect INR 57,500. Compare current and projected balances. Change the quantity or period and verify the old quote disappears. Try 0.001 for validation and 4000 for insufficient stock under the original seed. Review is unavailable for blocked quotes.
-3. Calculate an eligible amount. Choose Review simulation, check the project, quantity, period, cost and simulation notice, then edit beneficiary and optional reason. Confirm simulated retirement stays disabled. Back to quote allows edits. Cancel or press Escape and reopen to verify the draft was discarded.
-4. Check the budget, inventory and Overview remain unchanged. At mobile width check the dialog fits. Analysts can calculate only. Auditors can browse without quote controls. There is no execution request in this checkpoint.
+3. Calculate an eligible amount. Choose Review simulation, check the project, quantity, period, cost and simulation notice, then edit beneficiary and optional reason. Since Step 8, confirmation persists a simulated record. Cancel for this check. Back to quote allows edits. Cancel or press Escape and reopen to verify the draft was discarded.
+4. Check the budget, inventory and Overview remain unchanged. At mobile width check the dialog fits. Analysts can calculate only. Auditors can browse without quote controls. Execution is available from Step 8 onward.
 
 ## Phase 1D Step 7 manual verification
 
-Only the backend can execute a simulation. The browser confirmation stays disabled. Every successful API execution permanently adds a simulated receipt and an audit event, spends the organization's simulated funds and reduces shared project inventory. A different organization in the demo database still shares that inventory.
+Step 8 enables browser confirmation. Use the isolated preview below to preserve demo records. Every successful API execution permanently adds a simulated receipt and an audit event, spends the organization's simulated funds and reduces shared project inventory. A different organization in the demo database still shares that inventory.
 
 ### Verify without changing demo records
 
-1. In Treasury, calculate an eligible quote and open Review simulation. Verify that confirmation stays disabled. Cancel and check balances.
+1. In Treasury, calculate an eligible quote and open Review simulation. Cancel without confirming and check balances.
 2. From the project root run `node --test backend/integration/ingestion.test.js`. This uses randomly named ledger_test databases on the local replica set and temporary application sessions. Inspect the TC-06, D45, TC-15, three TC-05/16 and D48 results. Expect no failures. These exercise the real HTTP handler with disposable records.
 3. In the signed-in application console, use the following helper as a treasury manager or administrator with a populated INR period. Check the displayed quote before proceeding. The example sends only a declined confirmation, which must return 400 with no writes.
 
@@ -504,3 +504,21 @@ await call7('treasury/retirements', request7);
 After reviewing an eligible quote, explicitly confirm by sending `await call7('treasury/retirements', {...request7, confirmed: true})`. Repeat that same line with the same UUID. Expect 201 followed by 200 with identical receipt and certificate references. Verify one OFFSET_RETIRED audit event, 1 tonne less stock and remaining footprint, unchanged gross and a single cost deduction. Do not repeat the setup to retry an uncertain result. Preserve the original UUID and payload.
 
 POST /api/v1/treasury/retirements accepts the three quote inputs plus previewId, requestId (UUID), confirmed (true), optional beneficiaryName (defaults to organization) and optional retirementReason. A changed payload for an existing actor and request ID returns 409 REQUEST_ID_REUSED. Changed quote terms return 409 STALE_QUOTE when still eligible. Refresh and reconfirm with a fresh request ID. Insufficient funds, inventory, footprint or a currency mismatch return 422. Ineligible local projects return 422 and unknown projects return 404. All receipts are LOCAL_MOCK. There is no external purchase or registry action.
+
+## Phase 1D Step 8 manual verification
+
+**Confirmation persists a simulated retirement and consumes shared inventory.** To avoid changing regular demo records, run this command from the project root with the local MongoDB replica set running.
+
+```powershell
+npm --prefix backend run preview:treasury
+```
+
+The script builds a temporary app and opens a separate Edge window signed in as the owner of Fixture Industries. Use that window only. Leave PowerShell running. Closing the preview tab ends the session and triggers cleanup of its temporary database.
+
+1. In Treasury select the Sundarbans project and preview 50 tonnes for 2026-Q3. Review the confirmation, cancel once and verify history still has only the original fixture.
+2. Preview again. Check INR 57,500, supply an optional reason and confirm once. Inspect the simulated certificate, retirement reference, beneficiary and frozen project details. There is no real purchase, registry retirement or credit ownership.
+3. Close the receipt. Expect INR 11,30,500 available, 3,150 tonnes in project inventory and 686.1695 tCO₂e remaining. Gross remains 836.1695 tCO₂e. Reload, return to Treasury and filter Retirement history by 2026-Q3 and PRJ-VCS-2041. Open the same receipt and compare references. The older fixture uses its project ID when no snapshot exists.
+4. Check Audit history for OFFSET RETIRED. History readers with audit.read see user and audit IDs where available. Analysts and auditors can view receipts without confirming. Test at mobile width. History has ten rows per page and independent project and period filters.
+5. If confirmation has an uncertain response, use Retry same confirmation while the dialog is open. After closing or reloading, check history before starting another request. Changed terms require recalculation and fresh confirmation.
+
+GET /api/v1/treasury/retirements returns scoped completed simulations newest first in data.records with data.projects and data.periods for historical filter options. Optional query fields are projectId, reportingPeriod, page and limit (1–100). Pagination totals appear in meta.pagination. The API omits internal request identifiers and digests.

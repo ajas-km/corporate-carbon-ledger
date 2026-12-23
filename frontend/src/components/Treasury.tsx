@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import type { OverviewData } from './Overview';
 import { formatTonnes } from './emissions';
+import RetirementHistory, { ReceiptDialog, type Receipt } from './RetirementHistory';
 import QuoteDialog from './QuoteDialog';
 import ProjectCatalog, { type Project } from './ProjectCatalog';
 import styles from './Treasury.module.css';
@@ -65,7 +66,20 @@ function Editor({ budget, close }: { budget: Budget; close: (next?: Budget) => v
   </form>;
 }
 
-export default function Treasury({ period, selectPeriod, canEdit, canQuote, canRetire, organization }: Props) {
+export default function Treasury(props: Props) {
+  const [receipt, show] = useState<Receipt>();
+  const [version, refresh] = useState(0);
+  return <>
+    <TreasuryContent key={version} {...props} reload={() => refresh(n => n + 1)} recorded={record => {
+      show(record);
+      refresh(n => n + 1);
+    }}/>
+    {receipt && <ReceiptDialog created receipt={receipt} dismiss={() => show(undefined)}/>}
+  </>;
+}
+
+function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, organization, recorded, reload }:
+  Props & { reload: () => void; recorded: (receipt: Receipt) => void }) {
   const [project, choose] = useState<Project>();
   const [budget, setBudget] = useState<Budget>();
   const [result, setResult] = useState<{ period: string; data: OverviewData }>();
@@ -139,8 +153,9 @@ export default function Treasury({ period, selectPeriod, canEdit, canQuote, canR
     <ProjectCatalog preview={canQuote && !editing && availablePeriods.length ? choose : undefined}
       hint={!canQuote ? '' : editing ? 'Save or cancel the budget edit before previewing a quote.' :
         !availablePeriods.length ? 'Load ledger transactions to preview quotes for a reporting period.' : ''}/>
-    {project && canQuote && <QuoteDialog project={project} periods={availablePeriods}
+    <RetirementHistory/>
+    {project && canQuote && <QuoteDialog project={project} recorded={recorded} periods={availablePeriods}
       initialPeriod={data.reportingPeriod} canRetire={canRetire} organization={organization}
-      dismiss={() => choose(undefined)}/>}
+      dismiss={uncertain => uncertain ? reload() : choose(undefined)}/>}
   </div>;
 }

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
+import type { Receipt } from './RetirementHistory';
 import type { Project } from './ProjectCatalog';
 import { formatTonnes } from './emissions';
 import styles from './QuoteDialog.module.css';
 
 type Props = {
   project: Project; periods: string[]; initialPeriod: string | null;
-  organization: string; canRetire: boolean; dismiss: () => void;
+  organization: string; canRetire: boolean; dismiss: (uncertain: boolean) => void; recorded: (receipt: Receipt) => void;
 };
 type Quote = {
+  previewId: string;
   reportingPeriod: string; tonnesToRetire: number; currency: string; totalCost: number; pricePerTonne: number;
   budgetRemaining: number; budgetRemainingAfter: number | null;
   availableTonnes: number; availableTonnesAfter: number | null;
@@ -43,7 +45,7 @@ function Projection({ quote: q }: { quote: Quote }) {
   </>;
 }
 
-export default function QuoteDialog({ project, periods, initialPeriod, organization, canRetire, dismiss }: Props) {
+export default function QuoteDialog({ project, periods, initialPeriod, organization, canRetire, dismiss, recorded }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [period, setPeriod] = useState(initialPeriod && periods.includes(initialPeriod) ? initialPeriod : '');
@@ -53,6 +55,8 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
   const [beneficiary, setBeneficiary] = useState(organization);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const [retryId, setRetryId] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -64,6 +68,36 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     setReview(next);
     heading.current?.focus();
     dialog.current?.scrollTo(0, 0);
+  }
+  async function confirmRetirement() {
+    if (!review || !canRetire || !quote?.eligible || busy || sending.current) return;
+    sending.current = true;
+    const requestId = retryId || crypto.randomUUID();
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await api<Receipt>('treasury/retirements', {
+        projectId: project.projectId, reportingPeriod: quote.reportingPeriod,
+        tonnesToRetire: quote.tonnesToRetire, previewId: quote.previewId, requestId, confirmed: true,
+        beneficiaryName: beneficiary.trim() || organization, retirementReason: reason.trim(),
+      });
+      recorded(data);
+    } catch (err) {
+      if (err instanceof ApiError && [401, 403].includes(err.status)) {
+        window.location.reload();
+      } else if (err instanceof ApiError && err.status < 500) {
+        setRetryId('');
+        setQuote(undefined);
+        changeView(false);
+        setError(message(err) + ' Calculate a fresh quote before confirming.');
+      } else {
+        setRetryId(requestId);
+        setError('The result is unknown. Retry this same confirmation or close and check retirement history before starting another.');
+      }
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
   }
   async function preview(event: React.FormEvent) {
     event.preventDefault();
@@ -87,7 +121,8 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     }
   }
   return <dialog ref={dialog} aria-labelledby="quote-heading" className={styles.modal}
-    onClose={event => { if (!event.currentTarget.open) dismiss(); }}>
+    onCancel={event => { if (sending.current) event.preventDefault(); }}
+    onClose={event => { if (!event.currentTarget.open) dismiss(Boolean(retryId)); }}>
     <h2 ref={heading} id="quote-heading" tabIndex={-1}>{review ? 'Confirm simulated retirement' : 'Preview quote'}</h2>
     <p>{project.name} · {project.projectCode}</p>
     <p className={styles.notice}>Simulation only. No funds or credits are reserved. No real purchase or registry retirement takes place.</p>
@@ -107,15 +142,17 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     <div aria-live="polite">{quote && <Projection quote={quote}/>}</div>
     {quote?.eligible && !canRetire && <p>Your role allows quote previews only.</p>}
     {review && <div className={styles.fields}>
-      <label>Beneficiary<input value={beneficiary} maxLength={160} placeholder={organization}
+      <label>Beneficiary<input disabled={busy || !!retryId} value={beneficiary} maxLength={160} placeholder={organization}
         onChange={e => setBeneficiary(e.target.value)}/></label>
-      <label>Reason (optional)<input value={reason} maxLength={300} onChange={e => setReason(e.target.value)}/></label>
+      <label>Reason (optional)<input disabled={busy || !!retryId} value={reason} maxLength={300} onChange={e => setReason(e.target.value)}/></label>
     </div>}
-    {review && <p>Preview only. Retirement is disabled. These details will not be saved.</p>}
+    {review && <p>Confirmation permanently records this simulation and deducts the displayed cost and quantity from the simulated budget and shared inventory.</p>}
     <div className={styles.actions}>
-      <button onClick={() => dialog.current?.close()}>Cancel</button>
-      {review && <button onClick={() => changeView(false)}>Back to quote</button>}
-      {canRetire && quote?.eligible && (review ? <button className="prepare" disabled>Confirm simulated retirement</button> :
+      <button disabled={busy && review} onClick={() => { if (!sending.current) dialog.current?.close(); }}>
+        {retryId ? 'Close and check history' : 'Cancel'}</button>
+      {review && !retryId && <button disabled={busy} onClick={() => changeView(false)}>Back to quote</button>}
+      {canRetire && quote?.eligible && (review ? <button className="prepare" disabled={busy} onClick={confirmRetirement}>
+        {busy ? 'Recording…' : retryId ? 'Retry same confirmation' : 'Confirm simulated retirement'}</button> :
         <button className="prepare" onClick={() => changeView(true)}>Review simulation</button>)}
     </div>
   </dialog>;

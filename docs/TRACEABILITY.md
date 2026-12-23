@@ -180,7 +180,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Step 6 limitations displayed, owner check pending |
 | S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Step 8 implemented and owner verified |
 | S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
-| S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
+| S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Step 8 owner verified. |
 | S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Step 7 isolated API tests passed. Owner verified. |
 | S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Step 7 isolated API tests passed. Owner verified. |
 | S29 | AC-16 | - | 1E | Edit tenant user → enforce scope and log actor | Pending |
@@ -236,11 +236,11 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S36 | FR-EXP-07 | P2 | Later | Report templates | Deferred |
 | S36 | FR-TRS-01 | P0 | 1D | Inspect budget → separate governance from gross emissions | Pending |
 | S36 | FR-TRS-02 | P0 | 1D | Browse catalog → simulated status apparent | Step 4 UI owner verified |
-| S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Step 6 preview owner verified. Repeat after execution ships. |
+| S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Step 6 owner verified. Step 8 cancellation owner verified. |
 | S37 | FR-TRS-04 | P0 | 1D | Exceed permitted balance or quantity → block execution | Step 7 isolated API tests passed. Owner verified. |
-| S37 | FR-TRS-05 | P0 | 1D | Retrieve receipt → unique reference linked to audit | Pending |
+| S37 | FR-TRS-05 | P0 | 1D | Retrieve receipt → unique reference linked to audit | Step 8 owner verified. |
 | S37 | FR-TRS-06 | P0 | 1D | Record mitigation → original gross remains visible | Pending |
-| S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Pending |
+| S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Step 8 owner verified. |
 | S37 | FR-TRS-08 | P2 | Later | Verified provider integration | Deferred |
 | S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | Pending |
 | S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | Pending |
@@ -275,7 +275,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
 | S39 | BR-09 | - | 1A | Attempt final admin removal → organization retains administrator | Pending |
 | S39 | BR-10 | - | 1D | Exceed budget or footprint → reject | Step 7 isolated API tests passed. Owner verified. |
-| S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Pending |
+| S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Step 8 owner verified. |
 | S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Step 7 isolated API tests passed. Owner verified. |
 | S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Step 9 implemented and owner verified |
 | S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
@@ -314,7 +314,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-03 | P0 | 1B | Trace estimate → source and decision basis preserved | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Pending |
+| S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Step 8 owner verified. |
 | S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | Pending |
 | S46 | PR-CMP-07 | P2 | Later | Jurisdiction-specific guidance | Deferred |

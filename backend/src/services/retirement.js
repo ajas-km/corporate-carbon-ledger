@@ -21,7 +21,7 @@ const suffix = () => randomBytes(12).toString('hex').toUpperCase();
 const stale = () => new ApiError(409, 'STALE_QUOTE', 'Terms changed. Preview and confirm again.');
 
 function receipt(record) {
-  const { _id, projectId, projectSnapshot, fiscalYear, offsetProviderMode, retirementCode,
+  const { _id, projectId, projectSnapshot, fiscalYear, offsetProviderMode = 'LOCAL_MOCK', retirementCode,
     certificateSerial, reportingPeriod, tonnesRetired, pricePerTonneSnapshot, totalCost,
     currency, status, beneficiaryName, retirementReason, retiredAt } = record;
   return {
@@ -90,4 +90,39 @@ export async function executeRetirement(actor, version, scope, input) {
     }).save({ session });
     return { receipt: result, replay: false };
   }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+}
+
+// Keep historical filter choices independent of the live catalog and current ledger.
+export async function retirementHistory(scope, { projectId, reportingPeriod, page, limit }, audit) {
+  const organizationId = new mongoose.Types.ObjectId(scope.organizationId);
+  const filter = {};
+  if (projectId) filter.projectId = new mongoose.Types.ObjectId(projectId);
+  if (reportingPeriod) filter.reportingPeriod = reportingPeriod;
+  const [result] = await OffsetRetirement.aggregate([
+    { $match: { organizationId, status: 'RETIRED' } },
+    { $sort: { retiredAt: -1, _id: -1 } },
+    { $facet: {
+      records: [{ $match: filter }, { $skip: (page - 1) * limit }, { $limit: limit }],
+      count: [{ $match: filter }, { $count: 'total' }],
+      projects: [
+        { $group: { _id: '$projectId', name: { $first: '$projectSnapshot.name' },
+          code: { $first: '$projectSnapshot.projectCode' } } },
+        { $sort: { name: 1, _id: 1 } },
+      ],
+      periods: [{ $group: { _id: '$reportingPeriod' } }, { $sort: { _id: -1 } }],
+    } },
+  ]);
+  const total = result.count[0]?.total ?? 0;
+  const logs = audit && result.records.length ? await AuditLog.find({
+    organizationId, actionType: 'OFFSET_RETIRED', targetCollection: 'offset_retirements',
+    targetId: { $in: result.records.map(r => String(r._id)) },
+  }).select('targetId').lean() : [];
+  const evidence = new Map(logs.map(log => [log.targetId, log._id]));
+  const records = result.records.map(r => ({
+    ...receipt(r), ...(audit && { actorId: r.executedBy, auditId: evidence.get(String(r._id)) }),
+  }));
+  return {
+    data: { records, projects: result.projects, periods: result.periods.map(p => p._id) },
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
 }
