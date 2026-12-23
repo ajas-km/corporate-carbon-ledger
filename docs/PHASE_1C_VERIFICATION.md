@@ -1,6 +1,6 @@
 # Phase 1C verification
 
-**Status** — Automated checks passed. All three owner timings passed. The owner manually verified and approved Step 10. Steps 1–9 were manually verified and pushed through `115cc75` on `feat/phase-1c-review-analytics`. Results include Step 10. Step 10 was pushed at 84dbc31. Draft PR #4 remains unmerged. The owner manually verified D38–D41.
+**Status** — Automated checks passed. All three owner timings passed. The owner manually verified and approved Step 10. Steps 1–9 were manually verified and pushed through `115cc75` on `feat/phase-1c-review-analytics`. Results include Step 10. Step 10 was pushed at 84dbc31. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. Its tree matches the verified head 3420357. The owner manually verified D38–D41.
 
 ## PR #4 correction checks
 
