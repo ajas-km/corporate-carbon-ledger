@@ -500,7 +500,7 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
           assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-10');
           const comparisonUpload = await page.request.post('/api/v1/ledger/batches/upload', {
             headers: { origin }, data: { reportingPeriod: '2026-Q4', currency: 'INR', excludeTax: true,
-              rows: [{ txnDate: '2026-11-01', vendorName: 'Box supplier', description: 'Packaging', rawAmount: 100 }] },
+              rows: [{ txnDate: '2026-11-01', vendorName: 'North supplier', description: 'Packaging', rawAmount: 100 }] },
           });
           assert.equal(comparisonUpload.status(), 201);
         }
@@ -571,16 +571,55 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
     await fits();
     t.diagnostic('Reports desktop and mobile downloads, scoped preview, confirmation, cancel and audit passed');
     await accessibility(page, t);
+
+    // Leave the auditor's latest dashboard open while another session adds a quarter.
+    await click('Overview');
+    await select('Reporting period', 'latest');
+    await heading('Spend coverage');
+    const analyst = await browser.newPage({ baseURL: origin });
+    await analyst.goto('/dashboard');
+    await analyst.locator('input[name=email]').fill('sustainability_analyst@example.org');
+    await analyst.locator('input[name=password]').fill(password);
+    await analyst.getByRole('button', { name: 'Sign in' }).click();
+    await analyst.locator('nav button').filter({ hasText: /^Review/ }).click();
+    await analyst.getByRole('button', { name: 'Review History' }).click();
+    await analyst.getByText(/Reviewer restricted/).first().waitFor();
+    const added = await analyst.request.post('/api/v1/ledger/batches/upload', {
+      headers: { origin }, data: { reportingPeriod: '2027-Q1', currency: 'INR', excludeTax: true, rows: [
+        { txnDate: '2027-01-02', vendorName: 'Tiny Co', description: 'Packaging', rawAmount: 0.1 },
+        { txnDate: '2027-01-03', vendorName: 'North supplier', description: 'Unmapped', rawAmount: 100 },
+      ] },
+    });
+    assert.equal(added.status(), 201);
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q4');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q4');
+    await click('Overview');
+    await page.getByText('0.000025', { exact: true }).first().waitFor();
+    await click('Reports');
+    await heading('Report preview · 2027-Q1');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), 'latest');
+    await click('Hotspots');
+    await select('Reporting period', '');
+    await click('Export reports →');
+    await heading('Report preview · All time');
+    await click('Compare periods');
+    await heading('Contributors');
+    await click('Vendors');
+    await page.getByText(/Incomplete · unresolved invoices/).first().waitFor();
+    await fits();
+    t.diagnostic('D38–D41 · restricted history, tiny emissions, unresolved supplier, pinned latest and all time passed');
     assert.deepEqual(errors, []);
 
     if (!process.argv.some(arg => arg.startsWith('--preview-'))) {
       await exercise(origin, password, passwordHash, false);
     }
 
-    // Optional owner walkthrough. Reuse only the disposable auditor session.
+    // Reuse disposable sessions only. Exercise the two-window walkthrough headlessly in CI.
     {
       const reports = process.argv.includes('--preview-reports');
-      const interactive = reports || process.argv.includes('--preview-comparison');
+      const corrections = process.argv.includes('--preview-corrections');
+      const interactive = corrections || reports || process.argv.includes('--preview-comparison');
       const preview = await chromium.launch({ channel: 'msedge', headless: !interactive });
       try {
         const view = await preview.newPage({ baseURL: origin, viewport: null,
@@ -588,6 +627,19 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
         await view.goto('/dashboard');
         await view.getByRole('button', { name: reports ? 'Reports' : 'Compare periods', exact: true }).click();
         await view.getByRole('heading', { name: reports ? 'Standard emissions report' : 'Contributors', exact: true }).waitFor();
+        if (process.argv.includes('--preview-comparison')) {
+          await view.getByLabel('Comparison period').selectOption('2026-Q4');
+        }
+        if (corrections || !interactive) {
+          await view.getByRole('button', { name: 'Vendors', exact: true }).click();
+          const operational = await preview.newPage({ baseURL: origin, viewport: null,
+            storageState: await analyst.context().storageState() });
+          await operational.goto('/dashboard');
+          await operational.locator('nav button').filter({ hasText: /^Review/ }).click();
+          await operational.getByRole('button', { name: 'Review History' }).click();
+          await operational.getByText(/Reviewer restricted/).first().waitFor();
+          await view.getByText(/Incomplete · unresolved invoices/).first().waitFor();
+        }
         if (interactive) await view.waitForEvent('close', { timeout: 0 });
       } finally {
         await preview.close();

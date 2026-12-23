@@ -4,10 +4,10 @@ import type { Batch } from './LedgerUpload';
 
 type Run = {
   previous: Batch['summary']; summary: Batch['summary']; changedRows: number; manualRows: number;
-  forceReclassify: boolean; reason: string;
+  forceReclassify: boolean; reason?: string;
 };
 type Preview = Run & { previewId: string };
-type Past = Run & { actorName: string; createdAt: string };
+type Past = Run & { actorName?: string; createdAt: string };
 
 function Impact({ run }: { run: Run }) {
   const { previous, summary } = run;
@@ -91,8 +91,8 @@ export default function Recalculate({ batch, saved, close }: Props) {
     <h3>Latest five recalculations</h3>
     {historyError ? <p role="alert">{historyError}</p> : !past ? <p>Loading…</p> :
       !past.length ? <p>No recalculations yet.</p> : past.map((run, i) => <article className="basis" key={i}>
-        <b>{run.actorName} · {new Date(run.createdAt).toLocaleString()}</b>
-        {run.forceReclassify && <p>Forced reclassification · {run.reason}</p>}
+        <b>{run.actorName ?? 'Reviewer restricted'} · {new Date(run.createdAt).toLocaleString()}</b>
+        {run.forceReclassify && <p>Forced reclassification{run.reason && ' · ' + run.reason}</p>}
         <Impact run={run}/>
       </article>)}
     <p>Review History shows before and after evidence for changed transactions.</p>

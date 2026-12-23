@@ -49,8 +49,8 @@ export function encodeReport(r, format) {
   const files = tables(r);
   if (format === 'csv') {
     // One row per invoice. Write report-wide context once so totals are never multiplied.
-    const rows = files.transactions[0];
-    if (!rows.length) rows.push({ transactionId: null });
+    const rows = files.transactions[0].map(row => ({ ...row, recordType: 'TRANSACTION' }));
+    if (!rows.length) rows.push({ transactionId: null, recordType: 'REPORT_METADATA' });
     if (r.decisions) {
       const history = new Map();
       for (const decision of r.decisions) {

@@ -1,3 +1,4 @@
+import { reviewView } from '../services/reviewVisibility.js';
 import { evidence } from '../services/evidence.js';
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
@@ -137,7 +138,7 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
     return { ...impact, auditId: audit.id, ...(multiple ? { updatedCount: ids.length } :
       { after: changes[0].after, transaction: first }) };
   });
-  success(req, res, result);
+  success(req, res, reviewView(req.identity.user, result));
 }
 
 export async function history(req, res) {
@@ -149,5 +150,5 @@ export async function history(req, res) {
     TransactionHistory.find(req.scope).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     TransactionHistory.countDocuments(req.scope),
   ]);
-  success(req, res, records, 200, { page, limit, total, totalPages: Math.ceil(total / limit) });
+  success(req, res, reviewView(req.identity.user, records), 200, { page, limit, total, totalPages: Math.ceil(total / limit) });
 }

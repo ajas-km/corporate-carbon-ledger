@@ -21,8 +21,14 @@ export async function previewReport(req, res) {
 export const exportReport = audit => async (req, res) => {
   if (req.method !== 'GET') throw new ApiError(405, 'METHOD_NOT_ALLOWED', 'Use GET for downloads.');
   const query = validate(download, req.query);
-  const data = await report(req.scope, req.identity.user, query, audit);
-  const body = encodeReport(data, query.format);
+  let data, body;
+  try {
+    data = await report(req.scope, req.identity.user, query, audit);
+    body = encodeReport(data, query.format);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(503, 'EXPORT_FAILED', 'Could not generate the complete report. Try a smaller scope or retry later.');
+  }
   const { reportType, reportingPeriod, filters, generatedAt, exportSchemaVersion, generatedBy } = data;
   await AuditLog.create({ ...req.scope, actorId: generatedBy.userId, actorRole: generatedBy.role,
     actionType: audit ? 'AUDIT_REPORT_GENERATED' : 'REPORT_GENERATED',

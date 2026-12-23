@@ -74,6 +74,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
+  const [reportPeriod, setReportPeriod] = useState('latest');
   const [period, selectPeriod] = useState('latest');
   const [entry, setEntry] = useState<{ destination: Destination; scope: string }>();
   function open(destination: Destination, scope: string) {
@@ -85,15 +86,15 @@ export default function Workspace({ identity, signOut, error }: Props) {
     <aside className="rail">
       <Brand/>
       <nav aria-label="Workspace">{tabs.map(label => <button key={label}
-        aria-current={tab === label ? 'page' : undefined} onClick={() => { if (tab !== label) setEntry(undefined); setTab(label); }}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
+        aria-current={tab === label ? 'page' : undefined} onClick={() => { if (tab !== label) { setEntry(undefined); setReportPeriod('latest'); } setTab(label); }}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
       <button className="exit" onClick={signOut}>Sign out</button>
     </aside>
     <div className="content">
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={period} audit={allowed('audit.export')}/> :
-        tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={() => setTab('Reports')} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
+      {tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
+        tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={scope => { setReportPeriod(scope); setTab('Reports'); }} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger
           initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}

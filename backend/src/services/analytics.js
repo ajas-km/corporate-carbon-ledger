@@ -78,8 +78,8 @@ export async function overview(scope, requested) {
     ]).session(session);
     const sum = key => groups.reduce((total, group) => total + group[key], 0);
     const spendByCurrency = groups.map(spend);
-    const gross = groups.length ? round(sum('kg') / 1000, 4) : null;
-    const retired = round(retirement?.tonnes ?? 0, 4);
+    const gross = groups.length ? sum('kg') / 1000 : null;
+    const retired = retirement?.tonnes ?? 0;
     return {
       organization: { id: org._id, name: org.name },
       currency: org.baseCurrency, reportingPeriod, availablePeriods: periods,
@@ -87,7 +87,7 @@ export async function overview(scope, requested) {
       hasLedgerData: groups.length > 0,
       emissions: {
         grossEstimatedTonnesCo2e: gross, retiredOffsetsTonnesCo2e: retired,
-        remainingUnoffsetTonnesCo2e: gross === null ? null : Math.max(0, round(gross - retired, 4)),
+        remainingUnoffsetTonnesCo2e: gross === null ? null : Math.max(0, gross - retired),
         offsetCoveragePercent: gross === null ? null : gross > 0 ? round(100 * retired / gross, 2) : 0,
       },
       ledgerHealth: {
@@ -144,7 +144,7 @@ export async function hotspots(scope, group, { reportingPeriod, limit }, session
         : { category: row._id }),
       transactionCount: row.transactionCount, spendByCurrency,
       totalSpendAmount: spendByCurrency.length === 1 ? spendByCurrency[0].totalSpendAmount : null,
-      totalKgCo2e: round(row.kg, 6), totalTonnesCo2e: round(row.kg / 1000, 6),
+      totalKgCo2e: row.kg, totalTonnesCo2e: row.kg / 1000,
       shareOfTotalPercent: percent(row.kg), cumulativePercent: percent(cumulative),
     };
   });

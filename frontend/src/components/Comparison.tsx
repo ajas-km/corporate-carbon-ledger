@@ -10,7 +10,7 @@ type Summary = {
   spend: { currency: string; eligibleSpendAmount: number; coveragePercent: Value }[];
 };
 type Delta = { difference: Value; percent: Value };
-type Item = Delta & { key: string; name?: string; before: Value; after: Value };
+type Item = Delta & { key: string; unresolvedBefore: number; unresolvedAfter: number; name?: string; before: Value; after: Value };
 type Result = {
   baseline: Summary; comparison: Summary; enabled: boolean; warnings: string[]; status: string;
   gross: Delta; categories: Item[]; vendors: Item[];
@@ -76,8 +76,9 @@ function Contributors({ result, vendors }: { result: Result; vendors: boolean })
   const [limit, setLimit] = useState(25);
   const rows = vendors ? result.vendors : result.categories;
   const label = (i: Item) => vendors ? i.name ?? i.key : names[i.key] ?? i.key;
-  const up = rows.find(i => (i.difference ?? 0) > 0);
-  const down = rows.find(i => (i.difference ?? 0) < 0);
+  const complete = vendors || !(a.pending || b.pending || a.errors || b.errors);
+  const up = complete && rows.find(i => (i.difference ?? 0) > 0);
+  const down = complete && rows.find(i => (i.difference ?? 0) < 0);
   function cell(item: Item, period: Summary, kg: Value) {
     return kg === null ? '—' : <button aria-label={label(item) + ' ' + period.period + ' invoices'}
       onClick={() => setSource({ item, period, kg })}>{tonnes(kg)}</button>;
@@ -90,7 +91,9 @@ function Contributors({ result, vendors }: { result: Result; vendors: boolean })
       <table><caption>Select a value to inspect invoices. Values in tCO₂e.<span className={styles.hint}> Scroll across.</span></caption>
         <thead><tr><th>{vendors ? 'Vendor' : 'Category'}</th><th>{a.period}</th><th>{b.period}</th><th>Change</th></tr></thead>
         <tbody>{rows.slice(0, limit).map(i => <tr key={i.key}>
-          <th scope="row">{label(i)}{enabled && (i.before === null || i.after === null) &&
+          <th scope="row">{label(i)}{i.unresolvedBefore || i.unresolvedAfter ?
+            <div><small>Incomplete · unresolved invoices in {a.period}: {i.unresolvedBefore}, {b.period}: {i.unresolvedAfter}. Calculated amounts only.</small></div>
+            : enabled && (i.before === null || i.after === null) &&
             <div><small>{i.before === null ? 'New in comparison' : 'Absent in comparison'}</small></div>}</th>
           <td>{cell(i, a, i.before)}</td><td>{cell(i, b, i.after)}</td><td>{delta(i)}</td>
         </tr>)}</tbody>
@@ -132,7 +135,7 @@ function Results({ result }: { result: Result }) {
         <button aria-pressed={!vendors} onClick={() => setVendors(false)}>Categories</button>
         <button aria-pressed={vendors} onClick={() => setVendors(true)}>Vendors</button>
       </div></div>
-      <p>Only calculated rows contribute. {enabled && 'Changes treat absent contributors as zero and are ordered by absolute size.'}</p>
+      <p>Only calculated rows contribute. {enabled && 'Changes treat absent contributors as zero. Vendors with unresolved invoices have no change or ranking.'}</p>
       <Contributors key={String(vendors)} result={result} vendors={vendors}/>
     </section>
   </>;

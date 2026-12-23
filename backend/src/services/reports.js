@@ -4,7 +4,6 @@ import { forbidden } from '../middleware/access.js';
 import { ledgerPeriods, ledgerTotals, spend, hotspots } from './analytics.js';
 import { evidence } from './evidence.js';
 
-const round = n => Number(n.toFixed(4));
 const fields = 'reportingPeriod externalTxnId txnDate vendorName description accountCode rawAmount taxAmount cleanedAmount currency calculationStatus exclusionReason reviewReason mappedCategory mappingSource mappingConfidence estimatedEmissionsKgCo2e estimatedEmissionsTonnesCo2e dataQualityTier';
 const certificates = 'reportingPeriod retirementCode certificateSerial tonnesRetired retiredAt pricePerTonneSnapshot totalCost currency beneficiaryName';
 const pick = (row, keys) => Object.fromEntries(keys.split(' ').map(key => [key, row[key] ?? null]));
@@ -49,13 +48,13 @@ export async function report(scope, user, query, audit, preview = false) {
     const filtered = Object.keys(filters).length > 0;
     const groups = await ledgerTotals({ ...match, ...filters }, session);
     const sum = key => groups.reduce((n, g) => n + g[key], 0);
-    const gross = groups.length ? round(sum('kg') / 1000) : null;
+    const gross = groups.length ? sum('kg') / 1000 : null;
     const retired = filtered ? [] : await OffsetRetirement.find({ ...match, status: 'RETIRED' })
       .select(certificates + ' projectId').populate('projectId', 'projectCode').session(session).lean();
-    const tonnes = filtered ? null : round(retired.reduce((n, r) => n + r.tonnesRetired, 0));
+    const tonnes = filtered ? null : retired.reduce((n, r) => n + r.tonnesRetired, 0);
     const metrics = {
       grossEstimatedEmissionsTonnesCo2e: gross, retiredOffsetsTonnesCo2e: tonnes,
-      remainingUnoffsetFootprintTonnesCo2e: gross === null || filtered ? null : round(Math.max(0, gross - tonnes)),
+      remainingUnoffsetFootprintTonnesCo2e: gross === null || filtered ? null : Math.max(0, gross - tonnes),
       totalTransactions: sum('total'), calculatedTransactions: sum('calculated'), pendingReview: sum('pending'),
       excludedTransactions: sum('excluded'), calculationErrors: sum('errors'),
     };
@@ -77,6 +76,7 @@ export async function report(scope, user, query, audit, preview = false) {
       const batch = batches.get(String(r.batchId));
       return { transactionId: r._id, batchId: r.batchId, batchCode: batch?.batchCode ?? null, rowNumber: r.rowNumber,
         excludeTax: batch?.excludeTax ?? null, ...pick(r, fields),
+        estimatedEmissionsTonnesCo2e: r.estimatedEmissionsKgCo2e / 1000,
         emissionFactor: r.emissionFactorSnapshot ? pick(r.emissionFactorSnapshot,
           'factorCode version valueKgCo2ePerUnit unit sourceName') : null };
     });

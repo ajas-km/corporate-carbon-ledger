@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, message } from '../lib/api';
 import { names } from './Hotspots';
@@ -39,6 +40,7 @@ function Confirm({ choice, data, query, close }: {
         { cache: 'no-store', signal: AbortSignal.timeout(90000) });
       if (!response.ok || !response.headers.get('content-disposition')?.startsWith('attachment')) {
         setError(response.status === 403 ? 'You do not have permission to export this report.' :
+          response.status === 503 ? 'Could not generate the complete report. Try a smaller scope or retry later.' :
           'Report unavailable. Check your session and try again.');
         return;
       }
@@ -119,12 +121,12 @@ export default function Reports({ initialPeriod, audit }: { initialPeriod: strin
         <section className="panel">
           <h2>Report preview · {periodName(data.reportingPeriod)}</h2>
           <div className={styles.metrics}>
-            <div>Gross emissions<strong>{m.grossEstimatedEmissionsTonnesCo2e ?? '—'} tCO₂e</strong></div>
+            <div>Gross emissions<strong>{m.grossEstimatedEmissionsTonnesCo2e === null ? '—' : formatTonnes(m.grossEstimatedEmissionsTonnesCo2e)} tCO₂e</strong></div>
             <div>Calculated rows<strong>{m.calculatedTransactions} / {m.totalTransactions}</strong></div>
             <div>Pending review<strong>{m.pendingReview}</strong></div>
           </div>
           <p>{m.excludedTransactions} excluded · {m.calculationErrors} errors · {m.retiredOffsetsTonnesCo2e === null ?
-            'Offsets are not allocated to contributors' : m.retiredOffsetsTonnesCo2e + ' tCO₂e simulated retirements'}</p>
+            'Offsets are not allocated to contributors' : formatTonnes(m.retiredOffsetsTonnesCo2e) + ' tCO₂e simulated retirements'}</p>
           {data.spendByCurrency.map(g => <p key={g.currency}>{g.currency} {g.eligibleSpendAmount.toLocaleString('en-IN')}
             {' eligible spend · '}{g.coveragePercent === null ? 'No eligible spend' : g.coveragePercent + '% coverage'}</p>)}
           {!m.totalTransactions && <p>No transactions in this scope.</p>}
@@ -142,7 +144,7 @@ export default function Reports({ initialPeriod, audit }: { initialPeriod: strin
               onClick={() => { setNotice(''); setChoice({ audit: privileged, format }); }}>{formats[format]}</button>)}
           </div>
         </section>)}
-        <small>CSV packages separate each table. Single CSV lists transactions with report context in the first row. JSON retains nested evidence.</small>
+        <small>CSV packages separate each table. Single CSV lists transactions with report context in the first row. Empty scopes have one REPORT_METADATA row and no TRANSACTION rows. JSON retains nested evidence.</small>
         {choice && <Confirm choice={choice} data={data} query={query} close={text => { setChoice(undefined); setNotice(text ?? ''); }}/>}
       </>}
   </div>;

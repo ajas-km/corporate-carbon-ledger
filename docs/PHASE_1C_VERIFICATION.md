@@ -1,6 +1,12 @@
 # Phase 1C verification
 
-**Status** — Automated checks passed. All three owner timings passed. The owner manually verified and approved Step 10. Steps 1–9 were manually verified and pushed through `115cc75` on `feat/phase-1c-review-analytics`. Results include Step 10. Pull request and merge await separate approval.
+**Status** — Automated checks passed. All three owner timings passed. The owner manually verified and approved Step 10. Steps 1–9 were manually verified and pushed through `115cc75` on `feat/phase-1c-review-analytics`. Results include Step 10. Step 10 was pushed at 84dbc31. Draft PR #4 remains unmerged. The owner manually verified D38–D41.
+
+## PR #4 correction checks
+
+The isolated rerun passed 48 unit tests, 47 database tests, TypeScript and the production Edge suite. Eight views were checked at five widths. Two sessions confirmed that a newer upload does not change the period carried into Reports. The headless walkthrough verified the analyst and auditor windows. Use the README walkthrough for manual sign-off.
+
+All nine read p95 values were below 500 ms on 30,000 rows. Transactions 64.8 ms, batches 10.8 ms, queue 11.3 ms, history 10.4 ms, overview 66.8 ms, categories 58.8 ms, vendors 76.1 ms, comparison 159.7 ms and report preview 68.6 ms. Complete CSV, JSON and ZIP requests took 1325.3, 1323.0 and 1170.8 ms respectively. These are local measurements with 100 vendors. Prior Step 10 evidence follows.
 
 ## Functional evidence
 

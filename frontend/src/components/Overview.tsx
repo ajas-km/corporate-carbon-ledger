@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import dynamic from 'next/dynamic';
@@ -25,7 +26,7 @@ type OverviewData = {
 };
 export type Destination = 'sample' | 'file' | 'transactions' | 'review' | 'batches';
 type Props = {
-  reports: () => void;
+  reports: (scope: string) => void;
   hotspotsOnly: boolean;
   period: string; selectPeriod: (period: string) => void;
   open: (destination: Destination, period: string) => void;
@@ -34,7 +35,7 @@ type Props = {
 
 const months = 'January February March April May June July August September October November December'.split(' ');
 const tonnes = (value: number | null) => value === null ? 'Unavailable' :
-  value.toLocaleString('en-IN', { maximumFractionDigits: 4 });
+  formatTonnes(value);
 const money = (amount: number, currency: string) => amount.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US',
   { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -114,7 +115,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
   return <div className={styles.overview}>
     <div className={styles.toolbar}>
       <span>Illustrative data · Spend-based estimates</span>
-      <button onClick={reports}>Export reports →</button>
+      <button disabled={!data || (period === 'latest' && !data.reportingPeriod)} onClick={() => reports(data?.reportingPeriod ?? '')}>Export reports →</button>
       <label>Reporting period
         <select value={period} onChange={event => selectPeriod(event.target.value)}>
           <option value="latest">Latest{periods.length ? ' · ' + periods[0] : ''}</option>

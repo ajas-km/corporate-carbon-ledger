@@ -346,3 +346,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Step 9 implemented and owner verified |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Ledger filters rejected invalid shapes in Step 7. [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |
+
+## Draft PR #4 corrections
+
+| Decision | PRD evidence | Regression coverage |
+|---|---|---|
+| D38 | S36, AC-11 | ingestion.test.js checks unresolved and partial vendors in both directions and real absence. Edge checks the warning. |
+| D39 | S27, S39, E48 | calculation.test.js and ingestion.test.js reconcile small kg values, tonnes, balances, retirement coverage, CSV, ZIP and JSON. |
+| D40 | S29, E23, E56–58, TC-18 | ingestion.test.js covers nested review responses, both operational roles, auditor evidence, recalculation and export permissions. |
+| D41 | S45–46, E50–51, E56–58, TC-24 | ingestion.test.js checks empty metadata, populated rows, credits, formula protection and generation failure. phase1a.browser.js uploads a newer period between dashboard and export. |

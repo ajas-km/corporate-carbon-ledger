@@ -13,6 +13,14 @@ async function readPeriod(organizationId, period, session) {
     filter, { $group: { ...fields, kg: { $sum: '$estimatedEmissionsKgCo2e' } } },
   ]).session(session);
   const vendors = await aggregate({ _id: '$vendorKey', name: { $min: '$vendorName' } });
+  const byVendor = new Map(vendors.map(v => [v._id, v]));
+  const unresolved = await LedgerTransaction.aggregate([
+    { $match: { ...match, isExcluded: false, calculationStatus: { $in: ['NEEDS_REVIEW', 'ERROR'] } } },
+    { $group: { _id: '$vendorKey', name: { $min: '$vendorName' }, count: { $sum: 1 } } },
+  ]).session(session);
+  for (const { _id, name, count } of unresolved) {
+    byVendor.set(_id, { name, ...byVendor.get(_id), unresolved: count });
+  }
   const factors = await aggregate({ _id: {
     category: '$mappedCategory', currency: '$currency', code: '$emissionFactorSnapshot.factorCode',
     version: '$emissionFactorSnapshot.version', rate: '$emissionFactorSnapshot.valueKgCo2ePerUnit',
@@ -25,7 +33,7 @@ async function readPeriod(organizationId, period, session) {
   return {
     summary: { period, kg: calculated ? sum('kg') : null, calculated, pending: sum('pending'),
       excluded: sum('excluded'), errors: sum('errors'), total: sum('total'), spend: groups.map(spend) },
-    vendors: new Map(vendors.map(v => [v._id, v])),
+    vendors: byVendor,
     categories: new Map(Array.from(categories, ([key, kg]) => [key, { kg }])),
     factors: factors.map(f => f._id),
   };
@@ -40,8 +48,9 @@ export function change(before, after) {
 function contributors(first, second, enabled) {
   return Array.from(new Set([...first.keys(), ...second.keys()]), key => {
     const a = first.get(key), b = second.get(key);
-    const delta = enabled ? change(a?.kg ?? 0, b?.kg ?? 0) : change(null, null);
-    return { key, name: b?.name ?? a?.name, before: a?.kg ?? null, after: b?.kg ?? null, ...delta };
+    const unresolvedBefore = a?.unresolved ?? 0, unresolvedAfter = b?.unresolved ?? 0;
+    const delta = enabled && !unresolvedBefore && !unresolvedAfter ? change(a?.kg ?? 0, b?.kg ?? 0) : change(null, null);
+    return { key, unresolvedBefore, unresolvedAfter, name: b?.name ?? a?.name, before: a?.kg ?? null, after: b?.kg ?? null, ...delta };
   }).sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference) || a.key.localeCompare(b.key));
 }
 
@@ -51,7 +60,7 @@ export function assess(a, b) {
   const basis = new Map();
   for (const { summary: s, factors } of [a, b]) {
     if (!s.calculated) blockers.push(s.period + ': no calculated transactions.');
-    if (s.pending || s.errors) warnings.push(s.period + ': incomplete calculations or pending review.');
+    if (s.pending || s.errors) warnings.push(s.period + ': incomplete calculations or pending review. Category changes use calculated rows only. Unresolved invoices may lack a category.');
     // Historical snapshots predate a method field. Only the known spend units are compatible.
     if (s.calculated && (!factors.length || factors.some(f =>
       !f.version || !f.code || !Number.isFinite(f.rate) || f.unit !== 'kg_co2e_per_' + f.currency.toLowerCase()))) {

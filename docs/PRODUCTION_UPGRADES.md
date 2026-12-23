@@ -72,3 +72,7 @@ Step 9 builds CSV, JSON and ZIP responses in memory using a snapshot of the orga
 ## Phase 1C verification limits
 
 The isolated 30,000-row benchmark uses serial requests, two batches and 100 vendors. Before production, repeat with representative vendor cardinality, long histories, concurrent workloads and actual infrastructure. Measure server memory during exports. Supplement the local keyboard and layout checks with assistive technology and representative user testing. See [verification evidence](PHASE_1C_VERIFICATION.md).
+
+## PR #4 export capacity
+
+Full reports hold source rows, history, rankings and encoded output in process memory. Synchronous ZIP compression blocks other requests. Many distinct vendors can exhaust MongoDB facet or final document limits even with modest invoice counts. The 30,000-row fixture uses 100 vendors and does not establish a safe maximum. A handled generation failure returns an error without an attachment. A process running out of memory can still interrupt a download. Retry a narrower period or filter. Before production, test high cardinality and concurrent exports, stream tables, move compression to bounded workers and design access-controlled storage and expiry for asynchronous jobs. Preserve snapshot consistency, disclosure and audit counts. Never silently truncate.

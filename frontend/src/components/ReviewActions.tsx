@@ -3,7 +3,7 @@ import { api, ApiError, message } from '../lib/api';
 
 type Evidence = {
   mappedCategory: string; calculationStatus: string; estimatedEmissionsTonnesCo2e: number;
-  decisionReason?: string; reviewNote: string; mappingSource: string;
+  decisionReason?: string; reviewNote?: string; mappingSource: string;
   emissionFactorSnapshot?: { factorCode: string; version: string; valueKgCo2ePerUnit: number };
 };
 type Impact = {
@@ -12,7 +12,7 @@ type Impact = {
   summary: { estimatedEmissionsTonnesCo2e: number; needsReviewRows: number };
 };
 export type Decision = {
-  _id: string; invoice: string; vendor: string; actorName: string; action: string; createdAt: string;
+  _id: string; invoice: string; vendor: string; actorName?: string; action: string; createdAt: string;
   before: Evidence; after: Evidence; recalculationReason?: string;
 };
 const reasons = ['INVOICE_VERIFIED', 'FINANCE_CONFIRMED', 'INCORRECT_CLASSIFICATION',
@@ -30,7 +30,7 @@ function Outcome({ value }: { value: Evidence }) {
 export function HistoryEntry({ entry }: { entry: Decision }) {
   return <article className="batchCard">
     <b>{entry.invoice} · {entry.vendor}</b>
-    <p>{title(entry.action)} · {entry.actorName} · {new Date(entry.createdAt).toLocaleString()}</p>
+    <p>{title(entry.action)} · {entry.actorName ?? 'Reviewer restricted'} · {new Date(entry.createdAt).toLocaleString()}</p>
     {entry.recalculationReason && <p>{entry.recalculationReason}</p>}
     {entry.after.decisionReason && <p>{title(entry.after.decisionReason)} {entry.after.reviewNote && '· ' + entry.after.reviewNote}</p>}
     <p>Before · <Outcome value={entry.before}/></p>

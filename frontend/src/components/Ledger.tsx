@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
@@ -270,7 +271,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
           <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
             {review && <small>{queueAge(item.createdAt)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
-          <span>{item.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e <b aria-hidden="true">›</b></span>
+          <span>{formatTonnes(item.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e <b aria-hidden="true">›</b></span>
         </button></div>)}
       {!!pages && pages > 1 && <div className="record">
         <button disabled={page <= 1} onClick={() => update({ ...filters, page: String(page - 1) })}>Previous</button>
@@ -357,7 +358,7 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
       {factor && <div className="basis">
         <b>Estimated emissions</b>
         <p>{money(row.cleanedAmount, row.currency)} × {factor.valueKgCo2ePerUnit} kg CO₂e/{row.currency}</p>
-        <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {row.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</p>
+        <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {formatTonnes(row.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e</p>
       </div>}
       {saved && ['NEEDS_REVIEW', 'CALCULATED'].includes(row.calculationStatus) &&
         <ReviewActions row={row} saved={saved} busy={busy} setBusy={setBusy} categories={categories} label={label}/>}

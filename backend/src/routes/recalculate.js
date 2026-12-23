@@ -1,3 +1,4 @@
+import { reviewView } from '../services/reviewVisibility.js';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import mongoose from 'mongoose';
@@ -124,7 +125,7 @@ export async function recalculate(req, res) {
     await batch.save({ session });
     return { ...impact, auditId: audit.id };
   });
-  success(req, res, result);
+  success(req, res, reviewView(req.identity.user, result));
 }
 
 export async function recalculations(req, res) {
@@ -132,5 +133,6 @@ export async function recalculations(req, res) {
   if (!await LedgerBatch.exists({ ...req.scope, _id: targetId })) throw notFound();
   const events = await AuditLog.find({ ...req.scope, targetId, actionType, targetCollection: 'ledger_batches' })
     .sort({ createdAt: -1, _id: -1 }).limit(5).select('createdAt afterSnapshot').lean();
-  success(req, res, events.map(event => ({ ...event.afterSnapshot, createdAt: event.createdAt })));
+  const runs = events.map(event => ({ ...event.afterSnapshot, createdAt: event.createdAt }));
+  success(req, res, reviewView(req.identity.user, runs));
 }

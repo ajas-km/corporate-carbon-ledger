@@ -70,6 +70,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   await EmissionFactor.insertMany(factors.map(f => ({ ...f, effectiveFrom: new Date('2026-01-01') })));
   const sample = '/ledger/batches/sample';
   const upload = '/ledger/batches/upload';
+  const restricted = value => assert.doesNotMatch(JSON.stringify(value),
+    /"(?:reviewNote|reviewedBy|actorName|actorId|actorRole|auditId|recalculationReason)":/);
   const meta = { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: true };
   const row = { txnDate: '2026-07-12', vendorName: 'Freight', rawAmount: 100 };
   const post = (actor, path, body, status = 201) => request(actor, path, status, 'POST', body);
@@ -328,11 +330,21 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(await AuditLog.countDocuments({ targetId: pending.id }), 0);
     const saved = (await request(analyst, path, 200, 'PATCH', payload)).data;
     assert.equal(saved.transaction.mappingSource, 'MANUAL_REVIEW');
-    assert.equal(saved.transaction.reviewedBy, analyst.id);
+    restricted(data);
+    restricted(saved);
+    for (const user of [finance, analyst]) {
+      const history = (await request(user, '/ledger/review-history', 200)).data;
+      restricted(history);
+      assert.equal(history[0].after.decisionReason, input.decisionReason);
+      assert.ok(history[0].createdAt && history[0].after.emissionFactorSnapshot);
+      restricted((await request(user, '/ledger/transactions/' + pending.id, 200)).data);
+      restricted((await request(user, '/ledger/transactions?batchId=' + pending.batchId, 200)).data);
+    }
     assert.equal(saved.transaction.estimatedEmissionsKgCo2e, 16236);
     await request(analyst, path, 409, 'PATCH', payload);
     const event = (await request(auditor, '/ledger/review-history', 200)).data[0];
-    assert.equal(event.auditId, saved.auditId);
+    assert.ok(event.auditId);
+    assert.equal(event.after.reviewedBy, analyst.id);
     assert.equal(event.before.calculationStatus, 'NEEDS_REVIEW');
     assert.equal(event.after.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.09);
     assert.equal((await request(other, '/ledger/review-history', 200)).data.length, 0);
@@ -407,8 +419,12 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const saved = (await post(analyst, url, payload, 200)).data;
     assert.equal(saved.updatedCount, 15);
     assert.equal(await AuditLog.countDocuments(auditFilter), 1);
-    assert.equal((await AuditLog.findById(saved.auditId)).afterSnapshot.length, 15);
-    assert.equal(await models.TransactionHistory.countDocuments({ ...filter, auditId: saved.auditId,
+    restricted(impact);
+    restricted(saved);
+    const audit = await AuditLog.findOne(auditFilter);
+    assert.equal(audit.afterSnapshot.length, 15);
+    assert.equal((await request(auditor, '/ledger/review-history', 200)).data[0].after.reviewNote, input.reviewNote);
+    assert.equal(await models.TransactionHistory.countDocuments({ ...filter, auditId: audit._id,
       actorId: analyst.id, 'after.reviewNote': input.reviewNote }), 15);
     assert.equal((await LedgerBatch.findById(batch.batchId)).summary.calculatedRows, 15);
     await post(analyst, url, payload, 409);
@@ -530,7 +546,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(retained.mappedCategory, 'PROFESSIONAL_SERVICES');
     assert.equal(retained.estimatedEmissionsKgCo2e, 18040);
     assert.equal(retained.decisionReason, original.decisionReason);
-    const record = await models.TransactionHistory.findOne({ transactionId: original._id, auditId: refreshed.auditId });
+    restricted(refreshed);
+    const record = await models.TransactionHistory.findOne({ transactionId: original._id, action: 'RECALCULATE' });
     assert.equal(record.before.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.09);
     assert.equal(record.after.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.10);
     assert.equal((await run()).changedRows, 0);
@@ -545,6 +562,13 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(replaced.decisionReason, undefined);
     assert.deepEqual(await find('INV-1005'), excluded);
     assert.equal((await request(viewer, path.replace('recalculate', 'recalculations'), 200)).data[0].reason, forced.reason);
+    for (const user of [reviewer, manager]) {
+      const runs = (await request(user, path.replace('recalculate', 'recalculations'), 200)).data;
+      restricted(runs);
+      assert.ok(runs[0].createdAt && runs[0].forceReclassify);
+      assert.equal(runs[0].reason, undefined);
+      restricted((await request(user, '/ledger/review-history', 200)).data);
+    }
     const auditReport = JSON.parse(await download(viewer, '/audit/export?format=json'));
     assert.ok(auditReport.decisions.some(d => d.actorRole && d.actorName && d.after.decisionReason === 'INVOICE_VERIFIED'));
     assert.ok(auditReport.recalculations.some(r => r.reason === forced.reason && r.forceReclassify));
@@ -627,6 +651,24 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(all.emissions.retiredOffsetsTonnesCo2e, 101);
     assert.equal(all.emissions.remainingUnoffsetTonnesCo2e, 319.525);
     assert.equal((await read('2026-10')).hasLedgerData, false);
+    await post(owner, upload, { ...meta, reportingPeriod: '2026-10', rows: [
+      { ...row, txnDate: '2026-10-02', vendorName: 'Tiny Co', description: 'Packaging', rawAmount: 0.10 },
+    ] });
+    const tiny = await read('2026-10');
+    assert.equal(tiny.emissions.grossEstimatedTonnesCo2e, 0.000025);
+    assert.equal(tiny.emissions.remainingUnoffsetTonnesCo2e, 0.000025);
+    const file = format => download(reader, '/analytics/export?reportingPeriod=2026-10&format=' + format);
+    const reportTiny = JSON.parse(await file('json'));
+    assert.equal(reportTiny.metrics.grossEstimatedEmissionsTonnesCo2e, 0.000025);
+    assert.equal(reportTiny.vendorHotspots[0].totalTonnesCo2e, 0.000025);
+    const zipTiny = unzipSync(await file('zip'));
+    for (const bytes of [await file('csv'), zipTiny['transactions.csv']]) {
+      assert.equal(+parse(bytes, { columns: true, bom: true })[0].estimatedEmissionsTonnesCo2e, 0.000025);
+    }
+    await retirement('RETIRED', '2026-10', 0.01);
+    const covered = await read('2026-10');
+    assert.equal(covered.emissions.offsetCoveragePercent, 40000);
+    assert.equal(covered.emissions.remainingUnoffsetTonnesCo2e, 0);
     for (const user of [analyst, finance, system]) {
       const isolated = await read(undefined, user);
       assert.notEqual(isolated.organization.id, org.id);
@@ -659,7 +701,17 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.ok(data.transactions.some(t => t.emissionFactor?.version));
     assert.doesNotMatch(JSON.stringify(data), /reviewNote|actorName|reviewedBy|decisions|passwordHash/);
     const readCsv = bytes => parse(bytes, { columns: true, bom: true });
+    const failure = t.mock.method(LedgerTransaction, 'aggregate', () => { throw Error('Fixture resource limit'); });
+    try {
+      const result = await request(owner, normal + 'zip', 503);
+      assert.equal(result.error.code, 'EXPORT_FAILED');
+      assert.doesNotMatch(result.error.message, /Fixture/);
+    } finally { failure.mock.restore(); }
+    const [empty] = readCsv(await download(owner, normal + 'csv&reportingPeriod=2030-Q1'));
+    assert.equal(empty.recordType, 'REPORT_METADATA');
+    assert.match(empty.disclosures, /No transactions/);
     const invoices = readCsv(await download(owner, normal + 'csv&reportingPeriod=2026-Q3'));
+    assert.ok(invoices.every(i => i.recordType === 'TRANSACTION'));
     assert.equal(invoices.length, data.transactions.length);
     assert.match(invoices[0].disclosures, /illustrative/);
     const q = 'reportingPeriod=2026-Q3&category=RAW_MATERIALS_METALS&vendorKey=' +
@@ -689,6 +741,33 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
       const files = unzipSync(await download(actor, audit + 'zip&reportingPeriod=2030-Q1'));
       assert.ok(files['decisions.csv'] && files['recalculations.csv']);
       assert.equal(read(files['transactions.csv']).length, 0);
+    }
+  });
+
+  await t.test('D38 · unresolved, partial and absent vendors in both directions', async () => {
+    const org = await Organization.create({ name: 'Coverage fixture' });
+    const owner = await account(org, 'ORG_ADMIN');
+    for (const month of ['07', '10']) {
+      const names = month === '07' ? ['One', 'Two', 'Gone'] : ['ONE', 'Two', 'TWO'];
+      await post(owner, upload, { ...meta, reportingPeriod: month === '07' ? '2026-Q3' : '2026-Q4',
+        rows: names.map((vendorName, i) => ({ ...row, vendorName, txnDate: '2026-' + month + '-01',
+          externalTxnId: month + '-' + i, description: month === '10' && i !== 1 ? 'Unmapped' : 'Packaging' })) });
+    }
+    const unresolved = JSON.parse(await download(owner,
+      '/analytics/export?format=json&reportingPeriod=2026-Q4&vendorKey=one'));
+    assert.equal(unresolved.metrics.pendingReview, 1);
+    assert.equal(unresolved.metrics.calculatedTransactions, 0);
+    assert.match(unresolved.disclosures.join(' '), /Incomplete coverage/);
+    assert.equal(unresolved.vendorHotspots.length, 0);
+    for (const [a, b] of [[3, 4], [4, 3]]) {
+      const path = '/analytics/comparison?baseline=2026-Q' + a + '&comparison=2026-Q' + b;
+      const { vendors } = (await request(owner, path, 200)).data;
+      const vendor = key => vendors.find(v => v.key === key);
+      assert.equal(vendor('one').difference, null);
+      assert.equal(vendor('one').percent, null);
+      assert.equal(vendor('two').difference, null);
+      assert.equal(vendor('two').after, 25);
+      assert.equal(vendor('gone').difference, a === 3 ? -25 : 25);
     }
   });
 

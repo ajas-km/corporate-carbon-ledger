@@ -124,7 +124,7 @@ Approved sequence under D20–D27. Test and pause for manual verification at eac
 7. Category and vendor rankings, cumulative shares and supporting transaction drill-down. Implemented and owner verified.
 8. Compatible period comparisons with coverage, method and scope warnings under D28–D30. Implemented and owner verified.
 9. CSV, ZIP and JSON reports, controlled governance export, privacy warnings and audit events under D31–D34. Implemented and owner verified.
-10. [Integration, regression, accessibility, performance and usability](docs/PHASE_1C_VERIFICATION.md) under D35–D37. Automated checks passed. All three usability targets passed in the owner run. Owner verified Step 10. Pull request and merge pending.
+10. [Integration, regression, accessibility, performance and usability](docs/PHASE_1C_VERIFICATION.md) under D35–D37. Automated checks passed. All three usability targets passed in the owner run. Owner verified Step 10. Draft PR #4 is open. D38–D41 corrections cover unresolved vendors, small emissions, reviewer privacy and export integrity. Owner verified D38–D41 and approved commit and push. Merge requires separate approval.
 
 Phase exit criteria
 

@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, message } from '../lib/api';
@@ -18,7 +19,7 @@ export const names: Record<string, string> = {
 };
 type Source = Pick<Contribution, 'vendorName' | 'vendorKey' | 'category' | 'totalKgCo2e' | 'shareOfTotalPercent'>;
 const nameOf = (row: Source) => row.vendorName ?? names[row.category!] ?? row.category!;
-const format = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 6 });
+const format = (n: number) => formatTonnes(n, 6);
 const pct = (n: number) => n.toFixed(2) + '%';
 
 export function Drilldown({ row, period, close }: { row: Source; period: string; close: () => void }) {

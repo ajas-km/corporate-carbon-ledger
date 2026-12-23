@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 
@@ -197,7 +198,7 @@ export function BatchResult({ batch, reset, openRows }: { batch: Batch; reset?: 
     <p>{batch.fileName} · {batch.reportingPeriod} · {batch.batchCode}</p>
     <div className="estimate">
       <span className="eyebrow">Scope 3 estimate · Illustrative data</span>
-      <h2>{s.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</h2>
+      <h2>{formatTonnes(s.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e</h2>
       <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : batch.status.toLowerCase()}</span>
     </div>
     <div className="record">

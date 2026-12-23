@@ -1,3 +1,4 @@
+import { reviewView } from '../services/reviewVisibility.js';
 import { z } from 'zod';
 import { categories, currencies, period } from '../models/fields.js';
 import { LedgerBatch, LedgerTransaction, User } from '../models/index.js';
@@ -30,7 +31,7 @@ async function sendPage(req, res, Model, filter, sort, page, limit, enrich) {
     Model.find(query).select('-__v').sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Model.countDocuments(query),
   ]);
-  success(req, res, await enrich(records, req.scope), 200,
+  success(req, res, reviewView(req.identity.user, await enrich(records, req.scope)), 200,
     { page, limit, total, totalPages: Math.ceil(total / limit) });
 }
 
@@ -45,7 +46,8 @@ async function withBatch(records, scope) {
   const parents = await LedgerBatch.find({ ...scope, _id: { $in: records.map(r => r.batchId) } })
     .select('batchCode fileName excludeTax').lean();
   const byId = new Map(parents.map(b => [String(b._id), b]));
-  return records.map(r => ({ ...r, batch: byId.get(String(r.batchId)) ?? null }));
+  return records.map(r => ({ ...r, estimatedEmissionsTonnesCo2e: r.estimatedEmissionsKgCo2e / 1000,
+    batch: byId.get(String(r.batchId)) ?? null }));
 }
 
 export async function listBatches(req, res) {
@@ -76,5 +78,5 @@ export async function batchDetail(req, res) {
 
 export async function transactionDetail(req, res) {
   const record = await scopedRecord(LedgerTransaction, req.scope, objectId(req.params.txnId));
-  success(req, res, (await withBatch([record], req.scope))[0]);
+  success(req, res, reviewView(req.identity.user, (await withBatch([record], req.scope))[0]));
 }
