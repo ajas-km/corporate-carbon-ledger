@@ -96,7 +96,8 @@ export default function Workspace({ identity, signOut, error }: Props) {
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
       {tab === 'Treasury' && allowed('treasury.read') ? <Treasury period={period} selectPeriod={selectPeriod}
-        canEdit={allowed('treasury.budget')}/> : tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
+        canEdit={allowed('treasury.budget')} canQuote={allowed('treasury.quote')}
+        canRetire={allowed('treasury.retire')} organization={organization.name}/> : tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
         tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={scope => { setReportPeriod(scope); setTab('Reports'); }} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger

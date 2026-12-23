@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import type { OverviewData } from './Overview';
 import { formatTonnes } from './emissions';
-import ProjectCatalog from './ProjectCatalog';
+import QuoteDialog from './QuoteDialog';
+import ProjectCatalog, { type Project } from './ProjectCatalog';
 import styles from './Treasury.module.css';
 
 type Budget = {
   currency: string; fiscalYear?: string; allocatedAmount: number; spentAmount: number; remainingAmount: number;
 };
-type Props = { period: string; selectPeriod: (value: string) => void; canEdit: boolean };
+type Props = { period: string; selectPeriod: (value: string) => void; canEdit: boolean;
+  canQuote: boolean; canRetire: boolean; organization: string };
 
 function failure(error: unknown) {
   if (error instanceof ApiError && [401, 403].includes(error.status)) window.location.reload();
@@ -63,7 +65,8 @@ function Editor({ budget, close }: { budget: Budget; close: (next?: Budget) => v
   </form>;
 }
 
-export default function Treasury({ period, selectPeriod, canEdit }: Props) {
+export default function Treasury({ period, selectPeriod, canEdit, canQuote, canRetire, organization }: Props) {
+  const [project, choose] = useState<Project>();
   const [budget, setBudget] = useState<Budget>();
   const [result, setResult] = useState<{ period: string; data: OverviewData }>();
   const [editing, setEditing] = useState(false);
@@ -133,6 +136,11 @@ export default function Treasury({ period, selectPeriod, canEdit }: Props) {
       </dl> : <p>No ledger transactions for this period. You can still view the organization budget.</p>}
       {data.ledgerHealth.needsReviewTransactions > 0 && <p>Transactions awaiting review may change this estimate.</p>}
     </section>
-    <ProjectCatalog/>
+    <ProjectCatalog preview={canQuote && !editing && availablePeriods.length ? choose : undefined}
+      hint={!canQuote ? '' : editing ? 'Save or cancel the budget edit before previewing a quote.' :
+        !availablePeriods.length ? 'Load ledger transactions to preview quotes for a reporting period.' : ''}/>
+    {project && canQuote && <QuoteDialog project={project} periods={availablePeriods}
+      initialPeriod={data.reportingPeriod} canRetire={canRetire} organization={organization}
+      dismiss={() => choose(undefined)}/>}
   </div>;
 }

@@ -388,6 +388,45 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.locator('.recharts-line-curve').waitFor();
     if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
     t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
+    let retirementRequests = 0;
+    page.on('request', req => {
+      if (req.method() === 'POST' && req.url().endsWith('/treasury/retirements')) retirementRequests++;
+    });
+    const quoteButton = catalog.getByRole('button', { name: /Preview quote for Sundarbans/ });
+    const modal = page.getByRole('dialog');
+    const quantity = modal.getByLabel('Quantity (tCO₂e)');
+    const quotePeriod = modal.getByLabel('Reporting period');
+    const calculate = async value => {
+      await quantity.fill(value);
+      await modal.getByRole('button', { name: 'Calculate quote' }).click();
+    };
+    await click('Treasury');
+    await quoteButton.click();
+    assert.equal(await quotePeriod.inputValue(), '');
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('0.001');
+    await modal.getByText(/Enter at least/).waitFor();
+    await calculate('4000');
+    for (const warning of [/exceeds project inventory/, /exceeds the available budget/, /exceeds the remaining footprint/]) {
+      await modal.getByText(warning).waitFor();
+    }
+    assert.equal(await modal.getByText('Review simulation').count(), 0);
+    await calculate('50');
+    await modal.getByText(/Simulated cost.*57,500/).waitFor();
+    await modal.getByText(/686.1695/).waitFor();
+    await quotePeriod.selectOption('');
+    assert.equal(await modal.getByText(/Simulated cost/).count(), 0);
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('50');
+    await click('Review simulation');
+    assert.equal(await modal.getByLabel('Beneficiary').inputValue(), fixtureOrg.name);
+    await modal.getByLabel('Reason (optional)').fill('Preview only');
+    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isDisabled());
+    await click('Back to quote');
+    await quantity.fill('20');
+    assert.equal(await modal.getByText('Review simulation').count(), 0);
+    await click('Cancel');
+    await modal.waitFor({ state: 'hidden' });
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -457,6 +496,26 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       await catalog.locator('summary').first().click();
       await catalog.getByText(/Vintage year/).first().waitFor();
       await fits();
+      if (role === 'AUDITOR_VIEWER') {
+        assert.equal(await catalog.getByRole('button', { name: /Preview quote/ }).count(), 0);
+      } else {
+        await quoteButton.click();
+        await quotePeriod.selectOption('2026-Q3');
+        await calculate('50');
+        await modal.getByText(/Simulated cost.*57,500/).waitFor();
+        if (role === 'TREASURY_MANAGER') {
+          await click('Review simulation');
+          await modal.getByLabel('Beneficiary').fill('Illustrative beneficiary');
+        } else {
+          await modal.getByText(/quote previews only/).waitFor();
+          assert.equal(await modal.getByText('Review simulation').count(), 0);
+        }
+        assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await page.keyboard.press('Escape');
+        await modal.waitFor({ state: 'hidden' });
+        assert.equal(retirementRequests, 0);
+        assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 1);
+      }
       if (role === 'TREASURY_MANAGER') {
         await click('Edit budget');
         assert.ok(await page.getByRole('combobox', { name: 'Currency' }).isDisabled());

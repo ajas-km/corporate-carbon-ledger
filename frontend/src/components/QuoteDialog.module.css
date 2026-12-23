@@ -1,0 +1,19 @@
+.modal { width: min(620px, 94vw); max-height: 90dvh; padding: clamp(16px, 3vw, 30px); border: 0; border-radius: 18px; color: #143a34; overflow-wrap: anywhere; }
+.modal::backdrop { background: rgb(7 35 30 / 55%); }
+.modal p { margin: 8px 0; font-size: 14px; }
+.notice { padding: 12px; border-radius: 10px; background: #e2f2e9; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 16px; }
+.fields label { min-width: 0; }
+.modal form { gap: 12px; }
+.modal button { margin: 0; min-height: 42px; }
+.modal button:disabled { cursor: not-allowed; }
+.actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.total { margin-top: 16px; padding: 14px; border-radius: 12px; background: #143e36; color: white; font-size: 14px; }
+.total strong { display: block; color: #e2ffbf; font-size: 19px; }
+.modal table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 12px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.modal td, .modal th { text-align: right; padding: 9px 2px; border-bottom: 1px solid #dce7e0; }
+.modal th:first-child { width: 28%; text-align: left; }
+@media (max-width: 450px) {
+  .modal table { font-size: 13px; }
+  .actions button { width: 100%; }
+}

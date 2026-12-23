@@ -378,3 +378,9 @@ TypeScript, production Next.js build and full Edge integration passed with a tem
 Step 4 verified and pushed at b3e1437. Implemented S13 FR-TRS-02 and E23/E27 with D43–D44 explicit period and hundredth-tonne validation. Read the local provider project, organization budget and shared Overview period totals in one snapshot. Round final cost half up in cents. Valid but constrained previews return 200 with blockers and null for infeasible balances. No reservations, execution or UI changes.
 
 49/49 backend unit tests and 53/53 isolated database tests passed. Checked repeat previews, unchanged budget, stock, retirements and audit count, access restrictions, exact footprint boundary, cost rounding, currency mismatch and empty periods. Both health endpoints connected. Owner verified Step 5 and approved commit, push and Step 6 only.
+
+## Phase 1D Step 6 — simulated quote preview and cancellation
+
+Step 5 verified and pushed at b8bf2c5. Added catalog preview and a disabled confirmation screen per S13, S37, S40, E14, E23 and D43–D44. Draft beneficiary and reason stay in memory. No retirement execution or backend changes.
+
+TypeScript, production Next.js build and Edge integration passed on an isolated database. Verified explicit period selection, invalid quantities, three simultaneous blockers, INR 57,500 preview, changed inputs clearing projections, disabled confirmation, Back, Cancel, Escape, mobile layout and role restrictions. No retirement POST was observed and the fixture retirement count stayed unchanged. Both health endpoints connected. Owner verified Step 6 and authorized commit, push and Step 7 only.

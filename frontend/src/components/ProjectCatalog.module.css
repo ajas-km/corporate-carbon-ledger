@@ -15,3 +15,5 @@
   .project > div:first-child { grid-column: 1 / -1; }
   .actions small { margin-left: 0; }
 }
+.preview { grid-column: 1 / -1; justify-self: start; border: 1px solid #98b7ab; border-radius: 10px; padding: 9px 14px; }
+.preview:hover { background: #e2f2e9; }

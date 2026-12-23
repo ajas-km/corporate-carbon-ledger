@@ -143,7 +143,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 3. Local simulated provider and catalog API — owner verified.
 4. Catalog interface and filters — owner verified.
 5. Non-mutating quotes — owner verified.
-6. Preview and cancellation UI with execution disabled.
+6. Preview and cancellation UI with execution disabled — owner verified.
 7. Atomic retirement, retry protection and concurrency tests.
 8. Execution UI, history and simulated receipts.
 9. Analytics and exports including TC-07.

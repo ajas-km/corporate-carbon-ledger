@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 owner verified. Step 6 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified. Step 7 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -463,4 +463,11 @@ async function preview(tonnesToRetire, reportingPeriod = period) {
 1. Run `await preview(50)` twice. At INR 1,150 per tonne totalCost is 57,500. Compare budgetRemainingAfter, availableTonnesAfter and remainingUnoffsetTonnesAfter with Treasury. Reopen Treasury and verify the original balances remain unchanged.
 2. Run `await preview(project.availableTonnes + 1)`. Expect HTTP 200, eligible false and INSUFFICIENT_INVENTORY among blockers. Insufficient funds and excess footprint also produce blockers. An impossible projected balance is null. No reservation or write occurs.
 3. Try `await preview(0.001)` and `await preview(1, 'latest')` for 400. An empty calendar period or mismatched currency returns 422. Unavailable projects return 404. Auditors receive 403.
-4. The API accepts plain positive JSON quantities with at most two decimals, minimum 0.01 and below 2^46. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. The quote UI is deferred to Step 6.
+4. The API accepts plain positive JSON quantities with at most two decimals, minimum 0.01 and below 2^46. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. See Step 6 for the quote UI.
+
+## Phase 1D Step 6 manual verification
+
+1. Sign in as an organization administrator or treasury manager with a populated ledger period and INR budget. Finish any open budget edit. In Treasury select Preview quote for the Sundarbans project. Latest resolves to a specific period. All time and empty periods require choosing a populated month or quarter inside the dialog.
+2. Enter 50 and select Calculate quote. At INR 1,150 per tonne expect INR 57,500. Compare current and projected balances. Change the quantity or period and verify the old quote disappears. Try 0.001 for validation and 4000 for insufficient stock under the original seed. Review is unavailable for blocked quotes.
+3. Calculate an eligible amount. Choose Review simulation, check the project, quantity, period, cost and simulation notice, then edit beneficiary and optional reason. Confirm simulated retirement stays disabled. Back to quote allows edits. Cancel or press Escape and reopen to verify the draft was discarded.
+4. Check the budget, inventory and Overview remain unchanged. At mobile width check the dialog fits. Analysts can calculate only. Auditors can browse without quote controls. There is no execution request in this checkpoint.

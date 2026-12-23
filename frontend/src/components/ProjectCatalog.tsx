@@ -10,14 +10,16 @@ const types: Record<string, string> = {
   REFORESTATION_NATURE: 'Reforestation and nature', CLEAN_ENERGY: 'Clean energy',
   METHANE_CAPTURE: 'Methane capture', CLEAN_COOKSTOVES: 'Clean cookstoves', TECH_REMOVAL: 'Technology removal',
 };
-type Project = {
+export type Project = {
   projectId: string; projectCode: string; name: string; registry: string; projectType: string;
   country: string; region?: string; vintageYear: number; description?: string;
   pricePerTonne: number; currency: string; availableTonnes: number;
 };
 type Catalog = { notice: string; projects: Project[] };
 
-function ProjectRow({ project: p }: { project: Project }) {
+type Preview = (project: Project) => void;
+
+function ProjectRow({ project: p, preview }: { project: Project; preview?: Preview }) {
   const price = p.pricePerTonne.toLocaleString('en-IN', {
     style: 'currency', currency: p.currency, currencyDisplay: 'code',
   });
@@ -35,10 +37,12 @@ function ProjectRow({ project: p }: { project: Project }) {
       <p>Vintage year {p.vintageYear} · {[p.region, p.country].filter(Boolean).join(', ')} · Simulation only</p>
       {p.description && <p>{p.description}</p>}
     </details>
+    {preview && <button className={styles.preview} aria-label={'Preview quote for ' + p.name}
+      onClick={() => preview(p)}>Preview quote</button>}
   </article>;
 }
 
-export default function ProjectCatalog() {
+export default function ProjectCatalog({ preview, hint }: { preview?: Preview; hint: string }) {
   const [request, setRequest] = useState({ query: '' });
   const [catalog, setCatalog] = useState<Catalog>();
   const [error, setError] = useState('');
@@ -79,6 +83,7 @@ export default function ProjectCatalog() {
   return <section className="panel" aria-labelledby="catalog-title">
     <h2 id="catalog-title">Simulated project catalog</h2>
     <p>{catalog?.notice ?? 'Illustrative projects only. No live registry connection.'}</p>
+    {hint && <p>{hint}</p>}
     <form onSubmit={apply} onReset={() => load('')}>
       <div className={styles.filters}>
         <label>Registry<select name="registry">
@@ -104,7 +109,7 @@ export default function ProjectCatalog() {
         <p role="status">{catalog.projects.length ? catalog.projects.length +
           (catalog.projects.length === 1 ? ' project' : ' projects') :
           request.query ? 'No matching projects. Try resetting the filters.' : 'No simulated projects are available.'}</p>
-        {catalog.projects.map(p => <ProjectRow key={p.projectId} project={p}/>)}
+        {catalog.projects.map(p => <ProjectRow key={p.projectId} project={p} preview={preview}/>)}
       </>}
   </section>;
 }

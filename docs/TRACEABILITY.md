@@ -85,7 +85,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Step 7 implemented and owner verified |
 | S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Step 9 implemented and owner verified |
 | S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Step 1 API owner verified. Step 2 UI owner verified. |
-| S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Step 5 quote API owner verified. |
+| S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Step 5 quote API owner verified. Step 6 preview owner verified. |
 | S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
 | S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Execution due Step 7. |
 | S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | Pending |
@@ -236,7 +236,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S36 | FR-EXP-07 | P2 | Later | Report templates | Deferred |
 | S36 | FR-TRS-01 | P0 | 1D | Inspect budget → separate governance from gross emissions | Pending |
 | S36 | FR-TRS-02 | P0 | 1D | Browse catalog → simulated status apparent | Step 4 UI owner verified |
-| S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Pending |
+| S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Step 6 preview owner verified. Repeat after execution ships. |
 | S37 | FR-TRS-04 | P0 | 1D | Exceed permitted balance or quantity → block execution | Pending |
 | S37 | FR-TRS-05 | P0 | 1D | Retrieve receipt → unique reference linked to audit | Pending |
 | S37 | FR-TRS-06 | P0 | 1D | Record mitigation → original gross remains visible | Pending |
@@ -294,7 +294,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S40 | US-06 | - | 1B | Inspect estimate → identify applicable factor | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S40 | US-07 | - | 1E | Manage team → restrict to own tenant | Pending |
 | S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | Pending |
-| S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Pending |
+| S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Step 6 owner verified. |
 | S40 | US-10 | - | 1C | Open download → estimation limits understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |
 | S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | Pending |
