@@ -6,14 +6,14 @@ import { forbidden, notFound } from '../middleware/access.js';
 import { ApiError } from '../middleware/http.js';
 
 // Compare the original JSON token before accepting a rounded JavaScript number.
-export function budgetReviver(key, value, context) {
-  if (key !== 'allocatedAmount' || typeof value !== 'number') return value;
+export function treasuryReviver(key, value, context) {
+  if (!['allocatedAmount', 'tonnesToRetire'].includes(key) || typeof value !== 'number') return value;
   const token = context?.source;
   if (!token || !/^\d{1,14}(?:\.\d{1,2})?$/.test(token)) return null;
   return minorUnits(token) === minorUnits(value) ? value : null;
 }
 
-function minorUnits(amount) {
+export function minorUnits(amount) {
   // Older model records can contain fractions of a cent. Round those for display only.
   if (typeof amount === 'number' && !/^\d+(?:\.\d{1,2})?$/.test(String(amount))) return Math.round(amount * 100);
   const [whole, fraction = ''] = String(amount).split('.');

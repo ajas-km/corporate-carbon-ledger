@@ -1,3 +1,4 @@
+import projects from '../src/seed/offsetProjects.json' with { type: 'json' };
 import { unzipSync } from 'fflate';
 import { parse } from 'csv-parse/sync';
 import test from 'node:test';
@@ -42,7 +43,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   }
   async function request(actor, path, status, method = 'GET', body) {
     const response = await fetch(base + path, {
-      method, body: JSON.stringify(body),
+      method, body: typeof body === 'string' ? body : JSON.stringify(body),
       headers: { origin: config.origins[0], 'content-type': 'application/json',
         ...(actor && { cookie: actor.cookie }) },
     });
@@ -573,6 +574,59 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.ok(auditReport.decisions.some(d => d.actorRole && d.actorName && d.after.decisionReason === 'INVOICE_VERIFIED'));
     assert.ok(auditReport.recalculations.some(r => r.reason === forced.reason && r.forceReclassify));
     assert.doesNotMatch(JSON.stringify(auditReport), /ipAddress|userAgent|passwordHash|@example.org/);
+  });
+
+  await t.test('FR-TRS-02 · simulated quotes share ledger scope and never reserve funds or stock', async () => {
+    const org = await Organization.create({ name: 'Quotes', greenTreasuryBudget: {
+      allocatedAmount: 1500000, spentAmount: 312000, currency: 'INR', fiscalYear: 'FY2026-27',
+    } });
+    const owner = await account(org, 'ORG_ADMIN');
+    const manager = await account(org, 'TREASURY_MANAGER');
+    const reviewer = await account(org, 'SUSTAINABILITY_ANALYST');
+    await post(owner, upload, { ...meta, rows: [{ ...row, vendorName: 'Packaging', rawAmount: 1682000 }] });
+    const project = await models.OffsetProject.create({ ...projects[0], totalIssuedTonnes: 3200 });
+    await models.OffsetRetirement.create({ organizationId: org.id, reportingPeriod: '2026-Q3', tonnesRetired: 100,
+      projectId: project.id, executedBy: owner.id, beneficiaryName: 'Fixture', retirementCode: randomUUID(),
+      certificateSerial: randomUUID(), retiredAt: new Date(), currency: 'INR', pricePerTonneSnapshot: 100, totalCost: 10000 });
+    const path = '/treasury/quotes';
+    const input = { projectId: project.id, reportingPeriod: '2026-Q3', tonnesToRetire: 50 };
+    const snapshot = async () => JSON.stringify([
+      await Organization.findById(org.id).lean(), await models.OffsetProject.findById(project.id).lean(),
+      await models.OffsetRetirement.find({ organizationId: org.id }).lean(), await AuditLog.countDocuments(),
+    ]);
+    const before = await snapshot();
+    for (const actor of [owner, reviewer, manager]) {
+      const { data } = await post(actor, path, input, 200);
+      assert.equal(data.totalCost, 57500);
+      assert.equal(data.budgetRemainingAfter, 1130500);
+      assert.equal(data.availableTonnesAfter, 3150);
+      assert.equal(data.remainingUnoffsetTonnesAfter, 270.5);
+      assert.equal(data.eligible, true);
+      assert.equal(data.offsetProviderMode, 'LOCAL_MOCK');
+    }
+    const preview = async tonnesToRetire => (await post(owner, path, { ...input, tonnesToRetire }, 200)).data;
+    assert.equal((await preview(0.01)).totalCost, 11.5);
+    assert.equal((await preview(320.5)).remainingUnoffsetTonnesAfter, 0);
+    assert.deepEqual((await preview(320.51)).blockers, ['OFFSET_EXCEEDS_FOOTPRINT']);
+    const excess = await preview(3201);
+    assert.deepEqual(excess.blockers, ['INSUFFICIENT_BUDGET', 'INSUFFICIENT_INVENTORY', 'OFFSET_EXCEEDS_FOOTPRINT']);
+    assert.equal(excess.budgetRemainingAfter, null);
+    assert.equal(excess.eligible, false);
+    await post(null, path, input, 401);
+    await post(auditor, path, input, 403);
+    await post(system, path, { ...input, organizationId: org.id }, 403);
+    assert.equal((await post(system, path, input, 422)).error.code, 'EMPTY_PERIOD');
+    await post(owner, path, { ...input, reportingPeriod: '2026-09' }, 422);
+    await post(owner, path, { ...input, projectId: new mongoose.Types.ObjectId().toString() }, 404);
+    for (const change of [{ reportingPeriod: 'latest' }, { reportingPeriod: undefined }, { reportingPeriod: 'all' },
+      { totalCost: 1 }, { tonnesToRetire: 0 }, { tonnesToRetire: -1 }, { tonnesToRetire: 1.001 },
+      { tonnesToRetire: '50' }, { projectId: 'bad' }]) await post(owner, path, { ...input, ...change }, 400);
+    await post(owner, path, JSON.stringify(input).replace(':50}', ':50.00000000000000001}'), 400);
+    assert.equal(await snapshot(), before);
+    await models.OffsetProject.updateOne({ _id: project.id }, { currency: 'USD' });
+    assert.equal((await post(owner, path, input, 422)).error.code, 'CURRENCY_MISMATCH');
+    await models.OffsetProject.updateOne({ _id: project.id }, { isActive: false });
+    await post(owner, path, input, 404);
   });
 
   await t.test('TC-07 and US-401 · overview scope, currency coverage, budget and retirement reconciliation', async () => {

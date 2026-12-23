@@ -1,3 +1,4 @@
+import { previewQuote, quoteInput } from '../services/quote.js';
 import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
 import { budgetInput, budgetView, updateBudget } from '../services/budget.js';
 import { recalculate, recalculations } from './recalculate.js';
@@ -123,7 +124,9 @@ business.get('/treasury/projects', authorize('treasury.read'), async (req, res) 
   success(req, res, await offsetProvider.listProjects(validate(projectFilters, req.query)));
 });
 business.get('/treasury/retirements', authorize('treasury.read'));
-business.post('/treasury/quotes', authorize('treasury.quote'));
+business.post('/treasury/quotes', authorize('treasury.quote'), async (req, res) => {
+  success(req, res, await previewQuote(req.scope, validate(quoteInput, req.body)));
+});
 business.post('/treasury/retirements', authorize('treasury.retire'));
 business.get('/admin/emission-factors', authorize('factors.read'));
 business.post('/admin/emission-factors', authorize('factors.manage'));

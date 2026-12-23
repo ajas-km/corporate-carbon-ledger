@@ -142,7 +142,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 2. Treasury navigation and budget UI — owner verified.
 3. Local simulated provider and catalog API — owner verified.
 4. Catalog interface and filters — owner verified.
-5. Non-mutating quotes.
+5. Non-mutating quotes — owner verified.
 6. Preview and cancellation UI with execution disabled.
 7. Atomic retirement, retry protection and concurrency tests.
 8. Execution UI, history and simulated receipts.

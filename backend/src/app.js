@@ -1,4 +1,4 @@
-import { budgetReviver } from './services/budget.js';
+import { treasuryReviver } from './services/budget.js';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -21,7 +21,7 @@ export function createApp(checkDatabase, config = authConfig()) {
     limit: '1mb',
     verify(req, _res, bytes) { req.ledgerBytes = bytes; },
   }));
-  app.use('/api/v1/org/treasury-budget', express.json({ reviver: budgetReviver }));
+  app.use(['/api/v1/org/treasury-budget', '/api/v1/treasury/quotes'], express.json({ reviver: treasuryReviver }));
   app.use(express.json({ limit: '1mb' }));
   async function ready(_req, _res, next) {
     try {

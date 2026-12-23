@@ -61,6 +61,18 @@ function treasury(budget) {
   };
 }
 
+export async function periodTotals(match, session) {
+  const groups = await ledgerTotals(match, session);
+  const [retirement] = await OffsetRetirement.aggregate([
+    { $match: { ...match, status: 'RETIRED' } },
+    { $group: { _id: null, tonnes: { $sum: '$tonnesRetired' } } },
+  ]).session(session);
+  const sum = key => groups.reduce((total, group) => total + group[key], 0);
+  const gross = groups.length ? sum('kg') / 1000 : null;
+  const retired = retirement?.tonnes ?? 0;
+  return { groups, gross, retired };
+}
+
 export async function overview(scope, requested) {
   // A review or retirement may commit during the request. Read one coherent snapshot.
   return mongoose.connection.transaction(async session => {
@@ -72,15 +84,9 @@ export async function overview(scope, requested) {
     const latest = requested === 'latest';
     const reportingPeriod = latest ? periods[0] ?? null : requested ?? null;
     const match = { organizationId, ...(reportingPeriod || latest ? { reportingPeriod } : {}) };
-    const groups = await ledgerTotals(match, session);
-    const [retirement] = await OffsetRetirement.aggregate([
-      { $match: { ...match, status: 'RETIRED' } },
-      { $group: { _id: null, tonnes: { $sum: '$tonnesRetired' } } },
-    ]).session(session);
+    const { groups, gross, retired } = await periodTotals(match, session);
     const sum = key => groups.reduce((total, group) => total + group[key], 0);
     const spendByCurrency = groups.map(spend);
-    const gross = groups.length ? sum('kg') / 1000 : null;
-    const retired = retirement?.tonnes ?? 0;
     return {
       organization: { id: org._id, name: org.name },
       currency: org.baseCurrency, reportingPeriod, availablePeriods: periods,

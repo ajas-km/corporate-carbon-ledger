@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 owner verified. Step 5 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 owner verified. Step 6 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -442,3 +442,25 @@ Country is a case-insensitive whole name. Maximum price is inclusive, in each li
 2. Select Gold Standard and Clean cookstoves, enter India and a maximum price of 950, then Apply filters. Expect PRJ-GS-3089 only. Expand Project details and check vintage 2025. Registry names are illustrative. Inventory and prices are simulated.
 3. Apply 949 for no results. Try -1 and 100.123 for validation errors. Reset filters should restore all three projects and clear the fields. A maximum of 950 alone includes both Gold Standard projects.
 4. On a mobile viewport, check that details, price and stock fit. Analysts and auditors can browse. Check that the budget and inventory remain unchanged. No quotes, payments or retirements are available in this checkpoint.
+
+## Phase 1D Step 5 manual verification
+
+Sign in as an organization administrator, treasury manager or sustainability analyst. Use the application tab console. This helper selects the original mangrove project and the latest populated period once. It sends an explicit month or quarter for each preview. Check that the organization has ledger data and an INR budget.
+
+```js
+const readData = async path => (await (await fetch('/api/v1/' + path)).json()).data;
+const project = (await readData('treasury/projects')).projects.find(p => p.projectCode === 'PRJ-VCS-2041');
+const period = (await readData('analytics/overview?reportingPeriod=latest')).reportingPeriod;
+async function preview(tonnesToRetire, reportingPeriod = period) {
+  const response = await fetch('/api/v1/treasury/quotes', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({projectId: project.projectId, reportingPeriod, tonnesToRetire})
+  });
+  console.log(response.status, await response.json());
+}
+```
+
+1. Run `await preview(50)` twice. At INR 1,150 per tonne totalCost is 57,500. Compare budgetRemainingAfter, availableTonnesAfter and remainingUnoffsetTonnesAfter with Treasury. Reopen Treasury and verify the original balances remain unchanged.
+2. Run `await preview(project.availableTonnes + 1)`. Expect HTTP 200, eligible false and INSUFFICIENT_INVENTORY among blockers. Insufficient funds and excess footprint also produce blockers. An impossible projected balance is null. No reservation or write occurs.
+3. Try `await preview(0.001)` and `await preview(1, 'latest')` for 400. An empty calendar period or mismatched currency returns 422. Unavailable projects return 404. Auditors receive 403.
+4. The API accepts plain positive JSON quantities with at most two decimals, minimum 0.01 and below 2^46. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. The quote UI is deferred to Step 6.

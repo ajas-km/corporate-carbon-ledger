@@ -9,9 +9,16 @@ export const projectFilters = z.strictObject({
     .pipe(z.number().lt(2 ** 46)).optional(),
 });
 
+const eligible = { isActive: true, verificationStatus: 'VERIFIED', providerSource: 'SEED_CATALOG' };
+
 class MockCatalogProvider {
+  getProject(id, session) {
+    return OffsetProject.findOne({ _id: id, ...eligible })
+      .select('projectCode currency pricePerTonne availableTonnes').session(session).lean();
+  }
+
   async listProjects({ registry, projectType, country, maxPrice }) {
-    const filter = { isActive: true, verificationStatus: 'VERIFIED', providerSource: 'SEED_CATALOG' };
+    const filter = { ...eligible };
     if (registry) filter.registry = registry;
     if (projectType) filter.projectType = projectType;
     if (country) filter.country = country;
@@ -34,6 +41,10 @@ class MockCatalogProvider {
 export class OffsetProviderService {
   constructor(provider) {
     this.provider = provider;
+  }
+
+  getProject(id, session) {
+    return this.provider.getProject(id, session);
   }
 
   listProjects(filters) {

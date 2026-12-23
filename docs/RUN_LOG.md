@@ -372,3 +372,9 @@ Backend tests passed 48/48 unit and 52/52 isolated database checks. Verified rol
 Step 3 pushed at 4c37539. Treasury now lists simulated projects below emissions with price, inventory, registry, type, location and expandable vintage details (S13, S36, E14). No new API, dependency or production decision. Step 5 remains pending.
 
 TypeScript, production Next.js build and full Edge integration passed with a temporary database. Covered combined filters, inclusive price, invalid price, empty results, reset, recovery from a simulated 503 and mobile detail expansion for auditor, manager and analyst. Both health checks connected. README contains manual checks. Owner verified Step 4 and approved commit, push and Step 5 only.
+
+## Phase 1D Step 5 — simulated quote API
+
+Step 4 verified and pushed at b3e1437. Implemented S13 FR-TRS-02 and E23/E27 with D43–D44 explicit period and hundredth-tonne validation. Read the local provider project, organization budget and shared Overview period totals in one snapshot. Round final cost half up in cents. Valid but constrained previews return 200 with blockers and null for infeasible balances. No reservations, execution or UI changes.
+
+49/49 backend unit tests and 53/53 isolated database tests passed. Checked repeat previews, unchanged budget, stock, retirements and audit count, access restrictions, exact footprint boundary, cost rounding, currency mismatch and empty periods. Both health endpoints connected. Owner verified Step 5 and approved commit, push and Step 6 only.

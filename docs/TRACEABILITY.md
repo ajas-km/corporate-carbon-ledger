@@ -85,7 +85,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Step 7 implemented and owner verified |
 | S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Step 9 implemented and owner verified |
 | S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Step 1 API owner verified. Step 2 UI owner verified. |
-| S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Quote due Step 5. |
+| S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Step 5 quote API owner verified. |
 | S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
 | S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Execution due Step 7. |
 | S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | Pending |
