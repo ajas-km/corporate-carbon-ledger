@@ -1,8 +1,13 @@
+import { recalculate, recalculations } from './recalculate.js';
+import { review, bulkReview, history } from './review.js';
 import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
 import { receiveLedger, sample, upload } from './uploads.js';
 import { Router } from 'express';
 import { z } from 'zod';
-import { roles } from '../models/fields.js';
+import { exportReport, previewReport } from './reports.js';
+import { comparison } from '../services/comparison.js';
+import { hotspots, overview } from '../services/analytics.js';
+import { roles, period } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
 import { success } from '../middleware/http.js';
@@ -57,19 +62,59 @@ business.patch('/admin/users/:userId', authorize('users.manage'), async (req, re
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
   await list(req, res, AuditLog, auditQuery,
-    'organizationId actorId actorRole actionType targetCollection targetId createdAt', event => event.toJSON());
+    'organizationId actorId actorRole actionType targetCollection targetId createdAt ' +
+    'afterSnapshot.reportingPeriod afterSnapshot.format afterSnapshot.recordCount afterSnapshot.filters',
+    event => {
+      const { afterSnapshot, ...entry } = event.toJSON();
+      return entry.targetCollection === 'reports' ? { ...entry, report: afterSnapshot } : entry;
+    });
 });
 
 business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);
 business.post('/ledger/batches/sample', authorize('ledger.upload'), sample);
 
+business.post('/ledger/batches/:batchId/recalculate/preview', authorize('ledger.recalculate'), recalculate);
+business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'), recalculate);
+business.get('/ledger/batches/:batchId/recalculations', authorize('ledger.read'), recalculations);
+
+const overviewQuery = z.strictObject({
+  reportingPeriod: z.union([z.literal('latest'), z.string().regex(period.match)]).optional(),
+});
+business.get('/analytics/overview', authorize('analytics.read'), async (req, res) => {
+  const { reportingPeriod } = validate(overviewQuery, req.query);
+  success(req, res, await overview(req.scope, reportingPeriod));
+});
+
+const pair = z.strictObject({
+  baseline: z.string().regex(period.match),
+  comparison: z.string().regex(period.match),
+}).refine(({ baseline, comparison }) =>
+  baseline !== comparison && baseline.includes('Q') === comparison.includes('Q'),
+'Choose two distinct months or two distinct quarters.');
+business.get('/analytics/comparison', authorize('analytics.read'), async (req, res) => {
+  success(req, res, await comparison(req.scope, validate(pair, req.query)));
+});
+
+const vendorQuery = overviewQuery.extend({ limit: pagination.shape.limit.default(10) });
+for (const group of ['categories', 'vendors']) {
+  business.get('/analytics/hotspots/' + group, authorize('analytics.read'), async (req, res) => {
+    const query = validate(group === 'vendors' ? vendorQuery : overviewQuery, req.query);
+    success(req, res, await hotspots(req.scope, group, query));
+  });
+}
+
 // Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
 business.patch('/org/treasury-budget', authorize('treasury.budget'));
-business.post('/ledger/batches/:batchId/recalculate', authorize('ledger.recalculate'));
-business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'));
-business.post('/ledger/transactions/bulk-review', authorize('ledger.review'));
-business.get(['/analytics/overview', '/analytics/hotspots/categories', '/analytics/hotspots/vendors'], authorize('analytics.read'));
-business.get('/analytics/export', authorize('reports.export'));
+
+business.get('/ledger/review-history', authorize('ledger.read'), history);
+business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.review'), review);
+business.patch('/ledger/transactions/:txnId/review', authorize('ledger.review'), review);
+business.post('/ledger/transactions/bulk-review/preview', authorize('ledger.review'), bulkReview);
+business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bulkReview);
+
+business.get('/analytics/export/preview', authorize('reports.export'), previewReport);
+business.get('/analytics/export', authorize('reports.export'), exportReport(false));
+business.get('/audit/export', authorize('audit.export'), exportReport(true));
 business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
 business.post('/treasury/quotes', authorize('treasury.quote'));
 business.post('/treasury/retirements', authorize('treasury.retire'));

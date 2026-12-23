@@ -24,6 +24,7 @@ const grants = {
   'projects.manage': platform,
   'rules.manage': admins,
   'users.manage': admins,
+  'audit.export': [...admins, 'AUDITOR_VIEWER'],
   'audit.read': [...admins, 'AUDITOR_VIEWER'],
 };
 

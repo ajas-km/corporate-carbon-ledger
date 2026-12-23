@@ -34,7 +34,7 @@ export function calculateRows(batch, country, factors) {
     const kg = round(row.cleanedAmount * f.factorValueKgCo2e, 6);
     return {
       ...row, calculationStatus: 'CALCULATED', estimatedEmissionsKgCo2e: kg,
-      estimatedEmissionsTonnesCo2e: round(kg / 1000, 6),
+      estimatedEmissionsTonnesCo2e: round(kg / 1000, 9),
       emissionFactorSnapshot: {
         factorId: f._id, factorCode: f.factorCode, version: f.version, sourceName: f.sourceName,
         valueKgCo2ePerUnit: f.factorValueKgCo2e, unit: 'kg_co2e_per_' + row.currency.toLowerCase(),
@@ -79,6 +79,6 @@ export function summarize(rows) {
   return {
     ...totals, spendByCurrency, grossSpendAmount: single?.grossSpendAmount ?? null,
     eligibleSpendAmount: single?.eligibleSpendAmount ?? null, calculatedSpendAmount: single?.calculatedSpendAmount ?? null,
-    estimatedEmissionsKgCo2e: round(kg, 6), estimatedEmissionsTonnesCo2e: round(kg / 1000, 6),
+    estimatedEmissionsKgCo2e: round(kg, 6), estimatedEmissionsTonnesCo2e: round(kg / 1000, 9),
   };
 }

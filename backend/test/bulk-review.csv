@@ -1,0 +1,5 @@
+externalTxnId,txnDate,vendorName,description,accountCode,rawAmount,taxAmount,currency
+BULK-301,2026-08-02,Demo Supplier,Invoice A,9101,1000,0,INR
+BULK-302,2026-08-03,Demo Supplier,Invoice B,9101,2000,0,INR
+BULK-303,2026-08-04,Demo Supplier,Invoice C,9101,500,0,INR
+BULK-304,2026-08-05,Demo Supplier,Adjustment,9101,-500,0,INR

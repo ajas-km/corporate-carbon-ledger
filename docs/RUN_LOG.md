@@ -243,3 +243,101 @@ The owner approved merging PR #2 and stopping before Phase 1C. Marked it ready f
 - git fetch origin main, git switch main and git merge --ff-only origin/main synchronized the workspace. git diff --exit-code 8e1f963 HEAD showed identical trees. git status -sb was clean.
 - node scripts/check-health.mjs initially reported ECONNREFUSED on port 5000. docker compose ps showed healthy MongoDB and netstat confirmed both listeners. The retry passed directly and through the frontend proxy without intervention. No reseeding or configuration changes.
 - Regression evidence remains recorded under the numeric fixes above. No full suite rerun during the merge. TC-11 and TC-18 remain due in Phase 1C and TC-14 in Phase 1E.
+
+## Phase 1C Step 1 · Review queue
+
+- Owner approved the ten checkpoints and D20–D27. Fetched main and created feat/phase-1c-review-analytics from fc9b94f. Read the installed Next.js client component guide under docs/app/getting-started after the numbered path was absent. An initial edit script failed on newline escaping before writing files. Corrected the script and reapplied.
+- Reused scoped ledger reads and added exact batch-code filtering. Pending rows show age since import and review cause. Review actions are disabled for reviewers and absent for auditors. No decision writes or history storage yet.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:browser passed with an isolated production build, Edge and temporary MongoDB. Added immediate badge refresh after upload and reran npm --prefix frontend run typecheck and test:browser successfully (1/1). Coverage includes badge refresh, batch and invoice filtering, detail, disabled actions, retained search and mobile auditor access.
+- node scripts/check-health.mjs connected directly and through Next.js. Normal demo data untouched. Awaiting manual verification before commit, push or Step 2. TC-11 and TC-18 remain open, TC-14 creation validation remains due in Phase 1E.
+
+Owner manually verified Step 1 and authorized commit, push and Step 2 only.
+
+## Phase 1C Step 2 · Individual review
+
+- Committed the owner-verified Step 1 as b2be0d6 and pushed feat/phase-1c-review-analytics. git ls-remote confirmed the same tip. Main unchanged.
+- Consulted E9–10, E22, approved D6 and D20–D24, the verification matrix and installed Next.js guidance. Added scoped impact preview and confirmation, individual corrections from Ledger, recorded deferral, exclusion and paginated transaction history. Positive manual exclusions use MANUAL_EXCLUSION with the separate required decision reason. Deferral preserves the classification and queue trigger. An unavailable or ambiguous factor blocks categorization.
+- All decision writes share a MongoDB transaction. A stale preview is rejected. The isolated integration test failed initially on the old nine-collection expectation. Updated the model verification to check all ten collections and 34 secondary indexes.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 38/38 including injected history failure rollback, cross-tenant denial, auditor protection, TC-11 and fresh TC-04 Packaging at 881.2695 tCO₂e. npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 with isolated build and Edge, including deferral and Professional Services at 852.4055 tCO₂e. node scripts/check-health.mjs connected directly and through Next.js.
+- Test data isolated. Await manual verification before committing or pushing Step 2. No Step 3 implementation. TC-18 export and TC-14 creation API remain outstanding.
+
+Owner verified Step 2 and authorized its commit and push followed by Step 3 only.
+
+## Phase 1C Step 3 · Bulk review
+
+- Owner verified Step 2. Committed and pushed ebaeb78 on feat/phase-1c-review-analytics and confirmed the remote ref with git ls-remote. Main unchanged.
+- Reviewed FR-REV-04, US-303, E22 and D6/D22/D24. Added explicit cross-page selection within one batch, shared reason, impact preview and confirmation. Reused individual decision validation and one batch rollup. One audit event links all per-row history entries.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 39/39 including 15-row confirmation, 100-row preview, rejection of 101 rows, duplicate IDs, mixed batches, invalid credit categorization, stale replay and tenant checks. Injecting failure at the second history write rolled back the entire operation. All three 10,000-row import runs passed (1372.2, 1091.6 and 1132.8 ms).
+- The first browser run timed out on fixture upload. Direct parseLedger inspection showed mixed line endings affected row 4 currency. Normalized backend/test/bulk-review.csv and verified all four rows parse. npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed on rerun with an isolated production build, Edge mobile categorization and exclusion, and auditor restrictions. node scripts/check-health.mjs connected to both endpoints. No regular demo records modified.
+- Await owner verification per README before committing and pushing Step 3. No Step 4 work started. TC-18 and TC-14 remain due in later checkpoints.
+
+Owner verified Step 3 and authorized its commit and push followed by Step 4 only.
+
+## Phase 1C Step 4 · Batch recalculation
+
+- Owner verified Step 3. Committed 664d00f on feat/phase-1c-review-analytics and confirmed git push with git ls-remote. Main unchanged.
+- Applied S13, E10, E12, E22, D23 and D24. Reuse original tax policy, active rules and period-end factors. Preserve previous exclusions and duplicate decisions. Refresh manual factors without replacing manual categories by default. Forced mode requires reason, preview and confirmation. Recheck impact at save. Record every confirmed run, including unchanged runs, and link changed-row evidence to the audit event in the same MongoDB transaction.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 40/40, then 41/41 after adding retired exclusion rule, manual exclusion and credit regression coverage. Confirmed 852.4055 tCO₂e on repeated standard runs, changed rule and factor behavior, preserved old factor evidence, stale preview rejection, scoped access and injected history failure rollback. Final 10,000-row import regression took 958.4, 866.6 and 810.2 ms. Those timings measure ingestion only.
+- npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 including the isolated production build, standard and forced changes, mandatory reason, Review History, mobile auditor view and bulk regression. node scripts/check-health.mjs connected directly and through Next.js. Isolated test data only.
+- Await owner verification before committing or pushing Step 4. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
+
+Owner verified Step 4 and authorized its commit and push followed by Step 5 only.
+
+## Phase 1C Step 5 · Analytics overview API
+
+- Owner verified Step 4. Committed and pushed 621adc9. git ls-remote confirmed feat/phase-1c-review-analytics. Main unchanged.
+- Reviewed E10, E26, E45–47, E50, S35 and D8/D10/D17/D25. Implemented scoped GET /analytics/overview only. Omitted period means all time per E47. latest selects the latest populated ledger period by end date, preferring a month on ties. Exact labels prevent mixing month and quarter queries. Aggregation uses the same stored kg basis as batch rollups. Organization fiscal budget remains separate from the reporting period.
+- npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 43/43 with isolated retirement and budget fixtures, tenant and role checks, periods, mixed currencies, empty and zero scopes, duplicates and queue reconciliation. TC-07 fixture returned 420.5 gross, 100 retired, 320.5 remaining and INR 1,188,000 budget left. Repeat against the actual simulation workflow in Phase 1D.
+- Overview HTTP p95 was 69.1 ms against 30,022 scoped rows after one warmup and 20 sequential localhost reads using an auditor session. Target below 500 ms. Dashboard rendering and list-read checks remain separate.
+- npm --prefix backend run test:browser passed 1/1 including isolated build and authenticated Next.js proxy request with 836.1695 tCO₂e, 89.52% coverage and one pending. node scripts/check-health.mjs connected to both endpoints. Live signed-out proxy returned HTTP 401. git diff --check passed. No regular demo writes.
+- Step 5 awaits manual API verification per README. Do not commit or push Step 5 or begin the Step 6 UI before verification. TC-18 and TC-14 remain pending.
+
+Owner verified Step 5 and authorized its commit and push followed by Step 6 only.
+
+## Phase 1C Step 6 · Overview dashboard
+
+- Owner verified Step 5. Committed 5122fb9 and pushed feat/phase-1c-review-analytics. git ls-remote confirmed the same tip. Main unchanged.
+- Reviewed the approved prototype, S35, D10/D17/D25 and the installed Next.js client component guide. Overview reads Step 5 data on entry and scope changes. It links to scoped transaction, batch and review views, shows separate currency coverage, distinguishes missing data from zero and prepares sample/file uploads without automatic writes.
+- npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed twice with isolated builds and temporary Docker databases. Checked 1280px desktop and 375px mobile screenshots. Fixed active sidebar hover contrast and added retry, exclusions-only and filtered batch navigation tests before the second pass. Edge confirmed that 100 simulated tonnes leave gross 836.1695 unchanged and remaining 736.1695, mixed INR/USD coverage, fiscal budget, period restoration, empty states and read-only auditor navigation. Both endpoints connected via node scripts/check-health.mjs. No regular workspace data writes.
+- No production API changes. Step 6 awaits owner verification before commit or push. Do not begin Step 7 until verified. TC-18 export and TC-14 rule creation remain pending.
+
+Owner verified Step 6 and authorized its commit and push followed by Step 7 only.
+
+## Phase 1C Step 7 · Hotspot analytics
+
+- Owner verified Step 6. Committed 8ddf67f and pushed feat/phase-1c-review-analytics. git ls-remote confirmed 8ddf67f8bca3ffb45b531a706889b83147fb3ac9. Main unchanged.
+- Checked E10, E23, E26, E44–45, S35, prototype, D10/D25/D26 and installed Next.js guidance. Verified npm peer requirements and the Recharts installation guide. Installed recharts 3.11.3 with react-is 19.3.1 matching installed React. Added scoped rankings, cumulative category shares, normalized vendor totals, separate currency spend, accessible tables and read-only invoice drill-down.
+- npm --prefix backend test passed 45/45 and npm --prefix backend run test:db passed 44/44. US-402 checks include 669.12 tCO₂e and 80.02% of the unreviewed sample, period and tenant isolation, exact normalized vendor filters, mixed currencies and top-one denominator. Overview p95 was 68.5 ms on 30,022 rows. This is not a hotspot timing measurement.
+- npm --prefix frontend run typecheck and npm --prefix backend run test:browser passed twice with isolated production builds and temporary Docker databases. Inspected desktop and mobile screenshots. Prioritized emissions and share on narrow screens. Final Edge run covered bar clicks, invoice and factor inspection, keyboard vendor selection, auditor mobile breakdown, filter preservation and empty results. node scripts/check-health.mjs connected on both ports. No regular demo data changes.
+- Owner manually verified Step 7 and authorized commit and push. Step 8 is pending discussion and approval.
+
+## Phase 1C Step 8 · Period comparison
+
+- Step 7 pushed at 643ba91. Owner approved D28-A, D29-B and D30-B. Reviewed S27 PR-RPT-05, S29 AC-11, S36 FR-ANL-07, E26 and E47 and installed Next.js client guidance.
+- Added snapshot comparison, exact month or quarter selection, gross and per-currency metrics, contributor changes and read-only source invoices. Legacy spend-based snapshots are assessed by unit, factor code, version and rate. External scope changes cannot be inferred.
+- Corrected a Windows text encoding issue during editing. Verified the UTF-8 diff. Initial browser run covered regression only. Expanded Edge checks passed including mobile auditor access, desktop swapping, keyboard vendor inspection, both period scopes and a single populated month.
+- Final backend unit tests 47/47 and isolated replica-set tests 45/45 passed. Frontend typecheck, isolated production build and browser integration passed including a fresh headless preview session. Both health endpoints connected. The optional visible preview awaits owner use. No changes to demo data.
+- Owner manually verified Step 8 and authorized commit and push. Step 9 awaits discussion and approval.
+
+## Phase 1C Step 9 · Reports and exports
+
+- Step 8 pushed at a54004c. Owner approved D31-B, D32-B, D33-A and D34-B. Reviewed the reporting and privacy requirements in S26–27, S36 and S46, E10, E13, E23, E48, E50–51 and Appendix D (E56–58), plus installed Next.js client guidance.
+- Added organization-scoped preview and on-demand CSV, ZIP (fflate 0.8.4) and JSON reports. Separate audit.export allows linked evidence for governance roles. Generation is logged before sending. No report archive. Direct CSV uses one invoice per row with report context once. Contributor filters omit unallocated simulated offsets and unrelated batch totals.
+- Initial browser process result unavailable after session interruption. A rerun timed out locating Category on mobile. Added explicit accessible names to report filters and reran. Final isolated production Edge suite passed including standard ZIP and CSV, audit JSON, mobile layout, cancellation without an event, preview filters and audit history scope.
+- Backend unit tests passed 48/48 and isolated MongoDB integration tests passed 46/46. TC-18 verified the auditor quote 403 and export 200. TC-24 covered formula characters, numeric credits and CSV parsing. Checked tenant boundaries, all standard roles, governance restrictions, forced history, scoping, empty packages, retired certificates and reconciliation. Both health endpoints connected. Anonymous preview returned 401.
+- Existing demo data untouched. Owner manually verified Step 9 and authorized commit and push. Step 10 awaits discussion and approval.
+
+## Phase 1C Step 10 · Integration and verification
+
+- Step 9 verified and pushed at 115cc75. Owner approved D35-B, D36-B and D37-B. Checked standalone pp. 3–4, 25 and 29, engineering pp. 48–51, traceability, the implementation gates and installed Next.js client guidance.
+- Reviewed calculation scope, history and export evidence, role guards and list behaviour. Added cross-view assertions for INV-1006 and independent benchmark coverage. Review History now accepts validated limits through 100. All nine reads passed. See [measurements and methodology](PHASE_1C_VERIFICATION.md).
+- Rehearsal initially matched both gross and remaining balances. Scoped the timer to gross. Corrected mixed line endings in the new CSV after a currency validation error. A successful bulk decision on page two exposed an incorrect empty-state filter message. Corrected the pagination check. Added units and coverage guidance to Overview.
+- Final automated checks passed 48/48 unit, 46/46 database, dedicated benchmark, TypeScript and production Edge workflow with responsive, keyboard, contrast and three automated exercises. Both local health endpoints connected. Existing demo data untouched.
+- Owner supplied the completed usability:1c run (1 passed, 0 failed). Sample 16.22 s, custom CSV 56.90 s and 50-row review 227.93 s all met their targets. Owner manually verified Step 10, reported everything working as expected and authorized commit and push. TC-07 awaits Phase 1D simulation and TC-14 awaits Phase 1E creation checks. PR and merge await separate approval.
+
+## Phase 1C · draft PR #4 corrections
+
+- Verified remote branch 84dbc31 and main fc9b94f. Implemented approved D38–D41 locally. The owner manually verified all four corrections and authorized commit and push for final review.
+- Added unresolved vendor evidence, kg-based reporting, operational response filtering, typed direct CSV records and resolved-period navigation. Covered both vendor directions, mixed coverage, tiny emissions and offset coverage, restricted history and nested responses, CSV metadata, failure handling and concurrent uploads.
+- The first Edge regression used Box supplier. The existing box rule classified that invoice, so the small-total assertion timed out. Changed the isolated vendor to North supplier in both quarters and retained Packaging only on the earlier invoice. The rerun and final dual-session walkthrough passed. No production rule changes.
+- Backend unit 48/48, isolated database 47/47 including injected export failure, benchmark 9/9 reads under 500 ms p95, frontend typecheck and production Edge passed. Both health endpoints connected. See PHASE_1C_VERIFICATION.md for timings. No demo data changes or new owner timings.

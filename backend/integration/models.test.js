@@ -21,14 +21,14 @@ test('local Docker replica set · model integration', async t => {
     }
   });
 
-  await t.test('all nine collections and 32 secondary indexes exist', async () => {
+  await t.test('all ten collections and 34 secondary indexes exist', async () => {
     const primary = await mongoose.connection.db.admin().command({ hello: 1 });
     assert.equal(primary.isWritablePrimary, true);
     assert.equal(primary.setName, 'rs0');
     await Promise.all(Object.values(models).map(Model => Model.init()));
     const names = (await mongoose.connection.db.listCollections().toArray()).map(c => c.name);
     assert.deepEqual(names.sort(), ['users', 'organizations', 'ledger_batches', 'ledger_transactions',
-      'emission_factors', 'category_mapping_rules', 'offset_projects', 'offset_retirements', 'audit_logs'].sort());
+      'emission_factors', 'category_mapping_rules', 'offset_projects', 'offset_retirements', 'audit_logs', 'transaction_history'].sort());
     let count = 0;
     for (const Model of Object.values(models)) {
       const indexes = await Model.listIndexes();
@@ -39,7 +39,7 @@ test('local Docker replica set · model integration', async t => {
         count++;
       }
     }
-    assert.equal(count, 32);
+    assert.equal(count, 34);
   });
 
   const org = await Organization.create({ name: 'Demo' });

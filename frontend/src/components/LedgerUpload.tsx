@@ -1,3 +1,4 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 
@@ -23,7 +24,9 @@ function periodRange(year: string, period: string) {
 
 export type OpenRows = (batch: Batch, status?: string) => void;
 
-export default function LedgerUpload({ openRows }: { openRows: OpenRows }) {
+type UploadProps = { initialSample: boolean; openRows: OpenRows; onUploaded: () => void };
+
+export default function LedgerUpload({ initialSample, openRows, onUploaded }: UploadProps) {
   const [defaults, setDefaults] = useState<Defaults>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -43,11 +46,11 @@ export default function LedgerUpload({ openRows }: { openRows: OpenRows }) {
   if (error) return <div role="alert">{error}
     <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
   </div>;
-  return defaults ? <UploadSettings {...defaults} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
+  return defaults ? <UploadSettings {...defaults} initialSample={initialSample} onUploaded={onUploaded} openRows={openRows}/> : <p role="status">Loading organization settings…</p>;
 }
 
-function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows }: Defaults & { openRows: OpenRows }) {
-  const [sample, setSample] = useState(false);
+function UploadSettings({ initialSample, baseCurrency, excludeTaxByDefault, openRows, onUploaded }: Defaults & UploadProps) {
+  const [sample, setSample] = useState(initialSample);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -80,6 +83,7 @@ function UploadSettings({ baseCurrency, excludeTaxByDefault, openRows }: Default
       }
       const result = await api<Batch>('ledger/batches/' + (sample ? 'sample' : 'upload'), body);
       setSaved(result.data);
+      onUploaded();
       setFile(undefined);
     } catch (err) {
       if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
@@ -194,7 +198,7 @@ export function BatchResult({ batch, reset, openRows }: { batch: Batch; reset?: 
     <p>{batch.fileName} · {batch.reportingPeriod} · {batch.batchCode}</p>
     <div className="estimate">
       <span className="eyebrow">Scope 3 estimate · Illustrative data</span>
-      <h2>{s.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</h2>
+      <h2>{formatTonnes(s.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e</h2>
       <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : batch.status.toLowerCase()}</span>
     </div>
     <div className="record">

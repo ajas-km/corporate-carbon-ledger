@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C has not started. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. Step 8 period comparison is owner verified. Step 9 reports and exports are owner verified. Step 10 automated checks passed. All three owner timings passed. The owner verified Step 10. Phase 1C [draft PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) corrections passed manual verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -89,7 +89,7 @@ The protected overview shows the active organization and role. Team and Audit hi
 
 ## Database models
 
-The API initializes [nine Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
+The API initializes [ten Mongoose models](backend/src/models/index.js) and their indexes before reporting ready. This creates empty collections on first startup. It does not seed users or modify existing records. The database tests use a unique temporary database on the local Docker replica set and remove it on completion.
 
 To inspect the local collections without changing them, run the following command from the project root.
 
@@ -253,4 +253,134 @@ Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage
 
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 
-The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review actions, admin rule creation and TC-18 export success still require their scheduled features.
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. Admin rule creation remains due in Phase 1E.
+
+## Phase 1C Step 1 · historical checks before Step 2
+
+1. Sign in at http://127.0.0.1:3000/login with an existing reviewer account. Use an organization with the Phase 1B sample. Avoid uploading another copy.
+2. Open Review → Needs Review. Compare the navigation count to the unfiltered queue. Search for INV-1006 and apply filters. The badge always counts the whole organization.
+3. Open the pending invoice. Check the import age, unmatched category explanation, INR 1,80,400 cleaned spend and zero contribution. Categorize, Exclude and Defer should be disabled.
+4. Close details, filter by the displayed batch code, try a nonexistent invoice and reset. Switch to Review History and back. History is a placeholder until decisions exist.
+5. With an existing auditor account, verify that the same queue is readable and action buttons are absent. An organization without pending rows should show an empty queue.
+
+Step 2 supersedes the disabled actions and placeholder above. Confirmed decisions now persist.
+
+## Verify Phase 1C Step 2
+
+Use http://127.0.0.1:3000/login and an existing sample batch with INV-1006 still pending. Confirmation persists changes. Avoid replaying the sample in the same organization because duplicates are excluded.
+
+1. In Review → Needs Review, open INV-1006. Choose Defer and Other. Check that an empty explanation is blocked. Enter “Waiting for invoice”, preview and confirm. Expect unchanged totals and age. Review History shows the deferral.
+2. Reopen the invoice. Choose Categorize → Professional services → Invoice verified. Preview the change from 836.1695 to 852.4055 tCO₂e for the original sample batch. Editing a field requires another preview. Closing without confirmation cancels.
+3. Confirm the categorization. The invoice leaves the queue. In Ledger → Batches check six calculated, one excluded and zero pending. Inspect Review History for the actor, time, reason and before/after evidence.
+4. In Ledger → Transactions, open that calculated invoice and preview a reclassification to Packaging. Close without confirming to preserve the sample. Preview exclusion only on disposable data. Confirmed exclusions cannot be reopened here.
+5. Auditors can inspect history and details but cannot submit decisions. TC-11 negative spend and TC-04 Packaging are covered in isolated tests.
+
+The scoped POST /api/v1/ledger/transactions/:txnId/review/preview accepts action (CATEGORIZE, EXCLUDE or DEFER), updatedAt, decisionReason, optional reviewNote and mappedCategory only for categorization. PATCH the same path without /preview with the same fields plus previewId to confirm. GET /api/v1/ledger/review-history?page=1 lists up to 25 decisions per page. Reopen stale records before previewing again.
+
+## Verify Phase 1C Step 3
+
+Use an isolated demo organization if possible. Uploading and confirming decisions persist in that organization. Use [bulk-review.csv](backend/test/bulk-review.csv) once with 2026-Q3, INR and exclude tax. Repeating the upload creates excluded duplicates.
+
+1. In Review → Needs Review, search BULK- and apply. Expect four pending rows. Select BULK-301 and BULK-302. Verify that other batches cannot be selected. Use Review selected to inspect the invoices.
+2. Choose Categorize → Packaging → Other. Check that a blank explanation blocks preview. Enter “Packaging invoices verified”. Preview 0 → 0.75 tCO₂e and two pending. Close without confirming to check that neither row changes.
+3. Preview again and confirm both. Review History should contain the shared explanation on both rows. Audit history for permitted roles should have one BULK_CATEGORIZE event.
+4. Select BULK-303 and BULK-304. The negative amount makes categorization unavailable for the selection. Exclude both using Accounting correction. Confirm only on this disposable fixture. The batch should finish with two calculated, two excluded, zero pending and 0.75 tCO₂e.
+5. Auditors can inspect but cannot select or submit. Selections persist across queue pages, clear on filter application or reset and are limited to 100 rows from one batch. If stale, reload Review and reselect.
+
+POST /api/v1/ledger/transactions/bulk-review/preview accepts txnIds and matching versions (updatedAt strings in the same order), action CATEGORIZE or EXCLUDE, mappedCategory for categorization, decisionReason and optional reviewNote (required for OTHER). POST the same body with previewId to /api/v1/ledger/transactions/bulk-review. One MongoDB transaction saves all rows, a single batch summary, one audit event and one history entry per row linked to that event.
+
+## Verify Phase 1C Step 4
+
+Use an existing administrator or sustainability analyst account at http://127.0.0.1:3000/login. In Ledger → Batches, find the original seven-row sample with INV-1006 manually assigned to Professional Services. Do not upload a duplicate.
+
+1. Open Recalculate batch. Leave Preserve manual categories selected. Preview the impact with unchanged illustrative rules and factors. Expect 852.4055 → 852.4055 tCO₂e, six calculated, zero pending, one excluded, one manual category preserved and 100% INR coverage.
+2. Confirm the standard run, reopen and repeat. Check that totals do not increase. The dialog lists the latest five confirmed runs including unchanged runs. Audit history records BATCH_RECALCULATED. Changed rows alone get before/after entries in Review History.
+3. Select Advanced · Replace manual categories. Check that a blank reason blocks preview. Enter “Verify automatic classification” and preview. With the original rules, expect INV-1006 to return to review and total emissions to fall to 836.1695 tCO₂e. **Close without confirming** to preserve the original demo. A confirmed forced run replaces manual categories in this batch and retains previous decisions in history.
+4. On the completed Step 3 fixture, standard mode should preserve both exclusions and both manual categories at 0.75 tCO₂e. Auditors and treasury managers have read-only run history.
+
+POST /api/v1/ledger/batches/:batchId/recalculate/preview accepts forceReclassify (boolean, default false) and reason. The UI sends the matching previewId and confirmed true to POST /api/v1/ledger/batches/:batchId/recalculate. Direct standard recalculation also accepts an empty object per E22. Forced runs require a nonblank reason, matching preview and explicit confirmation. GET /api/v1/ledger/batches/:batchId/recalculations returns the latest five runs for the scoped batch.
+
+## Verify Phase 1C Step 5
+
+Sign in at http://127.0.0.1:3000/login. In the same browser, open these read-only JSON endpoints. Use 127.0.0.1 consistently so the browser sends the session cookie. No upload or new retirement is needed.
+
+- [2026-Q3](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-Q3) includes every batch for this organization labelled 2026-Q3. Sum the matching batch totals. The reviewed sample alone gives 852.4055 tCO₂e. With just the completed bulk fixture added, expect 853.1555 tCO₂e, 11 transactions, eight calculated, three excluded and zero pending. Other uploads can change these results.
+- [Latest](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=latest) selects the populated ledger period with the latest end date. A month takes precedence over a quarter ending the same day. availablePeriods lists populated ledger periods in that order. Step 6 uses this shortcut for D25.
+- [All time](http://127.0.0.1:3000/api/v1/analytics/overview) follows E47. Each stored row is counted once. Replayed invoices remain in transaction counts and raw uploaded spend but excluded duplicates add no eligible spend or emissions.
+- [September 2026](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-09) only includes that exact label. A quarter upload does not populate its months. An empty scope reports hasLedgerData false and null gross and remaining amounts. A populated scope can report zero emissions.
+- [Invalid period](http://127.0.0.1:3000/api/v1/analytics/overview?reportingPeriod=2026-Q5) should return HTTP 400. A signed-out browser should receive HTTP 401 for a valid query.
+
+Compare data.ledgerHealth.needsReviewTransactions to Review filtered to the same period. Check spendByCurrency separately. Single-currency spendCoveragePercent is null for no eligible spend and is also null across multiple currencies. No FX is applied. The top-level currency is the organization base currency.
+
+Only RETIRED simulations count. Gross emissions remain independent of offsets. greenTreasury reports the organization's current fiscal budget in its own currency, independent of ledger period. Without a fiscal year or nonzero budget values it is null. Phase 1D will add treasury actions. No dashboard changes ship in Step 5.
+
+## Verify Phase 1C Step 6
+
+1. Sign in at http://127.0.0.1:3000/login and open Overview. Latest follows the latest populated period. Choose 2026-Q3 and reconcile gross, simulated retired, remaining, pending and per-currency spend coverage with the Step 5 API above. A reviewed sample plus the completed bulk fixture alone gives 853.1555 tCO₂e.
+2. Choose All time and a month labelled empty. Expect a clear absence message. Show latest period returns to the populated scope. A period with only exclusions instead shows zero emissions and N/A coverage.
+3. Select a specific period. Inspect transactions and check the reporting period filter. Return to Overview. Review transactions passes the period into the queue when there are pending items. Otherwise View batches opens matching batches. The navigation badge counts pending rows across the organization.
+4. After a review, return to Overview to fetch updated totals. Check a phone-width layout and auditor read-only access. Budget is organization-wide. No budget configured and zero simulated retirements are expected before treasury setup.
+5. In an empty organization, authorized uploaders can open sample or file preparation. Neither button saves anything until Upload ledger is confirmed. There is no need to re-upload an existing sample.
+
+Optional local visual check in PowerShell with the isolated browser suite: set $env:CHECK_OVERVIEW='1' before npm --prefix backend run test:browser to save synthetic desktop and mobile screenshots under frontend/.local.
+
+## Verify Phase 1C Step 7
+
+1. Sign in at http://127.0.0.1:3000/login and select 2026-Q3. Check Largest contributors on Overview and open Hotspots. Both use the same reporting period. No new uploads are required.
+2. Categories ranks calculated, non-excluded transactions by gross estimated emissions. Green bars represent tonnes, the orange line represents cumulative share, and chart numbers match table ranks. With the reviewed sample and completed bulk fixture alone, gross is 853.1555 tCO₂e and Raw materials & metals contributes 669.12 tCO₂e (78.43%). The last cumulative percentage should be 100% for positive gross. Other data changes the ranking.
+3. Click a category bar or press Enter on its table button. Inspect INV-1002 for the sample metals calculation. Close the transaction then the breakdown. Compare the supporting invoices with the table total.
+4. Switch to Vendors. Check Bharat Steel & Alloys in the original sample. Change Top 10 to Top 25. The chart shows up to ten, the table up to the selected limit (maximum 100). Percentages use the entire period even if some vendors are omitted. A vendor name groups only exact normalized vendor keys. Inspect a vendor and return to the same selection.
+5. Test All time, an empty period, mobile width and auditor access. The table scrolls horizontally where needed. Drill-down is read-only. Spend remains separate per currency. Zero calculated rows show a message. A zero gross denominator yields 0% shares.
+
+The signed-in [category API](http://127.0.0.1:3000/api/v1/analytics/hotspots/categories?reportingPeriod=2026-Q3) and [vendor API](http://127.0.0.1:3000/api/v1/analytics/hotspots/vendors?reportingPeriod=2026-Q3&limit=10) accept exact calendar periods or latest. Omitting the period returns all time. Shares use unrounded kg totals. The ledger accepts vendorKey for exact drill-down alongside the existing vendor text filter.
+
+## Verify Phase 1C Step 8
+
+1. Sign in at http://127.0.0.1:3000/login and open **Compare periods**. The latest populated period is compared with the preceding populated period of its type. With no matching period, expect guidance. No demo upload is needed.
+2. For a disposable comparison example, run `npm --prefix backend run preview:comparison` from the project root with Docker MongoDB and Edge available. The isolated browser suite runs first, then opens Edge signed in as a test auditor. Close that window normally to allow cleanup. Keep the terminal running until it finishes. This uses a temporary database and a separate production build.
+3. In that preview, confirm baseline 2026-Q3 and comparison 2026-Q4, one quarter apart. Look for **Compare with caution**, per-currency eligible spend and coverage, and a gross emissions decrease. The Q4 packaging invoice contributes 25 kg (0.025 tCO₂e). Changes subtract baseline from comparison. Coverage changes use percentage points.
+4. Open the Q4 Packaging value and inspect Box supplier. Close both dialogs. Select Vendors and open Bharat Steel & Alloys in Q3 to inspect INV-1002. Confirm read-only details, new and absent contributors and the largest changes. Swap periods and check that absolute changes reverse sign. Percentage changes use the new baseline.
+5. Select 2026-10 in the preview. No quarter should appear as its baseline. Check the tables at mobile width and use Tab and Enter to inspect a value. A missing or incompatible calculation basis suppresses changes. A zero baseline shows N/A for percentage change.
+
+The signed-in GET /api/v1/analytics/comparison?baseline=2026-Q3&comparison=2026-Q4 uses a single organization snapshot. Gross and contributor differences are in kg CO₂e in the API and tonnes in the view. No FX conversion or offset adjustment is applied. The MVP records spend-based factor units, codes, rates and versions. These checks cannot establish whether every source invoice was uploaded or whether organizational boundaries changed outside the ledger.
+
+## Verify Phase 1C Step 9
+
+For an isolated walkthrough, run `npm --prefix backend run preview:reports` from the repository root with Docker MongoDB and Edge available. The production browser checks run first. A separate Edge window then opens Reports with a test auditor session. Keep the terminal running and close the window normally to let the test remove its temporary database. Files saved to your Downloads folder remain on your computer.
+
+Alternatively, sign in at http://127.0.0.1:3000/login. **Each confirmed report generation writes an audit event in the current organization.** Previewing or cancelling does not. Ledger records are unchanged.
+
+1. Select 2026-Q3 on Overview and choose **Export reports →**. Check the selected period, gross estimate, calculated count, unresolved and excluded counts, coverage and simulated retirements against Overview. The Reports tab also supports latest, populated months or quarters and all time.
+2. Choose a format and inspect the organization, period, filters and privacy warning. Cancel. Check that no new event or file appears. Confirm a standard JSON and verify the metrics, transaction evidence and limitations. Reviewer notes and decision history must be absent.
+3. Download the standard CSV package. Check summary, spend-coverage, transactions, category-hotspots, vendor-hotspots, retirements and methodology. Reconcile calculated kg divided by 1,000 with gross tonnes. Keep currencies separate. Direct CSV contains one row per invoice with report context in the first row, or one context row if empty. JSON and ZIP are preferable for long nested evidence.
+4. In the isolated preview select 2026-Q4. The North supplier packaging transaction contributes 0.025 tCO₂e. Try filtering by vendor and category. Organization-wide offsets are unavailable for contributor filters. Select 2026-10 to check a period without eligible spend.
+5. Return to Q3 without filters. As an auditor or administrator, inspect audit JSON or ZIP. Look for linked actor, time, action, reason, notes where available, before/after evidence and forced recalculation history. Audit ZIP adds decisions.csv and recalculations.csv. Analysts and treasury managers should see only the standard report.
+6. Check Audit history for REPORT GENERATED and AUDIT REPORT GENERATED with actor ID, role, time, scope, format and transaction count. Try the controls at mobile width. An event records generation and cannot confirm that the file was saved.
+
+The authenticated GET routes are `/api/v1/analytics/export/preview`, `/api/v1/analytics/export` and `/api/v1/audit/export`. Downloads require `format=csv`, `format=json` or `format=zip`. Optional filters are `reportingPeriod` (calendar month, quarter or latest, omitted for all time), `category` and exact normalized `vendorKey`. The UI confirms the resolved period before download. Each export reads a fresh snapshot. Concurrent edits can change results since preview. No two-period report or permanent server archive is created.
+
+## Verify the PR #4 corrections
+
+Run **npm --prefix backend run preview:corrections** once from the repository root with Docker MongoDB and Edge available. The browser checks run before two disposable sessions open. Keep the terminal running. The auditor window controls cleanup. Close it last. Any downloaded files remain on disk.
+
+1. In the analyst window, Review History shows Reviewer restricted, timestamps, decision reasons and calculations. Private notes and reviewer identities are hidden, including your own previous notes. Reports offers standard downloads only. In the auditor window, Review History retains reviewer details and Reports includes audit evidence.
+2. In the auditor comparison, select Vendors for 2026-Q4 and 2027-Q1. North supplier has 0.025 tCO₂e followed by an unresolved invoice. Check the warning and missing change. Swap periods and confirm neither direction claims a change for that supplier. Open the calculated invoice.
+3. View 2027-Q1 on Overview, Hotspots and Reports. Tiny Co contributes 0.025 kg or 0.000025 tCO₂e. Compare JSON, single CSV and the ZIP summary. North supplier remains pending.
+4. From Overview with Latest selected, Export reports should select the explicit 2027-Q1. From Hotspots with All time selected, expect All time. Entering Reports through the sidebar starts at Latest populated.
+5. Select an empty month on Overview and export a single CSV. The one REPORT_METADATA row carries disclosures and zero transactions. Populated files use TRANSACTION on every invoice row. The ZIP transaction table remains empty for an empty scope.
+
+## Verify Phase 1C Step 10
+
+Read the [verification report](docs/PHASE_1C_VERIFICATION.md). For the three owner timings, run this from the repository root with Docker MongoDB and Edge available.
+
+```powershell
+npm --prefix backend run usability:1c
+```
+
+The command builds an isolated production copy and opens one practice window at a time. Use the prefilled temporary analyst login in each. Keep the terminal open. Wait for a **HUMAN** line in the terminal before closing each window normally. Closing it advances to the next exercise. The harness removes its temporary database on normal completion. Use the practice windows only, not the regular demo. Have [the custom CSV](backend/test/phase1c-custom.csv) ready.
+
+1. **Sample** — Click Sign in, Load sample ledger, Upload ledger, then Overview. Look for Gross estimate **836.1695 tCO₂e**. Target under five minutes.
+2. **Custom** — Sign in, choose Upload file and select the repository file `backend/test/phase1c-custom.csv`. Use 2026, Q3, INR and Exclude tax. Upload and return to Overview. Expect **5.45 tCO₂e** from two calculated invoices and one tax exclusion. Target under 15 minutes.
+3. **Review** — Sign in and open Review. All 50 fictional Juniper Works invoices have been verified for Packaging for this exercise. Open one row and select Categorize, Packaging and Invoice verified. Preview impact and confirm. Select the remaining 25 checkboxes on page 1 and 24 on page 2 without changing filters. Choose Review selected and apply the same category and reason. Preview and confirm 49 decisions. Expect **No transactions need review.** Target under ten minutes. After the timer prints, check Overview for **12.5 tCO₂e**.
+
+The first two timers start at the login request and end when the expected Gross estimate appears. The review timer runs from the loaded 50-row queue through its empty state. Send all three HUMAN lines and any issues. If a window was closed early, rerun for fresh tasks. For the visual check, try Tab, Enter and Escape, grayscale or high contrast, and native 200% browser zoom after recording the timings. Check that status labels, dialog focus, controls and report warnings are clear. Return zoom to 100% with Ctrl+0.

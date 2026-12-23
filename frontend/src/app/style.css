@@ -40,7 +40,7 @@ footer span { padding: 0 6px; }
 .rail { display: flex; flex-direction: column; padding: 32px 18px; gap: 38px; }
 .rail nav { display: grid; gap: 5px; }
 .rail button { color: #e1efe7; text-align: left; padding: 12px 14px; border-radius: 8px; }
-.rail button:hover { background: #20564f; }
+.rail button:not([aria-current]):hover { background: #20564f; }
 .rail [aria-current] { color: #103c32; background: #c5ec99; }
 .exit { margin-top: auto; }
 .content { margin: 0 auto; width: min(100%,1120px); padding: 32px 5%; }
@@ -133,3 +133,22 @@ footer span { padding: 0 6px; }
   .ledgerRow > span:last-child { grid-column: 1 / -1; }
   .invoice { padding: 0 16px 16px; }
 }
+
+.queueCount { display: inline-block; margin-left: 6px; padding: 2px 8px; background: #d9f3d8; color: #143a34; border-radius: 20px; font-size: 13px; }
+.invoice .basis button:disabled { margin: 4px 6px 0 0; background: white; color: #536e66; cursor: not-allowed; }
+.invoice .decision { display: grid; gap: 12px; }
+.invoice .decision > * { min-width: 0; }
+.invoice .decision button { background: #0c403b; color: white; padding: 13px; }
+.decision [role="alert"] { color: #972517; }
+.decision [role="status"] { background: white; border-radius: 9px; padding: 12px; }
+.decision small, .batchCard small { display: block; overflow-wrap: anywhere; }
+
+.bulkBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: #edf6ef; border-radius: 12px; }
+.bulkBar div { flex: 1 1 230px; min-width: 0; }
+.bulkBar small { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.bulkBar .primary { width: auto; padding: 12px; }
+.selectableRow { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; }
+.selectableRow:has(:checked) { background: #eff9f2; }
+.selectableRow input { width: 20px; height: 20px; margin: 0 6px; padding: 0; accent-color: #006854; cursor: pointer; }
+.selectableRow input:disabled { cursor: not-allowed; }
+.invoice summary { cursor: pointer; font-weight: 650; color: #006854; }

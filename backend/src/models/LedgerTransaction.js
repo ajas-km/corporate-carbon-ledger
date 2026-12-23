@@ -36,7 +36,7 @@ const schema = new Schema({
   cleanedAmount: amount,
   currency,
   isExcluded: { type: Boolean, required: true, default: false },
-  exclusionReason: choice(['NONE', ...exclusions, 'DUPLICATE_ROW', 'ZERO_OR_NEGATIVE_SPEND',
+  exclusionReason: choice(['NONE', ...exclusions, 'MANUAL_EXCLUSION', 'DUPLICATE_ROW', 'ZERO_OR_NEGATIVE_SPEND',
     'SUPPRESSED_BY_ACTIVITY_DATA'], 'NONE'),
   reviewReason: choice(['NONE', 'ZERO_OR_NEGATIVE_SPEND', 'CURRENCY_MISMATCH',
     'LOW_CONFIDENCE', 'NO_MATCHING_FACTOR', 'AMBIGUOUS_FACTOR'], 'NONE'),

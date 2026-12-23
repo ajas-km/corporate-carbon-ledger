@@ -15,7 +15,7 @@ test('period end is inclusive and a later start supersedes even a tied earlier p
   const latest = { ...factor, effectiveFrom: end, effectiveTo: end, factorValueKgCo2e: 0.123456789 };
   const [result] = calc([factor, factor, latest, { ...factor, effectiveFrom: new Date('2026-10-01') }]);
   assert.equal(result.estimatedEmissionsKgCo2e, 12.345679);
-  assert.equal(result.estimatedEmissionsTonnesCo2e, 0.012346);
+  assert.equal(result.estimatedEmissionsTonnesCo2e, 0.012345679);
   assert.equal(result.emissionFactorSnapshot.unit, 'kg_co2e_per_inr');
   assert.equal(calc([factor], [{ ...row, cleanedAmount: 0 }])[0].calculationStatus, 'CALCULATED');
 });

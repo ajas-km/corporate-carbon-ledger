@@ -1,11 +1,14 @@
+import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
+import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
+import Recalculate from './Recalculate';
 import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 
 type HistoryItem = Batch & { _id: string; createdAt: string; uploaderName: string | null; errorLog: string[] };
 type Transaction = {
   _id: string; rowNumber: number; externalTxnId: string; vendorName: string; description: string;
-  txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
+  batchId: string; createdAt: string; updatedAt: string; decisionReason?: string; txnDate: string; reportingPeriod: string; currency: string; rawAmount: number; taxAmount: number;
   cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
@@ -56,13 +59,18 @@ function useLedger<T>(path: string) {
   const feedback = current?.error ? <div role="alert">{current.error}
     <button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Retry</button>
   </div> : <p role="status">Loading…</p>;
-  return { ...current, feedback };
+  return { ...current, feedback, refresh: () => setAttempt(n => n + 1) };
 }
 
-export default function Ledger({ canUpload }: { canUpload: boolean }) {
-  const [view, setView] = useState<View>(canUpload ? 'Upload' : 'Batches');
-  const [history, setHistory] = useState<Filters>({});
-  const [transactions, setTransactions] = useState<Filters>({});
+type LedgerProps = {
+  initialSample: boolean; initialPeriod?: string; initialView?: 'Batches' | 'Transactions';
+  canRecalculate: boolean; canReview: boolean; canUpload: boolean; onUploaded: () => void;
+};
+
+export default function Ledger({ initialSample, initialPeriod, initialView, canRecalculate, canReview, canUpload, onUploaded }: LedgerProps) {
+  const [view, setView] = useState<View>(initialView ?? (canUpload ? 'Upload' : 'Batches'));
+  const [history, setHistory] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
+  const [transactions, setTransactions] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
   const [batch, setBatch] = useState<Batch>();
   const openRows: OpenRows = (source, status) => {
     setBatch(source);
@@ -76,17 +84,80 @@ export default function Ledger({ canUpload }: { canUpload: boolean }) {
         onClick={() => setView(item)}>{item}</button>)}
       <small>Illustrative data</small>
     </div>
-    {view === 'Upload' && canUpload ? <LedgerUpload openRows={openRows}/> :
-      view === 'Batches' ? <List key="history" history filters={history} update={setHistory} openRows={openRows}/> :
-      <List key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
+    {view === 'Upload' && canUpload ? <LedgerUpload initialSample={initialSample} openRows={openRows} onUploaded={onUploaded}/> :
+      view === 'Batches' ? <List key="history" onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
+      <List onSaved={canReview ? onUploaded : undefined} key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
         clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
   </div>;
 }
 
-function List({ history, filters, update, batch, clearBatch, openRows }: {
-  history?: boolean; filters: Filters; update: (next: Filters) => void; batch?: Batch;
-  clearBatch?: () => void; openRows: OpenRows;
+export function PendingCount() {
+  const { total } = useLedger<Transaction[]>('transactions?calculationStatus=NEEDS_REVIEW&limit=1');
+  return total == null ? null : <span className="queueCount" title="Pending across all periods"> {total}</span>;
+}
+
+function queueAge(createdAt: string) {
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 60000));
+  if (!Number.isFinite(minutes)) return 'Queue age unavailable';
+  if (minutes < 1) return 'Queued just now';
+  if (minutes < 60) return 'Pending for ' + minutes + ' min';
+  if (minutes < 1440) return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
+  const days = Math.floor(minutes / 1440);
+  return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+}
+
+function ReviewHistory() {
+  const [page, setPage] = useState(1);
+  const { data, feedback, pages } = useLedger<Decision[]>('review-history?page=' + page);
+  return <section className="panel"><h2>Review History</h2>
+    {!data ? feedback : data.length ? data.map(entry => <HistoryEntry key={entry._id} entry={entry}/>) :
+      <p>No individual decisions yet.</p>}
+    {pages && pages > 1 ? <div className="record">
+      <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      Page {page} of {pages}
+      <button disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+    </div> : null}
+  </section>;
+}
+
+export function Review({ initialPeriod, canReview, onChanged }: { initialPeriod?: string; canReview: boolean; onChanged: () => void }) {
+  const [past, setPast] = useState(false);
+  const [filters, setFilters] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
+  return <div className="ledger">
+    <div className="ledgerNav" role="group" aria-label="Review views">
+      <button aria-pressed={!past} onClick={() => setPast(false)}>Needs Review</button>
+      <button aria-pressed={past} onClick={() => setPast(true)}>Review History</button>
+      <small>{canReview ? 'Individual review' : 'Read-only access'}</small>
+    </div>
+    {past ? <ReviewHistory/> :
+      <List review onSaved={canReview ? onChanged : undefined} filters={filters} update={setFilters}/>}
+  </div>;
+}
+
+
+export function SourceRows({ period, category, vendorKey }: { period: string; category?: string; vendorKey?: string }) {
+  const [filters, update] = useState<Filters>(() => ({
+    calculationStatus: 'CALCULATED',
+    ...(period ? { reportingPeriod: period } : {}),
+    ...(category ? { mappedCategory: category } : {}),
+    ...(vendorKey ? { vendorKey } : {}),
+  }));
+  return <div className="ledger"><List source filters={filters} update={update}/></div>;
+}
+
+function List({ source, history, review, onSaved, onRecalculated, filters, update, batch, clearBatch, openRows }: {
+  source?: boolean; history?: boolean; onRecalculated?: () => void; review?: boolean; onSaved?: () => void; filters: Filters; update: (next: Filters) => void; batch?: Batch;
+  clearBatch?: () => void; openRows?: OpenRows;
 }) {
+  const [recalculate, setRecalculate] = useState<Batch>();
+  const [selection, setSelection] = useState<Transaction[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const canSelect = review && !!onSaved;
+  function toggle(item: Transaction) {
+    setSelection(current => current.some(row => row._id === item._id)
+      ? current.filter(row => row._id !== item._id) : [...current, item]);
+  }
+  const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<string>();
   const page = Number(filters.page || 1);
   const title = useRef<HTMLHeadingElement>(null);
@@ -97,32 +168,44 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
     }
   }, [page, batch?.batchId]);
   const params = new URLSearchParams(filters);
+  if (review) params.set('calculationStatus', 'NEEDS_REVIEW');
   if (batch) params.set('batchId', batch.batchId);
-  const { data, feedback, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
+  const { data, feedback, refresh, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
     (history ? 'batches?' : 'transactions?') + params);
   const status = history ? 'status' : 'calculationStatus';
   const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
-    <h2 ref={title} tabIndex={-1}>{history ? 'Batch history' : 'Transactions'}</h2>
+    <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {recalculate && <Recalculate batch={recalculate} close={() => setRecalculate(undefined)}
+      saved={onRecalculated && (text => {
+        setRecalculate(undefined);
+        setNotice(text);
+        refresh();
+        onRecalculated();
+      })}/>}
+    {notice && <p role="status" className="basis">{notice}</p>}
+    {review && <p>Open a transaction to see why it needs review. Queue age starts at import.</p>}
     {batch && <div className="record">
       <div><b>{batch.fileName} · {batch.reportingPeriod}</b><small>{batch.batchCode}</small></div>
       <button onClick={clearBatch}>All batches</button>
     </div>}
-    <form className="ledgerFilters" key={JSON.stringify(filters)} onSubmit={e => {
+    {!source && <form className="ledgerFilters" key={JSON.stringify(filters)} onSubmit={e => {
       e.preventDefault();
       const next: Filters = {};
       new FormData(e.currentTarget).forEach((value, key) => {
         if (String(value).trim()) next[key] = String(value).trim();
       });
+      setSelection([]);
       update(next);
     }}>
       {!batch && <label>Reporting period<input name="reportingPeriod" placeholder="2026-Q3 or 2026-09"
         pattern="[0-9]{4}-(Q[1-4]|0[1-9]|1[0-2])" title="Use YYYY-Q1 to YYYY-Q4 or YYYY-MM" defaultValue={filters.reportingPeriod}/></label>}
+      {review ? <label>Batch code<input name="batchCode" placeholder="BATCH-…" maxLength={120} defaultValue={filters.batchCode}/></label> :
       <label>Status<select name={status} defaultValue={filters[status]}>
         <option value="">All statuses</option>
         {choices.map(s => <option key={s} value={s}>{label(s)}</option>)}
-      </select></label>
+      </select></label>}
       {!history && <>
         <label>Category<select name="mappedCategory" defaultValue={filters.mappedCategory}>
           <option value="">All categories</option>
@@ -135,39 +218,104 @@ function List({ history, filters, update, batch, clearBatch, openRows }: {
         <label>Search<input name="search" maxLength={120} placeholder="Invoice, text or code" defaultValue={filters.search}/></label>
       </>}
       <div><button className="primary">Apply filters</button>
-        <button type="reset" onClick={e => { e.currentTarget.form?.reset(); update({}); }}>Reset</button></div>
-    </form>
+        <button type="reset" onClick={e => { e.currentTarget.form?.reset(); setSelection([]); update({}); }}>Reset</button></div>
+    </form>}
+    {canSelect && <div className="bulkBar">
+      <div><b>{selection.length} of 100 selected</b>
+        <small>{selection.length ? selection[0].batch?.batchCode : 'Select pending rows from one batch.'}</small>
+        <small>Selections carry across pages. Applying filters clears them.</small>
+      </div>
+      {selection.length > 0 && <>
+        <button onClick={() => { setSelection([]); refresh(); }}>Clear selection</button>
+        <button className="primary" onClick={() => setBulkOpen(true)}>Review selected</button>
+      </>}
+    </div>}
+    {bulkOpen && selection.length > 0 && onSaved && <BulkDialog selection={selection}
+      close={() => setBulkOpen(false)} saved={text => {
+        setBulkOpen(false);
+        setSelection([]);
+        setNotice(text);
+        if (page > 1) update({ ...filters, page: '1' });
+        else refresh();
+        onSaved();
+      }}/>}
     {!data ? feedback : <>
       <p role="status">{total} {history ? (total === 1 ? 'batch' : 'batches') : (total === 1 ? 'transaction' : 'transactions')} · {history ? 'Newest upload first' :
         batch ? 'File order' : 'Latest transaction date first'}</p>
-      {!data.length && <p>{Object.keys(filters).length ? 'No matches. Try resetting the filters.' : 'No records yet.'}</p>}
+      {!data.length && <p>{Object.keys(filters).some(key => key !== 'page') ? 'No matches. Try resetting the filters.' : review ? 'No transactions need review.' : 'No records yet.'}</p>}
       {data.map(item => 'batchCode' in item ?
         <article className="batchCard" key={item._id}>
           <div className="record"><b>{item.uploaderName ?? 'Unknown user'} · {new Date(item.createdAt).toLocaleString()}</b>
             <span>{label(item.status)}</span></div>
-          {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) ?
-            <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/> :
+          {['COMPLETED', 'PARTIAL_REVIEW'].includes(item.status) && openRows ?
+            <>
+              <BatchResult batch={{ ...item, batchId: item._id }} openRows={openRows}/>
+              <div className="record">
+                <button onClick={() => setRecalculate({ ...item, batchId: item._id })}>
+                  {onRecalculated ? 'Recalculate batch' : 'Recalculation history'}
+                </button>
+              </div>
+            </> :
             <p>{item.fileName} · {item.batchCode} · {item.reportingPeriod} · {item.errorLog.join(' ')}</p>}
         </article> :
-        <button className="ledgerRow" key={item._id} onClick={() => setSelected(item._id)}>
+        <div key={item._id} className={canSelect ? 'selectableRow' : undefined}>
+        {canSelect && <input type="checkbox" aria-label={'Select ' + (item.externalTxnId || 'row ' + item.rowNumber)}
+          checked={selection.some(row => row._id === item._id)}
+          disabled={selection.length > 0 && (selection[0].batchId !== item.batchId ||
+            (selection.length >= 100 && !selection.some(row => row._id === item._id)))}
+          onChange={() => toggle(item)}/>}
+        <button className="ledgerRow" onClick={() => setSelected(item._id)}>
           <span><b>{item.externalTxnId || 'Row ' + item.rowNumber} · {item.vendorName}</b>
             <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
             {!batch && <small>{item.batch?.batchCode}</small>}</span>
-          <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small></span>
+          <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
+            {review && <small>{queueAge(item.createdAt)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
-          <span>{item.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e <b aria-hidden="true">›</b></span>
-        </button>)}
+          <span>{formatTonnes(item.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e <b aria-hidden="true">›</b></span>
+        </button></div>)}
       {!!pages && pages > 1 && <div className="record">
         <button disabled={page <= 1} onClick={() => update({ ...filters, page: String(page - 1) })}>Previous</button>
         Page {page} of {pages}
         <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
       </div>}
     </>}
-    {selected && <Detail id={selected} close={() => setSelected(undefined)}/>}
+    {selected && <Detail review={review} saved={onSaved && (text => {
+      setSelected(undefined);
+      setSelection([]);
+      setNotice(text);
+      if (page > 1 && data?.length === 1) update({ ...filters, page: String(page - 1) });
+      else refresh();
+      onSaved();
+    })} id={selected} close={() => setSelected(undefined)}/>}
   </section>;
 }
 
-function Detail({ id, close }: { id: string; close: () => void }) {
+function BulkDialog({ selection, close, saved }: {
+  selection: Transaction[]; close: () => void; saved: (text: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return <dialog className="invoice" ref={dialog} aria-labelledby="bulk-title"
+    onCancel={e => busy ? e.preventDefault() : close()}>
+    <div className="record"><h2 id="bulk-title">Bulk review</h2>
+      <button disabled={busy} onClick={close}>Close</button></div>
+    <p>{selection[0].batch?.batchCode} · {selection[0].reportingPeriod}</p>
+    <details><summary>Selected transactions ({selection.length})</summary>
+      {selection.map(row => <p key={row._id}>{row.externalTxnId || 'Row ' + row.rowNumber} · {row.vendorName} · {money(row.rawAmount, row.currency)}</p>)}
+    </details>
+    <p>All selected rows receive the same decision and reason. If one fails, none will change.</p>
+    <ReviewActions row={selection[0]} selection={selection} categories={categories} label={label}
+      saved={saved} busy={busy} setBusy={setBusy}/>
+  </dialog>;
+}
+
+function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text: string) => void; id: string; close: () => void }) {
+  const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
   useEffect(() => {
@@ -177,8 +325,8 @@ function Detail({ id, close }: { id: string; close: () => void }) {
   }, []);
   const rule = row?.classification;
   const factor = row?.emissionFactorSnapshot;
-  return <dialog className="invoice" ref={dialog} aria-labelledby="invoice-title" onCancel={close}>
-    <div className="record"><h2 id="invoice-title">Transaction details</h2><button onClick={close}>Close</button></div>
+  return <dialog className="invoice" ref={dialog} aria-labelledby="invoice-title" onCancel={e => busy ? e.preventDefault() : close()}>
+    <div className="record"><h2 id="invoice-title">Transaction details</h2><button disabled={busy} onClick={close}>Close</button></div>
     {!row ? feedback : <>
       <h3>{row.externalTxnId || 'Row ' + row.rowNumber} · {row.vendorName}</h3>
       <p>{row.txnDate.slice(0, 10)} · {row.reportingPeriod} · {row.batch?.fileName}</p>
@@ -187,6 +335,8 @@ function Detail({ id, close }: { id: string; close: () => void }) {
       <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
       </div>
+      {review && <p>{queueAge(row.createdAt)} · Imported {new Date(row.createdAt).toLocaleString()}</p>}
+      {row.decisionReason && <p>Last decision reason · {label(row.decisionReason)}</p>}
       <dl>
         <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>
         <dt>Tax reported</dt><dd>{money(row.taxAmount, row.currency)}</dd>
@@ -208,8 +358,10 @@ function Detail({ id, close }: { id: string; close: () => void }) {
       {factor && <div className="basis">
         <b>Estimated emissions</b>
         <p>{money(row.cleanedAmount, row.currency)} × {factor.valueKgCo2ePerUnit} kg CO₂e/{row.currency}</p>
-        <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {row.estimatedEmissionsTonnesCo2e.toFixed(4)} tCO₂e</p>
+        <p>= {row.estimatedEmissionsKgCo2e} kg CO₂e · {formatTonnes(row.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e</p>
       </div>}
+      {saved && ['NEEDS_REVIEW', 'CALCULATED'].includes(row.calculationStatus) &&
+        <ReviewActions row={row} saved={saved} busy={busy} setBusy={setBusy} categories={categories} label={label}/>}
     </>}
   </dialog>;
 }

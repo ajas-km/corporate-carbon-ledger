@@ -1,3 +1,5 @@
+import { accessibility } from './phase1c.accessibility.js';
+import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +45,7 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica set', async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -75,6 +77,10 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     app = await buildWeb(dir, await listen(api));
     web.on('request', app.getRequestHandler());
 
+    if (process.argv.includes('--usability')) {
+      await exercise(origin, password, await bcrypt.hash(password, 10), true);
+      return;
+    }
     browser = await chromium.launch({ channel: 'msedge', headless: true });
     const page = await browser.newPage({ baseURL: origin, viewport: { width: 1280, height: 800 } });
     page.setDefaultTimeout(15000);
@@ -111,7 +117,11 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     assert.ok(cookie?.httpOnly && cookie.sameSite === 'Lax');
     await page.reload();
     await heading('Overview');
-    await click('Ledger');
+    await heading('Start your emissions estimate');
+    await click('Load sample ledger');
+    await page.getByText(/7 illustrative invoices/).waitFor();
+    await click('Overview');
+    await click('Upload file');
     const select = (label, value) => page.getByLabel(label).selectOption(value);
     const picker = page.locator('input[type=file]');
     const chooseFile = (name, size = 12) => picker.setInputFiles({
@@ -144,9 +154,67 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await select('Source', 'sample');
     await click('Upload ledger');
     await heading('Ledger upload complete');
+    await page.locator('nav .queueCount').filter({ hasText: /^\s*1$/ }).waitFor();
     await page.getByText('836.1695 tCO₂e').waitFor();
+    const response = await page.request.get('/api/v1/analytics/overview?reportingPeriod=2026-Q3');
+    assert.equal(response.status(), 200);
+    const overview = (await response.json()).data;
+    assert.equal(overview.emissions.grossEstimatedTonnesCo2e, 836.1695);
+    assert.equal(overview.ledgerHealth.spendCoveragePercent, 89.52);
+    assert.equal(overview.ledgerHealth.needsReviewTransactions, 1);
+    t.diagnostic('Authenticated overview through the Next.js proxy reconciles with the sample');
     await page.getByText(/89\.52%/).waitFor();
-    await click('Prepare another upload');
+    await click('Overview');
+    await page.getByText('1 transaction needs review').waitFor();
+    await page.getByText('836.1695', { exact: true }).first().waitFor();
+    await page.getByText('89.52%', { exact: true }).waitFor();
+    await page.getByText(/₹1,80,400.00 unresolved/).waitFor();
+    await fits();
+    await select('Reporting period', '2026-09');
+    await heading('No transactions in this period');
+    await page.route('**/api/v1/analytics/overview?reportingPeriod=latest', route =>
+      route.fulfill({ status: 503, json: { success: false, error: { message: 'Overview temporarily unavailable' } } }),
+      { times: 1 });
+    await click('Show latest period');
+    await page.getByText(/Overview temporarily unavailable/).waitFor();
+    await click('Retry');
+    await heading('Spend coverage');
+    await select('Reporting period', '2026-Q3');
+    await click('Review transactions →');
+    await heading('Review queue');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Overview');
+    await heading('Spend coverage');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    const ranked = page.getByRole('region', { name: 'Ranked contributors' });
+    await ranked.getByText('80.02%').first().waitFor();
+    await ranked.getByText('100.00%').last().waitFor();
+    await page.locator('.recharts-line-curve').waitFor();
+    await page.locator('.recharts-bar-rectangle').first().click();
+    const breakdown = page.getByRole('dialog').filter({ hasText: 'Close breakdown' });
+    await breakdown.getByText(/6,69,120 kg/).waitFor();
+    await breakdown.locator('.ledgerRow').filter({ hasText: 'INV-1002' }).click();
+    await heading('Transaction details');
+    await click('Close');
+    await click('Close breakdown');
+    await click('Hotspots');
+    await click('Vendors');
+    await ranked.getByRole('button', { name: /Bharat Steel/ }).press('Enter');
+    await breakdown.getByText(/INV-1002/).waitFor();
+    assert.equal(await breakdown.locator('.ledgerRow').count(), 1);
+    await click('Close breakdown');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await page.getByLabel('Show vendors').selectOption('25');
+    await ranked.getByText('80.02%').first().waitFor();
+    await fits();
+    await click('Overview');
+    await click('Compare periods');
+    await page.getByText(/Only like periods/).waitFor();
+    await click('Overview');
+    await click('Inspect transactions →');
+    await heading('Transactions');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Upload');
     await page.getByLabel('Year').fill('2026');
     await select('Reporting period', 'Q3');
     await select('Batch currency', 'INR');
@@ -198,6 +266,86 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByText(/16 transactions/).waitFor();
     t.diagnostic('History, count drill-down, factor evidence, review reason, empty state and filter restoration passed');
     await fits();
+    await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+    await heading('Review queue');
+    const pending = page.locator('.ledgerRow').filter({ hasText: 'INV-1006' });
+    await pending.first().waitFor();
+    const code = await pending.first().locator('small').nth(1).innerText();
+    await page.getByLabel('Batch code', { exact: true }).fill(code);
+    await page.getByLabel('Search', { exact: true }).fill('INV-1006');
+    await click('Apply filters');
+    await page.getByText(/1 transaction ·/).waitFor();
+    await pending.click();
+    await dialog.getByText(/Imported /).waitFor();
+    await dialog.locator('[name=action]').selectOption('DEFER');
+    await dialog.locator('[name=decisionReason]').selectOption('OTHER');
+    await dialog.locator('[name=reviewNote]').fill('Waiting for invoice');
+    await click('Preview impact');
+    await click('Confirm decision');
+    await page.getByText(/Decision saved.*836.1695/).waitFor();
+    await click('Review History');
+    await page.getByText(/Waiting for invoice/).waitFor();
+    await click('Needs Review');
+    await pending.click();
+    await dialog.locator('[name=action]').selectOption('CATEGORIZE');
+    await dialog.locator('[name=mappedCategory]').selectOption('PROFESSIONAL_SERVICES');
+    await dialog.locator('[name=decisionReason]').selectOption('INVOICE_VERIFIED');
+    await click('Preview impact');
+    await dialog.getByText(/836.1695 → 852.4055/).waitFor();
+    await click('Confirm decision');
+    await page.getByText(/Decision saved.*852.4055/).waitFor();
+    await page.getByText(/No matches/).waitFor();
+    await click('Review History');
+    await heading('Review History');
+    await click('Needs Review');
+    assert.equal(await page.getByLabel('Search', { exact: true }).inputValue(), 'INV-1006');
+    await fits();
+    await click('Ledger');
+    await click('Batches');
+    const sampleCard = page.locator('.batchCard').filter({ hasText: code });
+    const recalc = sampleCard.getByRole('button', { name: 'Recalculate batch' });
+    await recalc.click();
+    await click('Preview recalculation');
+    await dialog.getByText(/852.4055 → 852.4055/).waitFor();
+    await click('Confirm recalculation');
+    await page.getByText(/Recalculated .*0 rows changed/).waitFor();
+    await recalc.click();
+    await dialog.getByText(/852.4055 → 852.4055/).waitFor();
+    await dialog.getByLabel('Recalculation mode').selectOption('force');
+    await click('Preview recalculation');
+    await dialog.getByRole('alert').waitFor();
+    await dialog.getByLabel('Reason for reclassification').fill('Check automatic classification');
+    await click('Preview recalculation');
+    await dialog.getByText(/852.4055 → 836.1695/).waitFor();
+    await click('Confirm forced reclassification');
+    await page.getByText(/Recalculated .*836.1695.*1 pending/).waitFor();
+    await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+    await click('Review History');
+    await page.getByText('Check automatic classification').waitFor();
+    t.diagnostic('Standard and forced recalculation, reason requirement and history passed');
+    const fixtureOrg = await models.Organization.findOne({ name: 'Fixture Industries' });
+    fixtureOrg.greenTreasuryBudget = { fiscalYear: 'FY2026-27', allocatedAmount: 1500000, spentAmount: 312000, currency: 'INR' };
+    await fixtureOrg.save();
+    await models.OffsetRetirement.create({
+      organizationId: fixtureOrg.id, projectId: new mongoose.Types.ObjectId(),
+      executedBy: (await models.User.findOne({ email: 'owner@example.org' })).id,
+      retirementCode: randomUUID(), certificateSerial: randomUUID(), reportingPeriod: '2026-Q3',
+      tonnesRetired: 100, pricePerTonneSnapshot: 100, totalCost: 10000, currency: 'INR',
+      beneficiaryName: 'Illustrative fixture', retiredAt: new Date(),
+    });
+    await click('Overview');
+    await heading('Spend coverage');
+    await select('Reporting period', '');
+    await page.getByText('736.1695', { exact: true }).waitFor();
+    await page.getByText('836.1695', { exact: true }).waitFor();
+    await page.getByText('₹11,88,000.00', { exact: true }).waitFor();
+    await page.getByRole('progressbar', { name: 'USD spend coverage' }).waitFor();
+    await page.getByRole('progressbar', { name: 'INR spend coverage' }).waitFor();
+    await fits();
+    await ranked.getByRole('button', { name: /Raw materials/ }).waitFor();
+    await page.locator('.recharts-line-curve').waitFor();
+    if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
+    t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -242,15 +390,45 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
       await signIn(email, password);
       await heading('Overview');
       await fits();
+      await heading('Spend coverage');
+      await page.getByText('736.1695', { exact: true }).waitFor();
+      await fits();
+      if (role === 'AUDITOR_VIEWER') {
+        await page.getByRole('button', { name: 'View review queue →' }).waitFor();
+        await click('Hotspots');
+        await click('Vendors');
+        await page.locator('.recharts-bar-rectangle').first().waitFor();
+        await ranked.getByRole('button', { name: /Bharat Steel/ }).click();
+        await breakdown.getByText(/INV-1002/).waitFor();
+        await fits();
+        assert.equal(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+        await click('Close breakdown');
+        await fits();
+        if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview-mobile.png'), fullPage: true });
+      }
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
       assert.ok(nav.includes('Ledger'));
-      assert.equal(await page.getByText('Review', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
+      assert.ok(nav.includes('Review'));
+      await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+      await heading('Review queue');
+      await page.locator('.ledgerRow').first().waitFor();
+      assert.equal((await page.locator('.selectableRow input').count()) > 0, role !== 'AUDITOR_VIEWER');
+      await page.locator('.ledgerRow').first().click();
+      await page.getByRole('dialog').getByText(/Imported /).waitFor();
+      assert.equal(await page.getByText('Review actions', { exact: true }).count(), role === 'AUDITOR_VIEWER' ? 0 : 1);
+      await fits();
+      await click('Close');
       if (role === 'AUDITOR_VIEWER') {
         await click('Ledger');
         await heading('Batch history');
         assert.equal(await page.getByRole('button', { name: 'Upload', exact: true }).count(), 0);
+        assert.equal(await page.getByRole('button', { name: 'Recalculate batch' }).count(), 0);
+        await sampleCard.getByRole('button', { name: 'Recalculation history' }).click();
+        await dialog.getByText(/Forced reclassification/).waitFor();
+        await fits();
+        await click('Close');
         await click('7 excluded');
         await page.locator('.ledgerRow').filter({ hasText: 'INV-1005' }).click();
         await page.getByRole('dialog').getByText(/Duplicate of an earlier transaction/).waitFor();
@@ -275,13 +453,198 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
           assert.equal(await page.locator('.ledgerRow').count(), 5);
           await click('Previous');
           await page.getByText('Page 1 of 2', { exact: false }).waitFor();
+          await page.locator('.ledgerNav').getByRole('button', { name: 'Upload', exact: true }).click();
+          await page.getByLabel('Year').fill('2026');
+          await select('Reporting period', 'Q3');
+          await picker.setInputFiles(fileURLToPath(new URL('../test/bulk-review.csv', import.meta.url)));
+          await click('Upload ledger');
+          await heading('Ledger upload complete');
+          await page.locator('nav button').filter({ hasText: /^Review/ }).click();
+          const check = n => page.getByRole('checkbox', { name: 'Select BULK-' + n }).check();
+          await check(301);
+          await check(302);
+          await fits();
+          await click('Review selected');
+          await dialog.locator('[name=action]').selectOption('CATEGORIZE');
+          await dialog.locator('[name=mappedCategory]').selectOption('PACKAGING');
+          await dialog.locator('[name=decisionReason]').selectOption('INVOICE_VERIFIED');
+          await click('Preview impact');
+          await dialog.getByText(/0 → 0.75 tCO₂e/).waitFor();
+          await fits();
+          await click('Confirm 2 decisions');
+          await page.getByText(/2 decisions saved.*0.75/).waitFor();
+          await page.getByRole('checkbox', { name: 'Select BULK-301' }).waitFor({ state: 'detached' });
+          await check(303);
+          await check(304);
+          await click('Review selected');
+          assert.equal(await dialog.locator('option[value=CATEGORIZE]').count(), 0);
+          await dialog.locator('[name=action]').selectOption('EXCLUDE');
+          await dialog.locator('[name=decisionReason]').selectOption('ACCOUNTING_CORRECTION');
+          await click('Preview impact');
+          await click('Confirm 2 decisions');
+          await page.getByText(/2 decisions saved.*0 pending/).waitFor();
+          t.diagnostic('Bulk categorization and mixed credit exclusion passed on mobile');
+          const zero = await page.request.post('/api/v1/ledger/batches/upload', {
+            headers: { origin }, data: { reportingPeriod: '2026-10', currency: 'INR', excludeTax: true,
+              rows: [{ txnDate: '2026-10-01', vendorName: 'Tax fixture', accountCode: '2190', rawAmount: 100 }] },
+          });
+          assert.equal(zero.status(), 201);
+          await click('Overview');
+          await page.getByText('No eligible spend').waitFor();
+          await page.getByText('No calculated transactions in this period.').waitFor();
+          await page.getByText('No pending reviews').waitFor();
+          const gross = page.getByRole('region', { name: 'Emissions balance' }).locator('strong').first();
+          assert.equal(await gross.innerText(), '0');
+          await click('View batches →');
+          await heading('Batch history');
+          assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-10');
+          const comparisonUpload = await page.request.post('/api/v1/ledger/batches/upload', {
+            headers: { origin }, data: { reportingPeriod: '2026-Q4', currency: 'INR', excludeTax: true,
+              rows: [{ txnDate: '2026-11-01', vendorName: 'North supplier', description: 'Packaging', rawAmount: 100 }] },
+          });
+          assert.equal(comparisonUpload.status(), 201);
         }
         await fits();
       }
       await signOut();
       t.diagnostic(role + ' mobile permissions passed');
     }
+    await signIn('auditor_viewer@example.org', password);
+    await click('Compare periods');
+    await heading('Contributors');
+    assert.equal(await page.getByLabel('Baseline period').inputValue(), '2026-Q3');
+    assert.equal(await page.getByLabel('Comparison period').inputValue(), '2026-Q4');
+    await page.getByText('Compare with caution').waitFor();
+    await fits();
+    await click('Packaging 2026-Q4 invoices');
+    await breakdown.locator('.ledgerRow').first().click();
+    await heading('Transaction details');
+    assert.equal(await page.getByText('Review actions', { exact: true }).count(), 0);
+    await click('Close');
+    await click('Close breakdown');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await click('⇄ Swap');
+    await heading('Contributors');
+    assert.equal(await page.getByLabel('Baseline period').inputValue(), '2026-Q4');
+    await click('Vendors');
+    await page.getByRole('button', { name: /Bharat Steel.*2026-Q3 invoices/ }).press('Enter');
+    await breakdown.getByText(/INV-1002/).waitFor();
+    await click('Close breakdown');
+    await fits();
+    await page.getByLabel('Comparison period').selectOption('2026-10');
+    await page.getByText(/Only like periods/).waitFor();
+    t.diagnostic('AC-11 mobile auditor, desktop swap, both invoice scopes and month isolation passed');
+    await click('Overview');
+    await heading('Spend coverage');
+    await select('Reporting period', '2026-Q3');
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q3');
+    await fits();
+    const reportEvents = () => models.AuditLog.countDocuments({ targetCollection: 'reports' });
+    const prior = await reportEvents();
+    const standard = page.locator('section').filter({ hasText: 'Standard emissions report' });
+    const auditReport = page.locator('section').filter({ hasText: 'Audit evidence report' });
+    await auditReport.getByText('JSON', { exact: true }).click();
+    await page.getByRole('dialog').getByText(/reviewer identities/).waitFor();
+    await click('Cancel');
+    assert.equal(await reportEvents(), prior);
+    const saveReport = async (section, format, filename) => {
+      await section.getByText(format, { exact: true }).click();
+      const file = page.waitForEvent('download');
+      await click('Confirm download');
+      const saved = await file;
+      assert.equal(saved.suggestedFilename(), filename);
+      assert.equal(await saved.failure(), null);
+      await saved.delete();
+    };
+    await saveReport(auditReport, 'JSON', 'carbon-audit-2026-Q3.json');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
+    await page.getByText(/Offsets are not allocated/).waitFor();
+    await fits();
+    await saveReport(standard, 'CSV package (.zip)', 'carbon-standard-2026-Q3.zip');
+    await saveReport(standard, 'Single CSV', 'carbon-standard-2026-Q3.csv');
+    assert.equal(await reportEvents(), prior + 3);
+    await click('Audit history');
+    await page.getByText('AUDIT REPORT GENERATED', { exact: true }).waitFor();
+    await page.getByText(/2026-Q3 · RAW_MATERIALS_METALS · ZIP/).waitFor();
+    await fits();
+    t.diagnostic('Reports desktop and mobile downloads, scoped preview, confirmation, cancel and audit passed');
+    await accessibility(page, t);
+
+    // Leave the auditor's latest dashboard open while another session adds a quarter.
+    await click('Overview');
+    await select('Reporting period', 'latest');
+    await heading('Spend coverage');
+    const analyst = await browser.newPage({ baseURL: origin });
+    await analyst.goto('/dashboard');
+    await analyst.locator('input[name=email]').fill('sustainability_analyst@example.org');
+    await analyst.locator('input[name=password]').fill(password);
+    await analyst.getByRole('button', { name: 'Sign in' }).click();
+    await analyst.locator('nav button').filter({ hasText: /^Review/ }).click();
+    await analyst.getByRole('button', { name: 'Review History' }).click();
+    await analyst.getByText(/Reviewer restricted/).first().waitFor();
+    const added = await analyst.request.post('/api/v1/ledger/batches/upload', {
+      headers: { origin }, data: { reportingPeriod: '2027-Q1', currency: 'INR', excludeTax: true, rows: [
+        { txnDate: '2027-01-02', vendorName: 'Tiny Co', description: 'Packaging', rawAmount: 0.1 },
+        { txnDate: '2027-01-03', vendorName: 'North supplier', description: 'Unmapped', rawAmount: 100 },
+      ] },
+    });
+    assert.equal(added.status(), 201);
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q4');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q4');
+    await click('Overview');
+    await page.getByText('0.000025', { exact: true }).first().waitFor();
+    await click('Reports');
+    await heading('Report preview · 2027-Q1');
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), 'latest');
+    await click('Hotspots');
+    await select('Reporting period', '');
+    await click('Export reports →');
+    await heading('Report preview · All time');
+    await click('Compare periods');
+    await heading('Contributors');
+    await click('Vendors');
+    await page.getByText(/Incomplete · unresolved invoices/).first().waitFor();
+    await fits();
+    t.diagnostic('D38–D41 · restricted history, tiny emissions, unresolved supplier, pinned latest and all time passed');
     assert.deepEqual(errors, []);
+
+    if (!process.argv.some(arg => arg.startsWith('--preview-'))) {
+      await exercise(origin, password, passwordHash, false);
+    }
+
+    // Reuse disposable sessions only. Exercise the two-window walkthrough headlessly in CI.
+    {
+      const reports = process.argv.includes('--preview-reports');
+      const corrections = process.argv.includes('--preview-corrections');
+      const interactive = corrections || reports || process.argv.includes('--preview-comparison');
+      const preview = await chromium.launch({ channel: 'msedge', headless: !interactive });
+      try {
+        const view = await preview.newPage({ baseURL: origin, viewport: null,
+          storageState: await page.context().storageState() });
+        await view.goto('/dashboard');
+        await view.getByRole('button', { name: reports ? 'Reports' : 'Compare periods', exact: true }).click();
+        await view.getByRole('heading', { name: reports ? 'Standard emissions report' : 'Contributors', exact: true }).waitFor();
+        if (process.argv.includes('--preview-comparison')) {
+          await view.getByLabel('Comparison period').selectOption('2026-Q4');
+        }
+        if (corrections || !interactive) {
+          await view.getByRole('button', { name: 'Vendors', exact: true }).click();
+          const operational = await preview.newPage({ baseURL: origin, viewport: null,
+            storageState: await analyst.context().storageState() });
+          await operational.goto('/dashboard');
+          await operational.locator('nav button').filter({ hasText: /^Review/ }).click();
+          await operational.getByRole('button', { name: 'Review History' }).click();
+          await operational.getByText(/Reviewer restricted/).first().waitFor();
+          await view.getByText(/Incomplete · unresolved invoices/).first().waitFor();
+        }
+        if (interactive) await view.waitForEvent('close', { timeout: 0 });
+      } finally {
+        await preview.close();
+      }
+    }
   } finally {
     await browser?.close();
     web.close();

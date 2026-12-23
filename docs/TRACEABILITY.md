@@ -1,6 +1,6 @@
 # Phase 1 verification matrix
 
-[Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 and TC-18 remain partial until Phase 1C. TC-14 requires the Phase 1E rule creation API.
+[Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 passed for individual decisions. TC-18 export passed in Phase 1C Step 9. TC-14 requires the Phase 1E rule creation API.
 
 Each **page + ID** identifies one check. S refers to the 49-page standalone PRD and E to the 60-page consolidated v4.0. Page numbers use the printed page where the entry begins. The standalone catalogue reuses 16 functional IDs from pages 11–14 on pages 33–37. Test both meanings independently.
 
@@ -33,10 +33,10 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Source | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- |
-| S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | Pending |
+| S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | [All three owner timings passed](PHASE_1C_VERIFICATION.md#owner-verification) |
 | S4 | 1B | Measure initial spend coverage against 80% on representative data. Record fixture results separately from business validation. | Pending |
 | E48–49 | 1B | Process 10,000 rows in under 5 seconds. Retain six decimals internally and verify money to two and displayed tonnes to four. | [Step 8 passed](RUN_LOG.md#phase-1b-step-8-integration-testing), median 920.1 ms on local synthetic CSV |
-| E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | Pending |
+| E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | [Nine reads passed on 30,000 rows, including pagination](PHASE_1C_VERIFICATION.md#read-performance) |
 | S4, E49 | 1E | Match every mutation to actor and before/after audit evidence. Trace request IDs end to end without secrets in logs. | Pending |
 | S26, S40–43, E49 | 1E | Walk upload, review, overview and checkout on desktop and tablet. Verify feedback, recovery, focus, labels, contrast and non-color status cues. | Pending |
 | S30, S44–47 | 1E | Rehearse role-specific handoff, disclose illustrative values and retention limits, and show that suspension preserves history. | Pending |
@@ -49,8 +49,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | --- | --- | --- | --- | --- | --- |
 | S3 | PG-01 | - | 1B | Import spend → see a Scope 3 estimate tied to the period | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S3 | PG-02 | - | 1B | Inspect cleaned spend → tax and exclusions reconcile to source | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S3 | PG-03 | - | 1C | Resolve an ambiguous row → reviewer and outcome remain traceable | Pending |
-| S3 | PG-04 | - | 1C | Rank vendors and categories → highest emissions appear first | Pending |
+| S3 | PG-03 | - | 1C | Resolve an ambiguous row → reviewer and outcome remain traceable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S3 | PG-04 | - | 1C | Rank vendors and categories → highest emissions appear first | Step 7 implemented and owner verified |
 | S3 | PG-05 | - | 1D | Simulate retirement → enforce budget and preserve gross | Pending |
 
 ## Core functional requirements
@@ -73,15 +73,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S12 | FR-CAL-01 | P0 | 1B | Vary region, category, currency and period end → latest applicable active factor wins | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CAL-02 | P0 | 1B | Multiply cleaned spend by factor → snapshot calculation and convert kg to tonnes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S12 | FR-CAL-03 | P0 | 1B | Sum fixture rows → counts, spend and emissions reconcile to Appendix A.3 | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Step 7 ledger filters passed, Phase 1C review pending |
-| S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Pending |
-| S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Pending |
-| S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Pending |
-| S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Pending |
-| S13 | FR-ANL-01 | P0 | 1C | Compare before and after retirement → gross, retired and remaining stay distinct | Pending |
-| S13 | FR-ANL-02 | P0 | 1C | Rank categories → descending totals with shares and cumulative percentages | Pending |
-| S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Pending |
-| S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Pending |
+| S12 | FR-REV-01 | P0 | 1C | Filter by batch, status, category, vendor and text → only matching transactions appear | Step 1 pending queue uses fixed NEEDS_REVIEW with batch code, period, category, currency, vendor and search. Owner verified |
+| S12 | FR-REV-02 | P0 | 1C | Categorize or exclude a pending row → update result and batch | Step 2 owner verified. See RUN_LOG |
+| S13 | FR-REV-03 | P0 | 1C | Inspect edited row → manual source, actor, timestamp and audit retained | Step 2 owner verified. See RUN_LOG |
+| S13 | FR-REV-04 | P0 | 1C | Include credit in bulk categorization → reject whole set, permit exclusion | Step 3 API passed. Owner verified |
+| S13 | FR-REV-05 | P1 | 1C | Recalculate → refresh factors, preserve manual mappings unless explicitly forced and retain exclusions | Step 4 automated checks passed. Owner verified |
+| S13 | FR-ANL-01 | P0 | 1C | Compare before and after retirement → gross, retired and remaining stay distinct | Step 5 API owner verified. Step 6 dashboard owner verified |
+| S13 | FR-ANL-02 | P0 | 1C | Rank categories → descending totals with shares and cumulative percentages | Step 7 implemented and owner verified |
+| S13 | FR-ANL-03 | P1 | 1C | Vary vendor spelling and case → normalized totals include counts and spend | Step 7 implemented and owner verified |
+| S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Step 9 implemented and owner verified |
 | S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Pending |
 | S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Pending |
 | S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
@@ -101,7 +101,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S15 | US-103 | P0 | 1A | Suspend signed-in account → login and old cookie return 403 | [Passed at Step 4](RUN_LOG.md#step-4-authentication-api) |
 | S15 | US-104 | P0 | 1A | Analyst attempts retirement and factor creation → both denied before write | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-105 | P0 | 1A | Fetch another tenant’s batch or row → 404 without details | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
-| S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | [Denial passed, export pending](RUN_LOG.md#step-5-role-based-access-control) |
+| S15 | US-106 | P0 | 1A | Auditor reads reports and attempts changes → reads succeed and writes fail | [Passed in Step 9](RUN_LOG.md#phase-1c-step-9--reports-and-exports) |
 | S15 | US-107 | P1 | 1A | Remove sole active org admin → reject without changing membership | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | S15 | US-201 | P0 | 1B | Upload valid ledger as analyst → return batch and counts | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S16 | US-202 | P0 | 1B | Mix taxed invoice and remittance → strip invoice tax and exclude remittance | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
@@ -110,12 +110,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S16 | US-205 | P0 | 1B | Use USD with INR-only factors → review without conversion | TC-12 passed |
 | S16 | US-206 | P1 | 1B | Load sample → seven rows and one pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S16 | US-301 | P0 | 1B | Match multiple rules → first priority match determines confidence outcome | [Step 5 backend passed](../backend/test/classification.test.js) |
-| S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Pending |
-| S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Pending |
-| S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Pending |
-| S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Pending |
-| S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Pending |
-| S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Pending |
+| S16 | US-302 | P0 | 1C | Resolve one row → recalculate and record reviewer | Step 2 owner verified. See RUN_LOG |
+| S16 | US-303 | P1 | 1C | Bulk review 15 rows → atomic update, one rollup and one bulk event | Step 3 isolated 15-row case and injected rollback passed. Owner verified |
+| S16 | US-304 | P1 | 1C | Recalculate after rule update → refresh automatic decisions and respect manual override flag | Step 4 automated checks passed. Owner verified |
+| S17 | US-401 | P0 | 1C | Enter 420.5 gross and 100 retired → display 320.5 remaining separately | Step 5 API owner verified. Step 6 dashboard owner verified |
+| S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Step 7 implemented and owner verified |
+| S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Step 9 implemented and owner verified |
 | S17 | US-501 | P0 | 1D | Set budget as treasury manager → show available balance | Pending |
 | S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Pending |
 | S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Pending |
@@ -140,27 +140,27 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S24 | PR-LED-05 | P1 | 1B | Replay input → visible duplicate warning | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S24 | PR-CAL-01 | P0 | 1B | Process eligible spend → show category or explicit review reason | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S24 | PR-CAL-02 | P0 | 1B | Inspect estimate → show factor source, version and unit | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | TC-20 snapshot passed, recalculation pending |
-| S24 | PR-CAL-04 | P0 | 1C | Compare estimates and offsets → three distinct totals | Pending |
-| S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | Pending |
-| S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Pending |
+| S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | TC-20 and Step 4 factor refresh with historical snapshots passed |
+| S24 | PR-CAL-04 | P0 | 1C | Compare estimates and offsets → three distinct totals | Step 5 API owner verified. Step 6 dashboard owner verified |
+| S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S24 | PR-GOV-02 | P0 | 1D | View simulation → distinguish from emissions calculation | Pending |
 | S24 | PR-GOV-03 | P0 | 1E | Change platform factors → system role required | Pending |
 | S24 | PR-GOV-04 | P0 | 1E | Manage tenant users → no global privileges | Pending |
 | S25 | PR-GOV-05 | P1 | 1E | Edit mapping → show scope and audit change | Pending |
 | S25 | PR-UX-01 | P0 | 1A | Navigate pages → organization, period and role remain clear | Pending |
 | S25 | PR-UX-02 | P0 | 1A | Inspect each primary page → next permitted action obvious | Pending |
-| S25 | PR-UX-03 | P0 | 1C | Compare statuses across views → consistent names and cues | Pending |
+| S25 | PR-UX-03 | P0 | 1C | Compare statuses across views → consistent names and cues | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S25 | PR-UX-04 | P0 | 1A | Exercise empty, loading, success, warning and failure states → clear next action | Pending |
-| S25 | PR-UX-05 | P0 | 1A | Use keyboard and screen reader → controls labeled and reachable | Pending |
-| S25 | PR-UX-06 | P1 | 1C | Open details and return → retain filters | Pending |
-| S25 | PR-UX-07 | P1 | 1C | Inspect ambiguous terms → contextual guidance available | Pending |
-| S26 | PR-RPT-01 | P0 | 1C | Compare dashboard and export → same selected scope | Pending |
-| S27 | PR-RPT-02 | P0 | 1C | Leave pending rows → report coverage and unresolved count | Pending |
-| S27 | PR-RPT-03 | P0 | 1C | Inspect downloaded report → method and limitations present | Pending |
+| S25 | PR-UX-05 | P0 | 1A | Use keyboard and screen reader → controls labeled and reachable | [Keyboard and label checks](PHASE_1C_VERIFICATION.md#ui-and-accessibility). Screen reader pending |
+| S25 | PR-UX-06 | P1 | 1C | Open details and return → retain filters | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S25 | PR-UX-07 | P1 | 1C | Inspect ambiguous terms → contextual guidance available | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S26 | PR-RPT-01 | P0 | 1C | Compare dashboard and export → same selected scope | Step 9 implemented and owner verified |
+| S27 | PR-RPT-02 | P0 | 1C | Leave pending rows → report coverage and unresolved count | Step 9 implemented and owner verified |
+| S27 | PR-RPT-03 | P0 | 1C | Inspect downloaded report → method and limitations present | Step 9 implemented and owner verified |
 | S27 | PR-RPT-04 | P0 | 1D | Inspect treasury UI and export → simulated label on both | Pending |
-| S27 | PR-RPT-05 | P1 | 1C | Compare periods → warn about incompatible bases | Pending |
-| S27 | PR-RPT-06 | P1 | 1C | Read operational report → external use limitations visible | Pending |
+| S27 | PR-RPT-05 | P1 | 1C | Compare periods → warn about incompatible bases | Step 8 implemented and owner verified |
+| S27 | PR-RPT-06 | P1 | 1C | Read operational report → external use limitations visible | Step 9 implemented and owner verified |
 
 ## Standalone acceptance scenarios
 
@@ -171,13 +171,13 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S28 | AC-03 | - | 1B | Submit ambiguous description → review without estimated contribution | Pending |
 | S29 | AC-04 | - | 1B | Open calculated row → inspect factor and unit | Pending |
 | S29 | AC-05 | - | 1B | Publish later factor → prior result remains explainable | Pending |
-| S29 | AC-06 | - | 1C | Exclude transaction → reason and actor recorded | Pending |
-| S29 | AC-07 | - | 1C | Change period → only permitted organization data shown | Pending |
-| S29 | AC-08 | - | 1C | Open category → underlying rows match total | Pending |
-| S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Pending |
-| S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Pending |
-| S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Pending |
-| S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | Pending |
+| S29 | AC-06 | - | 1C | Exclude transaction → reason and actor recorded | Step 2 owner verified. See RUN_LOG |
+| S29 | AC-07 | - | 1C | Change period → only permitted organization data shown | Scoped API and Step 6 period navigation tested |
+| S29 | AC-08 | - | 1C | Open category → underlying rows match total | Step 7 implemented and owner verified |
+| S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Step 9 implemented and owner verified |
+| S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Step 6 limitations displayed, owner check pending |
+| S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Step 8 implemented and owner verified |
+| S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
 | S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Pending |
 | S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Pending |
@@ -195,18 +195,18 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S33 | FR-ING-04 | P0 | 1B | Inspect row → authorized users can trace original values | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S33 | FR-ING-05 | P0 | 1B | Fail processing → no completed status or misleading total | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-06 | P0 | 1B | Count all outcomes → summary reconciles to submitted rows | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Pending |
+| S33 | FR-ING-07 | P1 | 1C | Request reprocessing → explicit authorized action with trace | Step 4 automated checks passed. Owner verified |
 | S33 | FR-ING-08 | P1 | 1B | Repeat submission in same scope → flag suspected duplicate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S33 | FR-ING-09 | P1 | 1B | Open upload form → show format and quality rules before submission | Owner verified Step 1 at e47f3cb |
 | S33 | FR-ING-10 | P2 | Later | Reusable finance templates | Deferred |
 | S34 | FR-CLS-01 | P0 | 1B | Compare equivalent inputs → same category and visible rationale | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S34 | FR-CLS-02 | P0 | 1B | Remove match or lower confidence → explain unresolved state | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Pending |
-| S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Pending |
-| S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Pending |
+| S34 | FR-CLS-03 | P0 | 1C | Review row → allow valid classification, reasoned exclusion or deferral with impact summary | Step 2 owner verified. See RUN_LOG |
+| S34 | FR-CLS-04 | P0 | 1C | Reprocess edited row → manual decision retained by default | Step 4 automated checks passed. Owner verified |
+| S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Step 1 inspection owner verified |
 | S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | Pending |
 | S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | Pending |
-| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Pending |
+| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Step 1 import age and pending count owner verified |
 | S34 | FR-CLS-09 | P2 | Later | Related rule suggestions | Deferred |
 | S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
@@ -214,23 +214,23 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S35 | FR-FAC-04 | P0 | 1B | Compare views → kg and tonnes labeled consistently | Pending |
 | S35 | FR-FAC-05 | P0 | 1B | Use zero, credit or incompatible basis → prevent unsupported calculation | Pending |
 | S35 | FR-FAC-06 | P1 | 1E | Schedule future factor → inactive before effective period | Pending |
-| S35 | FR-FAC-07 | P1 | 1C | Open aggregate → explain estimation method | Pending |
+| S35 | FR-FAC-07 | P1 | 1C | Open aggregate → explain estimation method | Step 6 overview discloses calculation basis. Step 7 source rows expose factor detail |
 | S35 | FR-FAC-08 | P2 | Later | Activity-based overrides | Deferred |
-| S35 | FR-ANL-01 | P0 | 1C | Load overview → show gross, coverage, review and mitigation context | Pending |
-| S35 | FR-ANL-02 | P0 | 1C | Select top supplier or category → drill through to supporting rows | Pending |
-| S35 | FR-ANL-03 | P0 | 1C | Compare empty scope with zero result → distinct labels | Pending |
-| S35 | FR-ANL-04 | P0 | 1C | Switch scope → visible organization and period | Pending |
-| S35 | FR-ANL-05 | P0 | 1C | Leave data unresolved → material limitations displayed | Pending |
-| S35 | FR-ANL-06 | P1 | 1C | Apply approved filters → charts and totals agree | Pending |
-| S36 | FR-ANL-07 | P1 | 1C | Compare dissimilar periods → show comparability limits | Pending |
-| S36 | FR-ANL-08 | P1 | 1C | Rank contributors → explain basis without implying causation | Pending |
+| S35 | FR-ANL-01 | P0 | 1C | Load overview → show gross, coverage, review and mitigation context | Step 5 API owner verified. Step 6 dashboard owner verified |
+| S35 | FR-ANL-02 | P0 | 1C | Select top supplier or category → drill through to supporting rows | Step 7 implemented and owner verified |
+| S35 | FR-ANL-03 | P0 | 1C | Compare empty scope with zero result → distinct labels | Step 5 API owner verified. Step 6 dashboard owner verified |
+| S35 | FR-ANL-04 | P0 | 1C | Switch scope → visible organization and period | Step 7 implemented and owner verified |
+| S35 | FR-ANL-05 | P0 | 1C | Leave data unresolved → material limitations displayed | Step 7 implemented and owner verified |
+| S35 | FR-ANL-06 | P1 | 1C | Apply approved filters → charts and totals agree | Step 7 implemented and owner verified |
+| S36 | FR-ANL-07 | P1 | 1C | Compare dissimilar periods → show comparability limits | Step 8 implemented and owner verified |
+| S36 | FR-ANL-08 | P1 | 1C | Rank contributors → explain basis without implying causation | Step 7 implemented and owner verified |
 | S36 | FR-ANL-09 | P2 | Later | Saved report views | Deferred |
-| S36 | FR-EXP-01 | P0 | 1C | Export filtered results → include tenant, period, timestamp, method and limitations | Pending |
-| S36 | FR-EXP-02 | P0 | 1C | Export mixed outcomes → distinguish gross, exclusions, pending and simulation | Pending |
-| S36 | FR-EXP-03 | P0 | 1C | Export sample → warn that factors require replacement | Pending |
-| S36 | FR-EXP-04 | P0 | 1C | Inspect report labels → no assurance or certification claim | Pending |
-| S36 | FR-EXP-05 | P1 | 1C | Request audit export → enforce governance permissions | Pending |
-| S36 | FR-EXP-06 | P1 | 1C | Export sensitive data → trace scope and actor in audit | Pending |
+| S36 | FR-EXP-01 | P0 | 1C | Export filtered results → include tenant, period, timestamp, method and limitations | Step 9 implemented and owner verified |
+| S36 | FR-EXP-02 | P0 | 1C | Export mixed outcomes → distinguish gross, exclusions, pending and simulation | Step 9 implemented and owner verified |
+| S36 | FR-EXP-03 | P0 | 1C | Export sample → warn that factors require replacement | Step 9 implemented and owner verified |
+| S36 | FR-EXP-04 | P0 | 1C | Inspect report labels → no assurance or certification claim | Step 9 implemented and owner verified |
+| S36 | FR-EXP-05 | P1 | 1C | Request audit export → enforce governance permissions | Step 9 implemented and owner verified |
+| S36 | FR-EXP-06 | P1 | 1C | Export sensitive data → trace scope and actor in audit | Step 9 implemented and owner verified |
 | S36 | FR-EXP-07 | P2 | Later | Report templates | Deferred |
 | S36 | FR-TRS-01 | P0 | 1D | Inspect budget → separate governance from gross emissions | Pending |
 | S36 | FR-TRS-02 | P0 | 1D | Browse catalog → simulated status apparent | Pending |
@@ -252,7 +252,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | Pending |
 | S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | Pending |
 | S38 | FR-OAD-05 | P0 | 1E | Demote last active org admin → no change | Pending |
-| S38 | FR-OAD-06 | P1 | 1C | View tenant quality indicators → backlog matches review queue | Pending |
+| S38 | FR-OAD-06 | P1 | 1C | View tenant quality indicators → backlog matches review queue | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S38 | FR-AUD-01 | P0 | 1E | Perform material actions → identify actor, target and changes | Pending |
 | S38 | FR-AUD-02 | P0 | 1E | Inspect event → readable description of impact | Pending |
 | S38 | FR-AUD-03 | P0 | 1E | Inspect routine audit → mask unnecessary sensitive values | Pending |
@@ -266,17 +266,17 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S38 | BR-01 | - | 1B | Omit period → no contribution to period totals | Pending |
 | S39 | BR-02 | - | 1B | Mix eligible and unsupported rows → only calculated amounts count | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S39 | BR-03 | - | 1B | Submit weak match → hold for review | Pending |
-| S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Pending |
-| S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Pending |
-| S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Pending |
-| S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Pending |
+| S39 | BR-04 | - | 1C | Exclude row → require and preserve reason | Step 2 owner verified. See RUN_LOG |
+| S39 | BR-05 | - | 1C | Manually classify → retain reviewer and rationale | Step 2 owner verified. See RUN_LOG |
+| S39 | BR-06 | - | 1C | Change rules → no retroactive changes without explicit reprocessing | Step 4 automated checks passed. Owner verified |
+| S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Step 9 implemented and owner verified |
 | S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
 | S39 | BR-09 | - | 1A | Attempt final admin removal → organization retains administrator | Pending |
 | S39 | BR-10 | - | 1D | Exceed budget or footprint → reject | Pending |
 | S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Pending |
 | S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Pending |
-| S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Pending |
-| S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | Pending |
+| S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Step 9 implemented and owner verified |
+| S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S39 | BR-15 | - | 1E | Cancel sensitive admin confirmation → no change | Pending |
 | S39 | BR-16 | - | 1A | Trigger error → safe explanation and recovery step | Pending |
 
@@ -285,15 +285,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | S39 | US-01 | - | 1B | Choose period before upload → batch uses selection | Pending |
-| S39 | US-02 | - | 1C | Open pending transaction → show cause | Pending |
-| S40 | US-03 | - | 1C | Exclude non-emission spend → preserve stated reason | Pending |
-| S40 | US-04 | - | 1C | Select major vendor → trace contributing rows | Pending |
-| S40 | US-05 | - | 1C | View summary → baseline includes coverage | Pending |
+| S39 | US-02 | - | 1C | Open pending transaction → show cause | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S40 | US-03 | - | 1C | Exclude non-emission spend → preserve stated reason | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S40 | US-04 | - | 1C | Select major vendor → trace contributing rows | Step 7 implemented and owner verified |
+| S40 | US-05 | - | 1C | View summary → baseline includes coverage | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S40 | US-06 | - | 1B | Inspect estimate → identify applicable factor | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S40 | US-07 | - | 1E | Manage team → restrict to own tenant | Pending |
 | S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | Pending |
 | S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Pending |
-| S40 | US-10 | - | 1C | Open download → estimation limits understandable | Pending |
+| S40 | US-10 | - | 1C | Open download → estimation limits understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |
 | S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | Pending |
 
@@ -308,12 +308,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S45 | PR-SEC-05 | P0 | 1A | Inspect lists and errors → minimize sensitive fields | Pending |
 | S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | Pending |
 | S46 | PR-SEC-07 | P1 | 1E | Review memberships → roles and active status visible | Pending |
-| S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Pending |
-| S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | Pending |
-| S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | Pending |
+| S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Step 9 implemented and owner verified |
+| S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-03 | P0 | 1B | Trace estimate → source and decision basis preserved | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Pending |
-| S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | Pending |
+| S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | Pending |
 | S46 | PR-CMP-07 | P2 | Later | Jurisdiction-specific guidance | Deferred |
 
@@ -324,25 +324,34 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-01 | - | 1A | Anonymous batch request → 401 UNAUTHORIZED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Pending |
+| E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Step 2 owner verified. See RUN_LOG |
 | E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
 | E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
-| E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Pending |
+| E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Step 5 isolated retirement and budget passed. Repeat with Phase 1D execution |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
-| E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Partial. Step 8 verified ZERO_OR_NEGATIVE_SPEND and zero kg. Phase 1C actions pending |
+| E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Passed individual categorization rejection and exclusion. Bulk categorization rejection and exclusion passed in Step 3 |
 | E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Step 8 passed via HTTP |
 | E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Partial. Step 8 RE2 runtime passed. Phase 1E creation API validation pending |
 | E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Pending |
 | E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Pending |
 | E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | [Denial passed, export pending in Phase 1C](RUN_LOG.md#step-7-integration-review) |
+| E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | [Passed in Step 9](RUN_LOG.md#phase-1c-step-9--reports-and-exports) |
 | E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-20 | - | 1B | Publish v2 and upload new batch → v1 retained on old batch and v2 applied to new batch | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E51 | TC-21 | - | 1A | Exceed login window → 429 then recovery after expiry | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E51 | TC-22 | - | 1B | Exceed 10 MB or submit 25,001 rows → 413 FILE_TOO_LARGE and no writes | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E51 | TC-23 | - | 1A | Update or delete audit or retirement through models → IMMUTABLE_RECORD and unchanged data | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
-| E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Pending |
+| E51 | TC-24 | - | 1C | Export formula-like vendor and negative spend → escape text only and retain numeric amount | Step 9 implemented and owner verified |
 | E51 | TC-25 | - | 1A | Send object instead of scalar to login or filters → 400 before database query | Ledger filters rejected invalid shapes in Step 7. [Login and audit filters passed](RUN_LOG.md#step-7-integration-review) |
+
+## Draft PR #4 corrections
+
+| Decision | PRD evidence | Regression coverage |
+|---|---|---|
+| D38 | S36, AC-11 | ingestion.test.js checks unresolved and partial vendors in both directions and real absence. Edge checks the warning. |
+| D39 | S27, S39, E48 | calculation.test.js and ingestion.test.js reconcile small kg values, tonnes, balances, retirement coverage, CSV, ZIP and JSON. |
+| D40 | S29, E23, E56–58, TC-18 | ingestion.test.js covers nested review responses, both operational roles, auditor evidence, recalculation and export permissions. |
+| D41 | S45–46, E50–51, E56–58, TC-24 | ingestion.test.js checks empty metadata, populated rows, credits, formula protection and generation failure. phase1a.browser.js uploads a newer period between dashboard and export. |

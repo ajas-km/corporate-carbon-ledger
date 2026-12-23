@@ -56,3 +56,23 @@ Before production, measure scoped literal search, page sizes and deep pagination
 ### Monetary precision
 
 D19 protects individual input conversions for the local demo. Evaluate decimal arithmetic or suitable integer minor units end to end for production, including aggregation bounds, currency-specific scales, tax rounding, fingerprints, database storage, report exports and migration of historical values. The MVP still uses JavaScript numbers for calculations and totals.
+
+### Individual review
+
+Benchmark review preview and confirmation on large concurrent batches. Both currently read projected batch rows and reuse the ingestion summary calculation. Evaluate history retention and database-level append-only privileges for transaction_history alongside audit_logs. Assess reviewer name and note visibility before any real customer data is used.
+
+### Batch recalculation
+
+Measure recalculation separately from ingestion at the maximum batch size, including simultaneous reviewers and large changes to factors. The MVP reads the scoped batch in memory and writes changes in chunks of 500 inside one transaction. Evaluate background execution and operational limits before production. The dialog displays five recent runs while audit events remain stored.
+
+## Report generation and distribution
+
+Step 9 builds CSV, JSON and ZIP responses in memory using a snapshot of the organization ledger. Benchmark large all-time scopes, concurrent requests, spreadsheet cell limits for nested evidence and ZIP compression before deployment. Evaluate streaming or bounded background processing, abuse controls, and retention rules if persistent downloads are introduced. Review sensitive free-text fields and export authorization with governance owners. Current audit events record generation only.
+
+## Phase 1C verification limits
+
+The isolated 30,000-row benchmark uses serial requests, two batches and 100 vendors. Before production, repeat with representative vendor cardinality, long histories, concurrent workloads and actual infrastructure. Measure server memory during exports. Supplement the local keyboard and layout checks with assistive technology and representative user testing. See [verification evidence](PHASE_1C_VERIFICATION.md).
+
+## PR #4 export capacity
+
+Full reports hold source rows, history, rankings and encoded output in process memory. Synchronous ZIP compression blocks other requests. Many distinct vendors can exhaust MongoDB facet or final document limits even with modest invoice counts. The 30,000-row fixture uses 100 vendors and does not establish a safe maximum. A handled generation failure returns an error without an attachment. A process running out of memory can still interrupt a download. Retry a narrower period or filter. Before production, test high cardinality and concurrent exports, stream tables, move compression to bounded workers and design access-controlled storage and expiry for asynchronous jobs. Preserve snapshot consistency, disclosure and audit counts. Never silently truncate.
