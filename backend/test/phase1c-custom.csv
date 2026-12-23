@@ -1,0 +1,4 @@
+externalTxnId,txnDate,vendorName,description,accountCode,rawAmount,taxAmount,currency
+CUSTOM-01,2026-07-01,Atlas Freight,Shipping,5110,11000,1000,INR
+CUSTOM-02,2026-08-12,Sunrise Cartons,Packaging,5130,6000,1000,INR
+CUSTOM-03,2026-09-09,Juniper Works,Tax remittance,2190,400,0,INR

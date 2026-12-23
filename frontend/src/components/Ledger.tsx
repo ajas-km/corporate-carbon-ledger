@@ -241,7 +241,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
     {!data ? feedback : <>
       <p role="status">{total} {history ? (total === 1 ? 'batch' : 'batches') : (total === 1 ? 'transaction' : 'transactions')} · {history ? 'Newest upload first' :
         batch ? 'File order' : 'Latest transaction date first'}</p>
-      {!data.length && <p>{Object.keys(filters).length ? 'No matches. Try resetting the filters.' : review ? 'No transactions need review.' : 'No records yet.'}</p>}
+      {!data.length && <p>{Object.keys(filters).some(key => key !== 'page') ? 'No matches. Try resetting the filters.' : review ? 'No transactions need review.' : 'No records yet.'}</p>}
       {data.map(item => 'batchCode' in item ?
         <article className="batchCard" key={item._id}>
           <div className="record"><b>{item.uploaderName ?? 'Unknown user'} · {new Date(item.createdAt).toLocaleString()}</b>

@@ -68,3 +68,7 @@ Measure recalculation separately from ingestion at the maximum batch size, inclu
 ## Report generation and distribution
 
 Step 9 builds CSV, JSON and ZIP responses in memory using a snapshot of the organization ledger. Benchmark large all-time scopes, concurrent requests, spreadsheet cell limits for nested evidence and ZIP compression before deployment. Evaluate streaming or bounded background processing, abuse controls, and retention rules if persistent downloads are introduced. Review sensitive free-text fields and export authorization with governance owners. Current audit events record generation only.
+
+## Phase 1C verification limits
+
+The isolated 30,000-row benchmark uses serial requests, two batches and 100 vendors. Before production, repeat with representative vendor cardinality, long histories, concurrent workloads and actual infrastructure. Measure server memory during exports. Supplement the local keyboard and layout checks with assistive technology and representative user testing. See [verification evidence](PHASE_1C_VERIFICATION.md).

@@ -73,15 +73,21 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   const meta = { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: true };
   const row = { txnDate: '2026-07-12', vendorName: 'Freight', rawAmount: 100 };
   const post = (actor, path, body, status = 201) => request(actor, path, status, 'POST', body);
-  async function file(bytes, filename, status) {
+  async function file(bytes, filename, status, actor = admin, reportingPeriod = meta.reportingPeriod) {
     const body = new FormData();
     body.set('file', new Blob([bytes]), filename);
-    for (const [key, value] of Object.entries(meta)) body.set(key, String(value));
+    for (const [key, value] of Object.entries({ ...meta, reportingPeriod })) body.set(key, String(value));
     const res = await fetch(base + upload, { method: 'POST', body,
-      headers: { origin: config.origins[0], cookie: admin.cookie } });
+      headers: { origin: config.origins[0], cookie: actor.cookie } });
     const json = await res.json();
     assert.equal(res.status, status, json.error?.code);
     return json;
+  }
+
+  if (process.argv.includes('--benchmark-1c')) {
+    const { benchmark } = await import('./phase1c.performance.js');
+    await benchmark(t, { file, owner: admin, reader: auditor, request, download });
+    return;
   }
 
   await t.test('TC-03 sample, audit, snapshots and tenant boundaries', async () => {
@@ -468,6 +474,31 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(first.summary.estimatedEmissionsTonnesCo2e, 852.4055);
     await run({ previewId: first.previewId });
     assert.equal((await run()).summary.estimatedEmissionsTonnesCo2e, 852.4055);
+    const period = '?reportingPeriod=2026-Q3';
+    const expected = overview.emissions.grossEstimatedTonnesCo2e;
+    const readData = async path => (await request(viewer, path, 200)).data;
+    for (const group of ['vendors', 'categories']) {
+      const ranking = await readData('/analytics/hotspots/' + group + period);
+      assert.equal(ranking.reduce((sum, r) => sum + r.totalKgCo2e, 0) / 1000, expected);
+    }
+    await post(reviewer, upload, { ...meta, reportingPeriod: '2026-Q4',
+      rows: [{ ...row, txnDate: '2026-10-01', vendorName: 'Packaging', rawAmount: 100 }] });
+    const pair = await readData('/analytics/comparison?baseline=2026-Q3&comparison=2026-Q4');
+    assert.equal(pair.baseline.kg / 1000, expected);
+    assert.equal(pair.comparison.kg, 25);
+    const exportPath = '/analytics/export' + period + '&format=';
+    const audit = JSON.parse(await download(viewer, '/audit/export' + period + '&format=json'));
+    assert.equal(audit.metrics.grossEstimatedEmissionsTonnesCo2e, expected);
+    assert.equal(audit.decisions.find(d => d.invoice === 'INV-1006').after.mappedCategory, 'PROFESSIONAL_SERVICES');
+    assert.equal(audit.recalculations.length, 2);
+    const standard = JSON.parse(await download(viewer, exportPath + 'json'));
+    assert.deepEqual(standard.metrics, audit.metrics);
+    const zip = unzipSync(await download(viewer, exportPath + 'zip'));
+    for (const bytes of [zip['transactions.csv'], await download(viewer, exportPath + 'csv')]) {
+      const invoices = parse(bytes, { columns: true, bom: true });
+      assert.equal(invoices.length, 7);
+      assert.equal(invoices.reduce((sum, r) => sum + Number(r.estimatedEmissionsKgCo2e), 0) / 1000, expected);
+    }
     assert.deepEqual(await find('INV-1006'), original);
     const duplicate = (await post(reviewer, sample, meta)).data;
     const dup = await post(reviewer, '/ledger/batches/' + duplicate.batchId + '/recalculate', {}, 200);

@@ -33,10 +33,10 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 
 | Source | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- |
-| S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | Pending |
+| S3–4 | 1C | Time first baseline from login. Sample under 5 minutes and custom CSV under 15 minutes. Resolve a 50-row queue in under 10 minutes. | [All three owner timings passed](PHASE_1C_VERIFICATION.md#owner-verification) |
 | S4 | 1B | Measure initial spend coverage against 80% on representative data. Record fixture results separately from business validation. | Pending |
 | E48–49 | 1B | Process 10,000 rows in under 5 seconds. Retain six decimals internally and verify money to two and displayed tonnes to four. | [Step 8 passed](RUN_LOG.md#phase-1b-step-8-integration-testing), median 920.1 ms on local synthetic CSV |
-| E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | Overview API p95 69.1 ms on 30,022 rows in Step 5. Dashboard and list checks remain open |
+| E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | [Nine reads passed on 30,000 rows, including pagination](PHASE_1C_VERIFICATION.md#read-performance) |
 | S4, E49 | 1E | Match every mutation to actor and before/after audit evidence. Trace request IDs end to end without secrets in logs. | Pending |
 | S26, S40–43, E49 | 1E | Walk upload, review, overview and checkout on desktop and tablet. Verify feedback, recovery, focus, labels, contrast and non-color status cues. | Pending |
 | S30, S44–47 | 1E | Rehearse role-specific handoff, disclose illustrative values and retention limits, and show that suspension preserves history. | Pending |
@@ -49,7 +49,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | --- | --- | --- | --- | --- | --- |
 | S3 | PG-01 | - | 1B | Import spend → see a Scope 3 estimate tied to the period | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S3 | PG-02 | - | 1B | Inspect cleaned spend → tax and exclusions reconcile to source | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
-| S3 | PG-03 | - | 1C | Resolve an ambiguous row → reviewer and outcome remain traceable | Pending |
+| S3 | PG-03 | - | 1C | Resolve an ambiguous row → reviewer and outcome remain traceable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S3 | PG-04 | - | 1C | Rank vendors and categories → highest emissions appear first | Step 7 implemented and owner verified |
 | S3 | PG-05 | - | 1D | Simulate retirement → enforce budget and preserve gross | Pending |
 
@@ -142,7 +142,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S24 | PR-CAL-02 | P0 | 1B | Inspect estimate → show factor source, version and unit | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S24 | PR-CAL-03 | P0 | 1B | Update factor → past basis preserved until deliberate recalculation | TC-20 and Step 4 factor refresh with historical snapshots passed |
 | S24 | PR-CAL-04 | P0 | 1C | Compare estimates and offsets → three distinct totals | Step 5 API owner verified. Step 6 dashboard owner verified |
-| S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | Pending |
+| S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S24 | PR-GOV-02 | P0 | 1D | View simulation → distinguish from emissions calculation | Pending |
 | S24 | PR-GOV-03 | P0 | 1E | Change platform factors → system role required | Pending |
@@ -150,11 +150,11 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S25 | PR-GOV-05 | P1 | 1E | Edit mapping → show scope and audit change | Pending |
 | S25 | PR-UX-01 | P0 | 1A | Navigate pages → organization, period and role remain clear | Pending |
 | S25 | PR-UX-02 | P0 | 1A | Inspect each primary page → next permitted action obvious | Pending |
-| S25 | PR-UX-03 | P0 | 1C | Compare statuses across views → consistent names and cues | Pending |
+| S25 | PR-UX-03 | P0 | 1C | Compare statuses across views → consistent names and cues | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S25 | PR-UX-04 | P0 | 1A | Exercise empty, loading, success, warning and failure states → clear next action | Pending |
-| S25 | PR-UX-05 | P0 | 1A | Use keyboard and screen reader → controls labeled and reachable | Pending |
-| S25 | PR-UX-06 | P1 | 1C | Open details and return → retain filters | Pending |
-| S25 | PR-UX-07 | P1 | 1C | Inspect ambiguous terms → contextual guidance available | Pending |
+| S25 | PR-UX-05 | P0 | 1A | Use keyboard and screen reader → controls labeled and reachable | [Keyboard and label checks](PHASE_1C_VERIFICATION.md#ui-and-accessibility). Screen reader pending |
+| S25 | PR-UX-06 | P1 | 1C | Open details and return → retain filters | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S25 | PR-UX-07 | P1 | 1C | Inspect ambiguous terms → contextual guidance available | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S26 | PR-RPT-01 | P0 | 1C | Compare dashboard and export → same selected scope | Step 9 implemented and owner verified |
 | S27 | PR-RPT-02 | P0 | 1C | Leave pending rows → report coverage and unresolved count | Step 9 implemented and owner verified |
 | S27 | PR-RPT-03 | P0 | 1C | Inspect downloaded report → method and limitations present | Step 9 implemented and owner verified |
@@ -177,7 +177,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S29 | AC-09 | - | 1C | Export incomplete batch → disclose incomplete coverage | Step 9 implemented and owner verified |
 | S29 | AC-10 | - | 1C | Read methodology → identify spend estimate limits | Step 6 limitations displayed, owner check pending |
 | S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Step 8 implemented and owner verified |
-| S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | Pending |
+| S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
 | S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Pending |
 | S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Pending |
@@ -276,7 +276,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Pending |
 | S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Pending |
 | S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Step 9 implemented and owner verified |
-| S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | Pending |
+| S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S39 | BR-15 | - | 1E | Cancel sensitive admin confirmation → no change | Pending |
 | S39 | BR-16 | - | 1A | Trigger error → safe explanation and recovery step | Pending |
 
@@ -285,15 +285,15 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | Page | ID | Priority | Task | Test and expected result | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | S39 | US-01 | - | 1B | Choose period before upload → batch uses selection | Pending |
-| S39 | US-02 | - | 1C | Open pending transaction → show cause | Pending |
-| S40 | US-03 | - | 1C | Exclude non-emission spend → preserve stated reason | Pending |
+| S39 | US-02 | - | 1C | Open pending transaction → show cause | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S40 | US-03 | - | 1C | Exclude non-emission spend → preserve stated reason | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-04 | - | 1C | Select major vendor → trace contributing rows | Step 7 implemented and owner verified |
 | S40 | US-05 | - | 1C | View summary → baseline includes coverage | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S40 | US-06 | - | 1B | Inspect estimate → identify applicable factor | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S40 | US-07 | - | 1E | Manage team → restrict to own tenant | Pending |
 | S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | Pending |
 | S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Pending |
-| S40 | US-10 | - | 1C | Open download → estimation limits understandable | Pending |
+| S40 | US-10 | - | 1C | Open download → estimation limits understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |
 | S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | Pending |
 
@@ -309,11 +309,11 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | Pending |
 | S46 | PR-SEC-07 | P1 | 1E | Review memberships → roles and active status visible | Pending |
 | S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Step 9 implemented and owner verified |
-| S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | Pending |
-| S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | Pending |
+| S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
+| S46 | PR-CMP-02 | P0 | 1C | View sample factors → illustrative status visible | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-03 | P0 | 1B | Trace estimate → source and decision basis preserved | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Pending |
-| S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | Pending |
+| S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | Pending |
 | S46 | PR-CMP-07 | P2 | Later | Jurisdiction-specific guidance | Deferred |
 

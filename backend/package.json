@@ -7,6 +7,8 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node --test test/*.test.js",
     "test:db": "node --test integration/*.test.js",
+    "usability:1c": "node integration/phase1a.browser.js --usability",
+    "benchmark:1c": "node integration/ingestion.test.js --benchmark-1c",
     "preview:reports": "node integration/phase1a.browser.js --preview-reports",
     "preview:comparison": "node integration/phase1a.browser.js --preview-comparison",
     "test:browser": "node --test integration/phase1a.browser.js",

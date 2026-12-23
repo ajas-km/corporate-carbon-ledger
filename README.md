@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. Step 8 period comparison is owner verified. Step 9 reports and exports are owner verified. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phase 1A and Phase 1B are complete for the local demo. [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. Phase 1C Step 1 is owner verified. Individual review passed owner verification. Step 3 bulk review passed owner verification. Step 4 recalculation passed owner verification. Step 5 overview API passed owner verification. Step 6 is owner verified. Step 7 hotspots are owner verified. Step 8 period comparison is owner verified. Step 9 reports and exports are owner verified. Step 10 automated checks passed. All three owner timings passed. The owner verified Step 10. Phase 1C is ready for pull request review. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -358,3 +358,19 @@ Alternatively, sign in at http://127.0.0.1:3000/login. **Each confirmed report g
 6. Check Audit history for REPORT GENERATED and AUDIT REPORT GENERATED with actor ID, role, time, scope, format and transaction count. Try the controls at mobile width. An event records generation and cannot confirm that the file was saved.
 
 The authenticated GET routes are `/api/v1/analytics/export/preview`, `/api/v1/analytics/export` and `/api/v1/audit/export`. Downloads require `format=csv`, `format=json` or `format=zip`. Optional filters are `reportingPeriod` (calendar month, quarter or latest, omitted for all time), `category` and exact normalized `vendorKey`. The UI confirms the resolved period before download. Each export reads a fresh snapshot. Concurrent edits can change results since preview. No two-period report or permanent server archive is created.
+
+## Verify Phase 1C Step 10
+
+Read the [verification report](docs/PHASE_1C_VERIFICATION.md). For the three owner timings, run this from the repository root with Docker MongoDB and Edge available.
+
+```powershell
+npm --prefix backend run usability:1c
+```
+
+The command builds an isolated production copy and opens one practice window at a time. Use the prefilled temporary analyst login in each. Keep the terminal open. Wait for a **HUMAN** line in the terminal before closing each window normally. Closing it advances to the next exercise. The harness removes its temporary database on normal completion. Use the practice windows only, not the regular demo. Have [the custom CSV](backend/test/phase1c-custom.csv) ready.
+
+1. **Sample** — Click Sign in, Load sample ledger, Upload ledger, then Overview. Look for Gross estimate **836.1695 tCO₂e**. Target under five minutes.
+2. **Custom** — Sign in, choose Upload file and select the repository file `backend/test/phase1c-custom.csv`. Use 2026, Q3, INR and Exclude tax. Upload and return to Overview. Expect **5.45 tCO₂e** from two calculated invoices and one tax exclusion. Target under 15 minutes.
+3. **Review** — Sign in and open Review. All 50 fictional Juniper Works invoices have been verified for Packaging for this exercise. Open one row and select Categorize, Packaging and Invoice verified. Preview impact and confirm. Select the remaining 25 checkboxes on page 1 and 24 on page 2 without changing filters. Choose Review selected and apply the same category and reason. Preview and confirm 49 decisions. Expect **No transactions need review.** Target under ten minutes. After the timer prints, check Overview for **12.5 tCO₂e**.
+
+The first two timers start at the login request and end when the expected Gross estimate appears. The review timer runs from the loaded 50-row queue through its empty state. Send all three HUMAN lines and any issues. If a window was closed early, rerun for fresh tasks. For the visual check, try Tab, Enter and Escape, grayscale or high contrast, and native 200% browser zoom after recording the timings. Check that status labels, dialog focus, controls and report warnings are clear. Return zoom to 100% with Ctrl+0.

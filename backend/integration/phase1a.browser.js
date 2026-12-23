@@ -1,3 +1,5 @@
+import { accessibility } from './phase1c.accessibility.js';
+import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +45,7 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica set', async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -75,6 +77,10 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     app = await buildWeb(dir, await listen(api));
     web.on('request', app.getRequestHandler());
 
+    if (process.argv.includes('--usability')) {
+      await exercise(origin, password, await bcrypt.hash(password, 10), true);
+      return;
+    }
     browser = await chromium.launch({ channel: 'msedge', headless: true });
     const page = await browser.newPage({ baseURL: origin, viewport: { width: 1280, height: 800 } });
     page.setDefaultTimeout(15000);
@@ -564,7 +570,12 @@ test('Phase 1A · Edge → Next.js rewrite → Express → Docker replica set', 
     await page.getByText(/2026-Q3 · RAW_MATERIALS_METALS · ZIP/).waitFor();
     await fits();
     t.diagnostic('Reports desktop and mobile downloads, scoped preview, confirmation, cancel and audit passed');
+    await accessibility(page, t);
     assert.deepEqual(errors, []);
+
+    if (!process.argv.some(arg => arg.startsWith('--preview-'))) {
+      await exercise(origin, password, passwordHash, false);
+    }
 
     // Optional owner walkthrough. Reuse only the disposable auditor session.
     {

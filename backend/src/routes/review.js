@@ -141,8 +141,10 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
 }
 
 export async function history(req, res) {
-  const { page } = validate(z.strictObject({ page: z.coerce.number().int().min(1).max(1000000).default(1) }), req.query);
-  const limit = 25;
+  const { page, limit } = validate(z.strictObject({
+    page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int().max(1000000)).default(1),
+    limit: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int().max(100)).default(25),
+  }), req.query);
   const [records, total] = await Promise.all([
     TransactionHistory.find(req.scope).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     TransactionHistory.countDocuments(req.scope),

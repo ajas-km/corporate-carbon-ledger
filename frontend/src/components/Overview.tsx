@@ -156,6 +156,8 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
           </> : <p>No treasury budget configured.</p>}
         </section>}
         <aside className={styles.method}><b>How to read these estimates</b>
+          <p>tCO₂e means tonnes of carbon dioxide equivalent. Spend coverage is the percentage of eligible spend
+            included in the estimate, measured separately for each currency.</p>
           <p>Cleaned spend × illustrative emission factors. {data.methodology.limitation} Simulated retirements leave gross emissions unchanged.</p>
         </aside>
       </>}
