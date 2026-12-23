@@ -1,4 +1,4 @@
-import { accessibility } from './phase1c.accessibility.js';
+import { accessibility, treasuryLayout } from './phase1c.accessibility.js';
 import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -146,7 +146,9 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await click('Apply filters');
     await click('Retry catalog');
     await catalog.getByText('3 projects', { exact: true }).waitFor();
+    await treasuryLayout(page, 'Treasury catalog and history');
     await click('Set budget');
+    await treasuryLayout(page, 'Budget editor');
     await page.getByLabel('Allocation').fill('100.123');
     await page.getByLabel('Fiscal year').fill('FY2026-27');
     await click('Save budget');
@@ -401,7 +403,10 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       await modal.getByRole('button', { name: 'Calculate quote' }).click();
     };
     await click('Treasury');
-    await quoteButton.click();
+    await quoteButton.press('Enter');
+    await modal.waitFor();
+    await page.keyboard.press('Tab');
+    assert.ok(await modal.evaluate(el => el.contains(document.activeElement)));
     assert.equal(await quotePeriod.inputValue(), '');
     await quotePeriod.selectOption('2026-Q3');
     await calculate('0.001');
@@ -411,6 +416,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       await modal.getByText(warning).waitFor();
     }
     assert.equal(await modal.getByText('Review simulation').count(), 0);
+    await treasuryLayout(page, 'Blocked quote');
     await calculate('50');
     await modal.getByText(/Simulated cost.*57,500/).waitFor();
     await modal.getByText(/686.1695/).waitFor();
@@ -419,6 +425,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await quotePeriod.selectOption('2026-Q3');
     await calculate('50');
     await click('Review simulation');
+    await treasuryLayout(page, 'Confirmation');
     assert.equal(await modal.getByLabel('Beneficiary').inputValue(), fixtureOrg.name);
     await modal.getByLabel('Reason (optional)').fill('Preview only');
     assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isEnabled());
@@ -806,6 +813,8 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await click('Retry same confirmation');
     await heading('Simulated retirement receipt');
     await modal.getByText('Mobile simulation').waitFor();
+    await treasuryLayout(page, 'Receipt');
+    t.diagnostic('Treasury keyboard entry and five views at 360, 390, 768, 1366 and 1920 px passed');
     const serial = await modal.getByText(/^CERT-VERRA_VCS-/).innerText();
     assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth));
     await click('Close receipt');

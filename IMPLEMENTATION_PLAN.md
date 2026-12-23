@@ -147,13 +147,13 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 7. Atomic retirement, retry protection and concurrency tests — owner verified.
 8. Execution UI, history and simulated receipts — owner verified.
 9. Analytics and exports including TC-07 — automated API verification passed, owner verified.
-10. Regression, usability, documentation and draft PR after approval.
+10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. Draft PR authorized. Merge pending approval.
 
 Phase completion checklist
 
-- [ ] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
-- [ ] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
-- [ ] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.
+- [x] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
+- [x] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
+- [x] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.
 
 Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. No overspend, excess retirement, negative inventory or partial writes.
 

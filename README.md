@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified. Step 10 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. Merge approval remains pending. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -534,3 +534,13 @@ Use a fresh `npm --prefix backend run preview:treasury` window as described in S
 5. Close the preview window for cleanup. The separate automated TC-07 scenario starts with 420.5 gross and executes 100 tonnes at INR 1,150, leaving 320.5 tCO₂e and INR 1,385,000.
 
 Export schema 1.2.0 adds current organization budget fields to metrics and summary, excessPeriods to report metadata, and simulation, fiscal year and snapshot details to retirement records. Earlier receipts without snapshots use available catalog references and may have missing metadata. Direct CSV keeps one transaction per row with report context only once.
+
+## Phase 1D Step 10 manual verification
+
+Run `npm --prefix backend run preview:treasury` with the local replica set running. Use the separate Fixture Industries window only. Follow the Step 8 and 9 checks above in one fresh session, confirming just once.
+
+1. Use the keyboard to open the Sundarbans quote. Try 4,000 tonnes for 2026-Q3 and check that all three limits are explained. Cancel a valid 50-tonne preview and check that the budget, stock and history stay unchanged.
+2. Confirm 50 tonnes once. Check the simulated receipt, reopen it after reload and reconcile the reference and totals with the dashboard and report. Expect gross 836.1695, simulated retired 150 and remaining 686.1695 tCO₂e. Stock should be 3,150 tonnes and available funds INR 11,30,500.
+3. At phone width, check that labels, actions and the certificate remain usable. Confirm you can explain why gross stays fixed and why the receipt cannot establish a real offset. Close the preview tab and let PowerShell finish cleanup.
+
+See the [verification record](docs/PHASE_1D_VERIFICATION.md) for automated coverage, limitations and the proposed PR summary.

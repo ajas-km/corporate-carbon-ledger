@@ -2,12 +2,21 @@ import assert from 'node:assert/strict';
 
 const viewports = [[360, 800], [390, 844], [768, 1024], [1366, 768], [1920, 1080]];
 
+export async function treasuryLayout(page, name) {
+  const size = page.viewportSize();
+  await layout(page, name);
+  await page.setViewportSize(size);
+}
+
 async function layout(page, name) {
   for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const issues = await page.evaluate(() => {
       const errors = [];
+      for (const dialog of document.querySelectorAll('dialog[open]')) {
+        if (dialog.scrollWidth > dialog.clientWidth) errors.push('dialog overflow');
+      }
       if (document.documentElement.scrollWidth > innerWidth) errors.push('page overflow');
       for (const node of document.querySelectorAll('button, select, input, textarea')) {
         if (!node.getClientRects().length) continue;

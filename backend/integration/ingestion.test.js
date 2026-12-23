@@ -88,9 +88,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     return json;
   }
 
-  if (process.argv.includes('--benchmark-1c')) {
+  const treasury = process.argv.includes('--benchmark-1d');
+  if (treasury || process.argv.includes('--benchmark-1c')) {
     const { benchmark } = await import('./phase1c.performance.js');
-    await benchmark(t, { file, owner: admin, reader: auditor, request, download });
+    await benchmark(t, { treasury, file, owner: admin, reader: auditor, request, download });
     return;
   }
 
