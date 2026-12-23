@@ -1,3 +1,4 @@
+import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
 import { budgetInput, budgetView, updateBudget } from '../services/budget.js';
 import { recalculate, recalculations } from './recalculate.js';
 import { review, bulkReview, history } from './review.js';
@@ -118,7 +119,10 @@ business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bu
 business.get('/analytics/export/preview', authorize('reports.export'), previewReport);
 business.get('/analytics/export', authorize('reports.export'), exportReport(false));
 business.get('/audit/export', authorize('audit.export'), exportReport(true));
-business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
+business.get('/treasury/projects', authorize('treasury.read'), async (req, res) => {
+  success(req, res, await offsetProvider.listProjects(validate(projectFilters, req.query)));
+});
+business.get('/treasury/retirements', authorize('treasury.read'));
 business.post('/treasury/quotes', authorize('treasury.quote'));
 business.post('/treasury/retirements', authorize('treasury.retire'));
 business.get('/admin/emission-factors', authorize('factors.read'));

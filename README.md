@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Owner verified Step 2 Treasury navigation and budget UI and authorized Step 3 only. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Owner verified Step 3 and authorized Step 4 only. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -416,3 +416,22 @@ Use a disposable organization for successful edits. Changes persist and create b
 3. Select Set budget or Edit budget. Try a negative allocation, 100.123 and a nonconsecutive year such as FY2026-29. Verify errors. Cancel and check the previous values remain.
 4. In a fresh test organization save INR 500000.25 for FY2026-27. Reopen Treasury after refresh and verify the available amount. Check Audit history as administrator. With existing spend the year and currency must stay locked and allocation must cover spending.
 5. Confirm analysts and auditors see read-only balances. At 375 px verify navigation, values and editor fit. No catalog, quote or retirement actions ship in this step.
+
+## Phase 1D Step 3 manual verification
+
+Sign in at http://127.0.0.1:3000/login and open http://127.0.0.1:3000/api/v1/treasury/projects in the same browser. All five roles can browse the shared local catalog. Check data.offsetProviderMode equals LOCAL_MOCK, read data.notice and inspect data.projects. Only active VERIFIED seed entries appear. This status has no real registry meaning. Stock is displayed without reservation. No project screen until Step 4.
+
+With the original seed data, append these query strings to the projects URL.
+
+| Query | Expected project codes or result |
+|---|---|
+| No query | PRJ-GS-3089, PRJ-GS-4112, PRJ-VCS-2041 |
+| ?registry=VERRA_VCS | PRJ-VCS-2041 |
+| ?projectType=CLEAN_ENERGY | PRJ-GS-4112 |
+| ?country=india | All three |
+| ?maxPrice=950 | PRJ-GS-3089 and PRJ-GS-4112 |
+| ?registry=GOLD_STANDARD&projectType=CLEAN_COOKSTOVES&country=India&maxPrice=950 | PRJ-GS-3089 |
+| ?country=Canada | Empty array |
+| ?maxPrice=-1 | HTTP 400 VALIDATION_ERROR |
+
+Country is a case-insensitive whole name. Maximum price is inclusive, in each listed currency without FX conversion. Use a nonnegative decimal below 2^46 with at most two fractional digits. Unknown and repeated filters are rejected. Compare availableTonnes and /api/v1/org/current before and after browsing. Both must remain unchanged. A private signed-out session should receive 401.

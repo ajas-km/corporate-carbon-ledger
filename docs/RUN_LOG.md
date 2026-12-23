@@ -360,3 +360,9 @@ Backend unit suite passed 48/48. After sandbox loopback timeouts the isolated re
 Step 1 verification record pushed at 44a1716. Added a permission-aware Treasury tab, simulation notice, organization balances, budget editor and emissions context shared with Overview (S13, S17, S36 and E22). No catalog or retirement operations. No new production decisions.
 
 TypeScript passed. The first Edge test timed out finding the currency field by exact label. Switched the test to its accessible combobox role. Full production Next.js build and Edge suite passed on an isolated replica-set database, including desktop setup, validation, cancellation, mobile spending locks and read-only roles. Both health endpoints connected. Owner manually verified Step 2 and authorized commit, push and Step 3 only.
+
+## Phase 1D Step 3 — simulated provider and catalog API
+
+Step 2 pushed at c1c1d86. Implemented S13, S14 and E23 catalog reads through OffsetProviderService and MockCatalogProvider. Active VERIFIED local seed projects only. Filters combine by intersection. See README for manual checks. No changes to demo data, provider credentials or frontend.
+
+Backend tests passed 48/48 unit and 52/52 isolated database checks. Verified role access, forbidden tenant overrides, hidden projects, filter validation, empty matches and unchanged project and organization records and retirement and audit counts. Both health endpoints connected. Owner manually verified Step 3 and approved commit, push and Step 4 only.

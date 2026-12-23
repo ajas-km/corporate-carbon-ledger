@@ -1,3 +1,4 @@
+import catalog from '../src/seed/offsetProjects.json' with { type: 'json' };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -117,6 +118,47 @@ test('role and tenant boundaries on the local replica set', async t => {
       }
     }
     assert.equal(await AuditLog.countDocuments(), 0);
+  });
+  await t.test('FR-TRS-02: all roles browse only eligible simulations without mutations', async () => {
+    const path = '/treasury/projects';
+    const { OffsetProject, OffsetRetirement } = models;
+    const create = (project, overrides = {}) => OffsetProject.create({
+      ...project, totalIssuedTonnes: project.availableTonnes, ...overrides,
+    });
+    await request(null, path, 401);
+    await request(system, path + '?organizationId=' + b.id, 403);
+    assert.deepEqual((await request(admin, path, 200)).data.projects, []);
+    for (const project of catalog) await create(project);
+    for (const [index, overrides] of [
+      { isActive: false }, { verificationStatus: 'PENDING_REVIEW' },
+      { verificationStatus: 'SUSPENDED' }, { providerSource: 'PATCH_API' },
+    ].entries()) await create(catalog[0], { projectCode: 'HIDDEN-' + index, ...overrides });
+    const snapshot = async () => JSON.stringify([
+      await OffsetProject.find().sort('_id').lean(), await Organization.find().sort('_id').lean(),
+      await OffsetRetirement.countDocuments(), await AuditLog.countDocuments(),
+    ]);
+    const before = await snapshot();
+    for (const actor of [admin, analyst, auditor, finance, system, other]) {
+      const { data } = await request(actor, path, 200);
+      assert.equal(data.offsetProviderMode, 'LOCAL_MOCK');
+      assert.match(data.notice, /Simulated/);
+      assert.deepEqual(data.projects.map(p => p.projectCode), catalog.map(p => p.projectCode).sort());
+      assert.ok(data.projects.every(p => p.projectId && p.currency && p.availableTonnes > 0 && !p.verificationStatus));
+    }
+    const codes = async query => (await request(finance, path + '?' + query, 200)).data.projects.map(p => p.projectCode);
+    assert.deepEqual(await codes('registry=VERRA_VCS'), ['PRJ-VCS-2041']);
+    assert.deepEqual(await codes('projectType=CLEAN_ENERGY'), ['PRJ-GS-4112']);
+    assert.deepEqual(await codes('country=Canada'), []);
+    assert.deepEqual(await codes('country=.*'), []);
+    assert.deepEqual(await codes('maxPrice=0'), []);
+    assert.deepEqual(await codes('maxPrice=949.99'), ['PRJ-GS-4112']);
+    assert.deepEqual(await codes('registry=GOLD_STANDARD&projectType=CLEAN_COOKSTOVES&country=india&maxPrice=950'),
+      ['PRJ-GS-3089']);
+    for (const query of ['registry=unknown', 'projectType=bad', 'country=', 'maxPrice=-1', 'maxPrice=1.123',
+      'maxPrice=1e4', 'maxPrice=NaN', 'country=India&country=Canada', 'isActive=false', 'country[$ne]=India']) {
+      await request(admin, path + '?' + query, 400);
+    }
+    assert.equal(await snapshot(), before);
   });
   const budgetPath = '/org/treasury-budget';
   const initial = { allocatedAmount: 500000, currency: 'INR', fiscalYear: 'FY2026-27' };
