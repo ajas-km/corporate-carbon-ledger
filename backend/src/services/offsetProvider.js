@@ -1,3 +1,4 @@
+import { ApiError } from '../middleware/http.js';
 import { z } from 'zod';
 import { OffsetProject } from '../models/index.js';
 
@@ -12,9 +13,23 @@ export const projectFilters = z.strictObject({
 const eligible = { isActive: true, verificationStatus: 'VERIFIED', providerSource: 'SEED_CATALOG' };
 
 class MockCatalogProvider {
-  getProject(id, session) {
-    return OffsetProject.findOne({ _id: id, ...eligible })
-      .select('projectCode currency pricePerTonne availableTonnes').session(session).lean();
+  async getProject(id, session, executing) {
+    const project = await OffsetProject.findOne({ _id: id, providerSource: eligible.providerSource })
+      .select('projectCode name registry projectType country region vintageYear currency pricePerTonne availableTonnes isActive verificationStatus')
+      .session(session).lean();
+    if (project && (!project.isActive || project.verificationStatus !== eligible.verificationStatus)) {
+      if (executing) throw new ApiError(422, 'PROJECT_UNAVAILABLE', 'This simulated project is no longer eligible.');
+      return null;
+    }
+    return project;
+  }
+
+  async retire(project, quote, session) {
+    const result = await OffsetProject.updateOne({
+      ...eligible, _id: project._id, pricePerTonne: quote.pricePerTonne, currency: quote.currency,
+      availableTonnes: { $eq: quote.availableTonnes, $gte: quote.tonnesToRetire },
+    }, { $set: { availableTonnes: quote.availableTonnesAfter } }, { session, runValidators: true });
+    if (result.modifiedCount !== 1) throw new ApiError(409, 'STALE_QUOTE', 'Refresh the project quote.');
   }
 
   async listProjects({ registry, projectType, country, maxPrice }) {
@@ -43,8 +58,12 @@ export class OffsetProviderService {
     this.provider = provider;
   }
 
-  getProject(id, session) {
-    return this.provider.getProject(id, session);
+  getProject(id, session, executing = false) {
+    return this.provider.getProject(id, session, executing);
+  }
+
+  retire(project, quote, session) {
+    return this.provider.retire(project, quote, session);
   }
 
   listProjects(filters) {

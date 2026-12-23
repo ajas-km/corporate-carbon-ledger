@@ -1,3 +1,4 @@
+import { verifyRetirements } from './retirement.js';
 import projects from '../src/seed/offsetProjects.json' with { type: 'json' };
 import { unzipSync } from 'fflate';
 import { parse } from 'csv-parse/sync';
@@ -575,6 +576,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.ok(auditReport.recalculations.some(r => r.reason === forced.reason && r.forceReclassify));
     assert.doesNotMatch(JSON.stringify(auditReport), /ipAddress|userAgent|passwordHash|@example.org/);
   });
+
+  await verifyRetirements(t, { account, post, request, upload, meta, row });
 
   await t.test('FR-TRS-02 · simulated quotes share ledger scope and never reserve funds or stock', async () => {
     const org = await Organization.create({ name: 'Quotes', greenTreasuryBudget: {

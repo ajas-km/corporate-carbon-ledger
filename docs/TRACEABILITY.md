@@ -86,8 +86,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S13 | FR-ANL-04 | P1 | 1C | Export as each role → scoped CSV and JSON reconcile to results | Step 9 implemented and owner verified |
 | S13 | FR-TRS-01 | P0 | 1D | Set allocation, currency and fiscal year → remaining equals allocation less spent, floored at zero | Step 1 API owner verified. Step 2 UI owner verified. |
 | S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Step 5 quote API owner verified. Step 6 preview owner verified. |
-| S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Pending |
-| S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Execution due Step 7. |
+| S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Step 7 isolated API tests passed. Owner verified. |
+| S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Step 7 execution adapter owner verified. |
 | S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | Pending |
 | S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | Pending |
 | S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | Pending |
@@ -119,9 +119,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S17 | US-402 | P0 | 1C | Drill into Pareto chart → source rows reconcile with selected share | Step 7 implemented and owner verified |
 | S17 | US-403 | P1 | 1C | Export selected period → scoped downloadable results | Step 9 implemented and owner verified |
 | S17 | US-501 | P0 | 1D | Set budget as treasury manager → show available balance | Step 1 API owner verified. Step 2 UI owner verified. |
-| S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Pending |
-| S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Pending |
-| S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Pending |
+| S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Step 7 isolated API tests passed. Owner verified. |
+| S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Step 7 isolated API tests passed. Owner verified. |
+| S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Step 7 isolated API tests passed. Owner verified. |
 | S18 | US-601 | P0 | 1E | Publish next factor version → historical rows retain original basis | Pending |
 | S18 | US-602 | P1 | 1E | Edit rules and project catalog → enforce scope and log changes | Pending |
 | S18 | US-603 | P1 | 1E | Submit backreference or pattern over 120 characters → 400 without saving | Pending |
@@ -181,8 +181,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S29 | AC-11 | - | 1C | Compare compatible periods → consistent metrics and scope | Step 8 implemented and owner verified |
 | S29 | AC-12 | - | 1C | Navigate in grayscale by keyboard → statuses understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S29 | AC-13 | - | 1D | Open treasury → simulation warning visible | Pending |
-| S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Pending |
-| S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Pending |
+| S29 | AC-14 | - | 1D | Request above available funds → unchanged balance | Step 7 isolated API tests passed. Owner verified. |
+| S29 | AC-15 | - | 1D | Add simulated retirement → gross unchanged | Step 7 isolated API tests passed. Owner verified. |
 | S29 | AC-16 | - | 1E | Edit tenant user → enforce scope and log actor | Pending |
 | S30 | AC-17 | - | 1E | Change global configuration → system action visible in audit | Pending |
 | S30 | AC-18 | - | 1E | Remove last administrator → refused | Pending |
@@ -237,7 +237,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S36 | FR-TRS-01 | P0 | 1D | Inspect budget → separate governance from gross emissions | Pending |
 | S36 | FR-TRS-02 | P0 | 1D | Browse catalog → simulated status apparent | Step 4 UI owner verified |
 | S37 | FR-TRS-03 | P0 | 1D | Cancel confirmation → no retirement recorded | Step 6 preview owner verified. Repeat after execution ships. |
-| S37 | FR-TRS-04 | P0 | 1D | Exceed permitted balance or quantity → block execution | Pending |
+| S37 | FR-TRS-04 | P0 | 1D | Exceed permitted balance or quantity → block execution | Step 7 isolated API tests passed. Owner verified. |
 | S37 | FR-TRS-05 | P0 | 1D | Retrieve receipt → unique reference linked to audit | Pending |
 | S37 | FR-TRS-06 | P0 | 1D | Record mitigation → original gross remains visible | Pending |
 | S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Pending |
@@ -274,9 +274,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S39 | BR-07 | - | 1C | Inspect and export calculation → factor basis available | Step 9 implemented and owner verified |
 | S39 | BR-08 | - | 1A | Request foreign records → no access | Pending |
 | S39 | BR-09 | - | 1A | Attempt final admin removal → organization retains administrator | Pending |
-| S39 | BR-10 | - | 1D | Exceed budget or footprint → reject | Pending |
+| S39 | BR-10 | - | 1D | Exceed budget or footprint → reject | Step 7 isolated API tests passed. Owner verified. |
 | S39 | BR-11 | - | 1D | Inspect receipt → no real credit ownership claim | Pending |
-| S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Pending |
+| S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Step 7 isolated API tests passed. Owner verified. |
 | S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Step 9 implemented and owner verified |
 | S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S39 | BR-15 | - | 1E | Cancel sensitive admin confirmation → no change | Pending |
@@ -327,8 +327,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-02 | - | 1A | Auditor or analyst creates factor → 403 and no write | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-03 | - | 1B | Upload Q3 fixture → 7 rows, 5 calculated, 1 excluded, 1 pending and 836.1695 tCO₂e | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-04 | - | 1C | Assign PACKAGING on isolated fixture → calculated row, revised total and audit | Step 2 owner verified. See RUN_LOG |
-| E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Pending |
-| E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Pending |
+| E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Step 7 isolated API tests passed. Owner verified. |
+| E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Step 7 isolated API tests passed. Owner verified. |
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Step 5 isolated retirement and budget passed. Repeat with Phase 1D execution |
 | E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
@@ -337,8 +337,8 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-12 | - | 1B | Submit USD with INR-only factors → CURRENCY_MISMATCH and pending | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-13 | - | 1B | Test environment compliance fee and protective mailers → no metals false positive and correct packaging match | Step 8 passed via HTTP |
 | E50 | TC-14 | - | 1B | Reject backreference with 400. Evaluate accepted nested repetition over 100 KB in under 50 ms | Partial. Step 8 RE2 runtime passed. Phase 1E creation API validation pending |
-| E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Pending |
-| E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Pending |
+| E50 | TC-15 | - | 1D | With 420.5 gross and 400 retired request above 20.5 → 422 OFFSET_EXCEEDS_FOOTPRINT without deductions | Step 7 isolated API tests passed. Owner verified. |
+| E50 | TC-16 | - | 1D | Race two buyers for final 10 tonnes → one success, one 422 INSUFFICIENT_INVENTORY | Step 7 isolated API tests passed. Owner verified. |
 | E50 | TC-17 | - | 1A | Demote or suspend last admin → 409 LAST_ADMIN_PROTECTED | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |
 | E50 | TC-18 | - | 1A | Auditor quotes then exports → 403 then 200 | [Passed in Step 9](RUN_LOG.md#phase-1c-step-9--reports-and-exports) |
 | E51 | TC-19 | - | 1A | Foreign origin and suspended session → respective 403 origin and suspension errors | [Passed in Step 7](RUN_LOG.md#step-7-integration-review) |

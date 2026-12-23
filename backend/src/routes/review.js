@@ -109,6 +109,8 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
       ...(multiple ? { changes, count: ids.length } : changes[0]) };
     if (!previewId) return { ...impact, previewId: token };
     if (previewId !== token) stale();
+    // Share the retirement write boundary so a concurrent footprint change retries on a fresh snapshot.
+    await Organization.updateOne({ _id: org._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
 
     const now = new Date();
     for (const [i, row] of ordered.entries()) {

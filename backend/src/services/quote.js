@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { Organization } from '../models/index.js';
@@ -26,40 +27,50 @@ export function quoteCost(price, tonnes) {
   return Number(cents) / 100;
 }
 
-export async function previewQuote(scope, { projectId, reportingPeriod, tonnesToRetire }) {
+export async function previewQuote(scope, input) {
   return mongoose.connection.transaction(async session => {
-    const org = await Organization.findOne({ _id: scope.organizationId, status: 'ACTIVE' })
-      .select('greenTreasuryBudget').session(session).lean();
-    if (!org) throw forbidden();
-    const project = await offsetProvider.getProject(projectId, session);
-    if (!project) throw notFound();
-    const budget = budgetView(org.greenTreasuryBudget);
-    const { currency, projectCode, pricePerTonne, availableTonnes } = project;
-    if (currency !== budget.currency) {
-      throw new ApiError(422, 'CURRENCY_MISMATCH', 'Project and treasury currencies must match.');
-    }
-    const { gross, retired } = await periodTotals({ organizationId: org._id, reportingPeriod }, session);
-    if (gross === null) throw new ApiError(422, 'EMPTY_PERIOD', 'Choose a period containing ledger transactions.');
-
-    const totalCost = quoteCost(pricePerTonne, tonnesToRetire);
-    const balance = minorUnits(budget.remainingAmount) - minorUnits(totalCost);
-    const isAffordable = balance >= 0;
-    const hasInventory = availableTonnes >= tonnesToRetire;
-    // The ledger records six decimal places in kg (nine in tonnes).
-    const remaining = Math.max(0, Number((gross - retired).toFixed(9)));
-    const withinFootprint = tonnesToRetire <= remaining;
-    const blockers = [];
-    if (!isAffordable) blockers.push('INSUFFICIENT_BUDGET');
-    if (!hasInventory) blockers.push('INSUFFICIENT_INVENTORY');
-    if (!withinFootprint) blockers.push('OFFSET_EXCEEDS_FOOTPRINT');
-    return {
-      offsetProviderMode: 'LOCAL_MOCK', notice: 'Simulation only. No funds or inventory reserved.',
-      projectId, projectCode, reportingPeriod, pricePerTonne, currency, tonnesToRetire, totalCost,
-      isAffordable, hasInventory, withinFootprint, eligible: !blockers.length, blockers,
-      budgetRemaining: budget.remainingAmount, budgetRemainingAfter: isAffordable ? balance / 100 : null,
-      availableTonnes, availableTonnesAfter: hasInventory ? Number((availableTonnes - tonnesToRetire).toFixed(9)) : null,
-      remainingUnoffsetTonnes: remaining,
-      remainingUnoffsetTonnesAfter: withinFootprint ? Number((remaining - tonnesToRetire).toFixed(9)) : null,
-    };
+    const { quote } = await evaluateQuote(scope, input, session);
+    return quote;
   }, { readConcern: { level: 'snapshot' } });
+}
+
+export async function evaluateQuote(scope, { projectId, reportingPeriod, tonnesToRetire }, session, executing = false) {
+  const org = await Organization.findOne({ _id: scope.organizationId, status: 'ACTIVE' })
+    .select('greenTreasuryBudget name isPlatformOrg').session(session).lean();
+  if (!org) throw forbidden();
+  const project = await offsetProvider.getProject(projectId, session, executing);
+  if (!project) throw notFound();
+  const budget = budgetView(org.greenTreasuryBudget);
+  const { currency, projectCode, pricePerTonne, availableTonnes } = project;
+  if (currency !== budget.currency) {
+    throw new ApiError(422, 'CURRENCY_MISMATCH', 'Project and treasury currencies must match.');
+  }
+  const { gross, retired } = await periodTotals({ organizationId: org._id, reportingPeriod }, session);
+  if (gross === null) throw new ApiError(422, 'EMPTY_PERIOD', 'Choose a period containing ledger transactions.');
+  const totalCost = quoteCost(pricePerTonne, tonnesToRetire);
+  const balance = minorUnits(budget.remainingAmount) - minorUnits(totalCost);
+  const isAffordable = balance >= 0;
+  const hasInventory = availableTonnes >= tonnesToRetire;
+  // The ledger records six decimal places in kg (nine in tonnes).
+  const remaining = Math.max(0, Number((gross - retired).toFixed(9)));
+  const withinFootprint = tonnesToRetire <= remaining;
+  const blockers = [];
+  if (!isAffordable) blockers.push('INSUFFICIENT_BUDGET');
+  if (!hasInventory) blockers.push('INSUFFICIENT_INVENTORY');
+  if (!withinFootprint) blockers.push('OFFSET_EXCEEDS_FOOTPRINT');
+  const quote = {
+    offsetProviderMode: 'LOCAL_MOCK', notice: 'Simulation only. No funds or inventory reserved.',
+    projectId, projectCode, reportingPeriod, pricePerTonne, currency, tonnesToRetire, totalCost,
+    isAffordable, hasInventory, withinFootprint, eligible: !blockers.length, blockers,
+    budgetRemaining: budget.remainingAmount, budgetRemainingAfter: isAffordable ? balance / 100 : null,
+    availableTonnes, availableTonnesAfter: hasInventory ? Number((availableTonnes - tonnesToRetire).toFixed(9)) : null,
+    remainingUnoffsetTonnes: remaining,
+    remainingUnoffsetTonnesAfter: withinFootprint ? Number((remaining - tonnesToRetire).toFixed(9)) : null,
+  };
+  // Bind the preview to the exact organization, project and balances without storing a reservation.
+  quote.previewId = createHash('sha256').update(JSON.stringify([
+    org._id, org.name, project.projectCode, project.name, project.registry, project.projectType,
+    project.country, project.region, project.vintageYear, budget.fiscalYear, quote,
+  ])).digest('hex');
+  return { quote, org, project };
 }

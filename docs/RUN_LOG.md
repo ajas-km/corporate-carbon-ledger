@@ -384,3 +384,9 @@ Step 4 verified and pushed at b3e1437. Implemented S13 FR-TRS-02 and E23/E27 wit
 Step 5 verified and pushed at b8bf2c5. Added catalog preview and a disabled confirmation screen per S13, S37, S40, E14, E23 and D43–D44. Draft beneficiary and reason stay in memory. No retirement execution or backend changes.
 
 TypeScript, production Next.js build and Edge integration passed on an isolated database. Verified explicit period selection, invalid quantities, three simultaneous blockers, INR 57,500 preview, changed inputs clearing projections, disabled confirmation, Back, Cancel, Escape, mobile layout and role restrictions. No retirement POST was observed and the fixture retirement count stayed unchanged. Both health endpoints connected. Owner verified Step 6 and authorized commit, push and Step 7 only.
+
+## Phase 1D Step 7 — atomic simulated retirement
+
+Step 6 pushed at 5037dcb. Implemented S13–14, S17 and E28/E42–43 with D43–D47. The confirmation binds a quote previewId to current terms and a UUID to the organization, actor and normalized request. One transaction updates budget and local inventory, stores immutable simulated evidence and appends OFFSET_RETIRED. A partial unique index preserves older receipts. Review and recalculation commits now coordinate with retirement through the organization document. Preview operations remain read-only.
+
+49/49 units, 60/60 isolated database tests and production Edge integration passed. Both health endpoints connected. TC-05, TC-06, TC-15 and TC-16 covered rollback, duplicate retries, stale terms, last stock, funds and footprint races. D48 concurrent exclusion preserved the correction. Gross stayed 420.5 and remaining fell to 370.5 after a 50 tonne simulation. Repeat full TC-07 with 100 tonnes in Step 9. No demo retirement executed. UI execution stays disabled. Owner verified Step 7 and approved commit, push and Step 8 only.
