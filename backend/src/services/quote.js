@@ -45,14 +45,12 @@ export async function evaluateQuote(scope, { projectId, reportingPeriod, tonnesT
   if (currency !== budget.currency) {
     throw new ApiError(422, 'CURRENCY_MISMATCH', 'Project and treasury currencies must match.');
   }
-  const { gross, retired } = await periodTotals({ organizationId: org._id, reportingPeriod }, session);
+  const { gross, remaining } = await periodTotals({ organizationId: org._id, reportingPeriod }, session);
   if (gross === null) throw new ApiError(422, 'EMPTY_PERIOD', 'Choose a period containing ledger transactions.');
   const totalCost = quoteCost(pricePerTonne, tonnesToRetire);
   const balance = minorUnits(budget.remainingAmount) - minorUnits(totalCost);
   const isAffordable = balance >= 0;
   const hasInventory = availableTonnes >= tonnesToRetire;
-  // The ledger records six decimal places in kg (nine in tonnes).
-  const remaining = Math.max(0, Number((gross - retired).toFixed(9)));
   const withinFootprint = tonnesToRetire <= remaining;
   const blockers = [];
   if (!isAffordable) blockers.push('INSUFFICIENT_BUDGET');

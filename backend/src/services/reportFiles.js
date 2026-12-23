@@ -20,7 +20,7 @@ function tables(r) {
   const summary = { exportSchemaVersion: r.exportSchemaVersion, reportType: r.reportType, generatedAt: r.generatedAt,
     generatedBy: r.generatedBy.userId, role: r.generatedBy.role, organization: r.organization.name,
     organizationId: r.organization.id, scope: r.reportingPeriod, ...r.filters, ...r.metrics,
-    offsetProviderMode: r.offsetProviderMode };
+    offsetProviderMode: r.offsetProviderMode, excessPeriods: r.excessPeriods };
   const transactions = r.transactions.map(({ emissionFactor: f, ...row }) => ({
     ...row, factorCode: f?.factorCode, factorVersion: f?.version, factorValueKgCo2e: f?.valueKgCo2ePerUnit,
     factorUnit: f?.unit, factorSource: f?.sourceName,

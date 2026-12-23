@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import type { OverviewData } from './Overview';
 import { formatTonnes } from './emissions';
+import RetirementWarning from './RetirementWarning';
 import RetirementHistory, { ReceiptDialog, type Receipt } from './RetirementHistory';
 import QuoteDialog from './QuoteDialog';
 import ProjectCatalog, { type Project } from './ProjectCatalog';
@@ -71,6 +72,7 @@ export default function Treasury(props: Props) {
   const [version, refresh] = useState(0);
   return <>
     <TreasuryContent key={version} {...props} reload={() => refresh(n => n + 1)} recorded={record => {
+      props.selectPeriod(record.reportingPeriod);
       show(record);
       refresh(n => n + 1);
     }}/>
@@ -143,6 +145,7 @@ function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, o
           {availablePeriods.map(p => <option key={p}>{p}</option>)}
         </select></label>
       </div>
+      <RetirementWarning periods={data.excessPeriods}/>
       {data.hasLedgerData ? <dl className={styles.grid}>
         <div><dt>Gross estimate</dt><dd>{tonnes(emissions.grossEstimatedTonnesCo2e)}</dd></div>
         <div><dt>Simulated retirement</dt><dd>{tonnes(emissions.retiredOffsetsTonnesCo2e)}</dd></div>

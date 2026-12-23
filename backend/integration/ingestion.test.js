@@ -577,7 +577,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.doesNotMatch(JSON.stringify(auditReport), /ipAddress|userAgent|passwordHash|@example.org/);
   });
 
-  await verifyRetirements(t, { account, post, request, upload, meta, row });
+  await verifyRetirements(t, { account, post, request, upload, meta, row, download });
 
   await t.test('FR-TRS-02 · simulated quotes share ledger scope and never reserve funds or stock', async () => {
     const org = await Organization.create({ name: 'Quotes', greenTreasuryBudget: {
@@ -707,6 +707,9 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(all.emissions.grossEstimatedTonnesCo2e, 420.525);
     assert.equal(all.emissions.retiredOffsetsTonnesCo2e, 101);
     assert.equal(all.emissions.remainingUnoffsetTonnesCo2e, 319.525);
+    assert.deepEqual(all.excessPeriods, [{ reportingPeriod: '2026-09', excessTonnes: 0.975 }]);
+    assert.deepEqual(month.excessPeriods, all.excessPeriods);
+    assert.deepEqual(quarter.excessPeriods, []);
     assert.equal((await read('2026-10')).hasLedgerData, false);
     await post(owner, upload, { ...meta, reportingPeriod: '2026-10', rows: [
       { ...row, txnDate: '2026-10-02', vendorName: 'Tiny Co', description: 'Packaging', rawAmount: 0.10 },

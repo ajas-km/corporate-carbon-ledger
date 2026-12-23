@@ -814,6 +814,22 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await catalog.getByText('3,150 tCO₂e').waitFor();
     await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
     await fits();
+    await click('Overview');
+    // The analyst added 0.75 tCO2e in bulk review after the manual preview fixture.
+    const balance = page.getByRole('region', { name: 'Emissions balance' });
+    await balance.waitFor();
+    assert.match(await balance.innerText(), /686[.]9195/);
+    await balance.getByText('836.9195', { exact: true }).waitFor();
+    await balance.getByText('150', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q3');
+    await page.getByText('686.9195 tCO₂e', { exact: true }).waitFor();
+    await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
+    await fits();
+    await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
+    await page.getByText(/Offsets are not allocated/).waitFor();
+    assert.equal(await page.getByText(/Current organization budget remaining/).count(), 0);
     await page.reload();
     await click('Treasury');
     const history = page.getByRole('region', { name: 'Retirement history' });
@@ -835,6 +851,29 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await click('Close receipt');
     assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 3);
     assert.deepEqual(errors, []);
+    // Correct two original invoices through the review API after execution. Retain the receipts.
+    for (const externalTxnId of ['INV-1002', 'INV-1001']) {
+      const txn = await models.LedgerTransaction.findOne({ organizationId: fixtureOrg.id, reportingPeriod: '2026-Q3',
+        externalTxnId, calculationStatus: 'CALCULATED', isExcluded: false });
+      const path = '/api/v1/ledger/transactions/' + txn.id + '/review';
+      const decision = { action: 'EXCLUDE', updatedAt: txn.updatedAt.toISOString(), decisionReason: 'ACCOUNTING_CORRECTION' };
+      const impact = await page.request.post(path + '/preview', { headers: { origin }, data: decision });
+      assert.equal(impact.status(), 200);
+      const corrected = await page.request.patch(path, { headers: { origin },
+        data: { ...decision, previewId: (await impact.json()).data.previewId } });
+      assert.equal(corrected.status(), 200);
+    }
+    const warning = page.getByText(/2026-Q3 · 68.3105 tCO₂e above gross/);
+    await click('Overview');
+    await warning.waitFor();
+    await balance.getByText('0', { exact: true }).waitFor();
+    await click('Export reports →');
+    await warning.waitFor();
+    await click('Treasury');
+    await warning.waitFor();
+    await fits();
+    assert.deepEqual(errors, []);
+    t.diagnostic('Step 9 period handoff, preview, filtered budgets and D48 correction warnings passed');
     t.diagnostic('Step 8 mobile confirmation, lost-response retry, refreshed balances and filtered receipt after reload passed');
   } finally {
     await browser?.close();

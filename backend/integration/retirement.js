@@ -1,9 +1,11 @@
+import { unzipSync } from 'fflate';
+import { parse } from 'csv-parse/sync';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { AuditLog, LedgerTransaction, OffsetProject, OffsetRetirement, Organization } from '../src/models/index.js';
 import catalog from '../src/seed/offsetProjects.json' with { type: 'json' };
 
-export async function verifyRetirements(t, { account, post, request, upload, meta, row }) {
+export async function verifyRetirements(t, { account, post, request, upload, meta, row, download }) {
   const endpoint = '/treasury/retirements';
   async function fixture(budget = 1500000, role = 'TREASURY_MANAGER') {
     const org = await Organization.create({ name: 'Simulation', greenTreasuryBudget: {
@@ -138,6 +140,77 @@ export async function verifyRetirements(t, { account, post, request, upload, met
       assert.equal(await count(a.org) + (shared ? await count(b.org) : 0), 1);
     });
   }
+
+  await t.test('TC-07 · execute 100 tonnes, reconcile reports, preserve gross and flag a later correction', async () => {
+    const { org, actor } = await fixture(1500000, 'ORG_ADMIN');
+    const item = await project();
+    const read = async path => (await request(actor, path, 200)).data;
+    const period = '?reportingPeriod=2026-Q3';
+    const overview = '/analytics/overview' + period;
+    const preview = '/analytics/export/preview' + period;
+    const file = (format, filter = '') => download(actor, '/analytics/export' + period + '&format=' + format + filter);
+    const csv = bytes => parse(bytes, { columns: true, bom: true });
+    const initial = JSON.parse(await file('json'));
+    assert.equal(initial.metrics.grossEstimatedEmissionsTonnesCo2e, 420.5);
+    const { data: receipt } = await post(actor, endpoint, await confirmation(actor, item, 100));
+    const data = await read(overview);
+    assert.deepEqual(data.emissions, { grossEstimatedTonnesCo2e: 420.5, retiredOffsetsTonnesCo2e: 100,
+      remainingUnoffsetTonnesCo2e: 320.5, offsetCoveragePercent: 23.78 });
+    assert.equal(data.greenTreasury.remainingBudget, 1385000);
+    assert.deepEqual((await read('/analytics/overview')).emissions, data.emissions);
+    assert.equal((await read('/analytics/overview?reportingPeriod=2026-09')).emissions.retiredOffsetsTonnesCo2e, 0);
+    await item.updateOne({ projectCode: 'EDITED-CODE', pricePerTonne: 2000, isActive: false });
+    const report = JSON.parse(await file('json'));
+    assert.deepEqual(report.metrics, (await read(preview)).metrics);
+    assert.deepEqual(report.transactions, initial.transactions);
+    assert.deepEqual(report.vendorHotspots, initial.vendorHotspots);
+    assert.deepEqual(report.categoryHotspots, initial.categoryHotspots);
+    assert.equal(report.metrics.remainingUnoffsetFootprintTonnesCo2e, 320.5);
+    assert.equal(report.metrics.greenTreasuryBudgetRemaining, 1385000);
+    assert.equal(report.metrics.budgetCurrency, 'INR');
+    const audit = JSON.parse(await download(actor, '/audit/export?format=json'));
+    assert.deepEqual(audit.retirements, report.retirements);
+    assert.deepEqual(audit.metrics, report.metrics);
+    const zip = unzipSync(await file('zip'));
+    const [direct] = csv(await file('csv'));
+    for (const summary of [direct, csv(zip['summary.csv'])[0]]) {
+      assert.equal(+summary.grossEstimatedEmissionsTonnesCo2e, 420.5);
+      assert.equal(+summary.retiredOffsetsTonnesCo2e, 100);
+      assert.equal(+summary.remainingUnoffsetFootprintTonnesCo2e, 320.5);
+      assert.equal(+summary.greenTreasuryBudgetRemaining, 1385000);
+    }
+    for (const r of [report.retirements[0], JSON.parse(direct.retirementCertificates)[0], csv(zip['retirements.csv'])[0]]) {
+      assert.equal(r.certificateSerial, receipt.certificateSerial);
+      assert.equal(r.projectCode, item.projectCode);
+      assert.equal(r.registry, item.registry);
+      assert.equal(+r.pricePerTonneSnapshot, 1150);
+      assert.equal(String(r.simulated), 'true');
+      assert.equal(r.offsetProviderMode, 'LOCAL_MOCK');
+    }
+    for (const filter of ['&vendorKey=packaging', '&category=PACKAGING']) {
+      const filtered = JSON.parse(await file('json', filter));
+      assert.equal(filtered.metrics.totalTransactions, 1);
+      assert.equal(filtered.metrics.greenTreasuryBudgetRemaining, null);
+      assert.equal(filtered.metrics.retiredOffsetsTonnesCo2e, null);
+      assert.equal(filtered.metrics.remainingUnoffsetFootprintTonnesCo2e, null);
+      assert.deepEqual(filtered.retirements, []);
+      assert.deepEqual(filtered.excessPeriods, []);
+    }
+    const txn = await LedgerTransaction.findOne({ organizationId: org.id });
+    const path = '/ledger/transactions/' + txn.id + '/review';
+    const decision = { action: 'EXCLUDE', updatedAt: txn.updatedAt, decisionReason: 'ACCOUNTING_CORRECTION' };
+    const impact = await post(actor, path + '/preview', decision, 200);
+    await request(actor, path, 200, 'PATCH', { ...decision, previewId: impact.data.previewId });
+    const corrected = await read(overview);
+    assert.equal(corrected.emissions.remainingUnoffsetTonnesCo2e, 0);
+    assert.deepEqual(corrected.excessPeriods, [{ reportingPeriod: '2026-Q3', excessTonnes: 100 }]);
+    const revised = JSON.parse(await file('json'));
+    assert.deepEqual(revised.retirements, report.retirements);
+    assert.deepEqual(revised.excessPeriods, corrected.excessPeriods);
+    assert.match(csv(await file('csv'))[0].disclosures, /exceed current gross by 100/);
+    assert.match(csv(unzipSync(await file('zip'))['methodology.csv'])[0].disclosures, /exceed current gross by 100/);
+    assert.deepEqual((await read(preview + '&vendorKey=packaging')).excessPeriods, []);
+  });
 
   await t.test('D48 · concurrent ledger exclusion and retirement serialize without losing the correction', async () => {
     const { org, actor } = await fixture();

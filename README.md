@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 owner verified. Step 9 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified. Step 10 only authorized. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -522,3 +522,15 @@ The script builds a temporary app and opens a separate Edge window signed in as 
 5. If confirmation has an uncertain response, use Retry same confirmation while the dialog is open. After closing or reloading, check history before starting another request. Changed terms require recalculation and fresh confirmation.
 
 GET /api/v1/treasury/retirements returns scoped completed simulations newest first in data.records with data.projects and data.periods for historical filter options. Optional query fields are projectId, reportingPeriod, page and limit (1–100). Pagination totals appear in meta.pagination. The API omits internal request identifiers and digests.
+
+## Phase 1D Step 9 manual verification
+
+Use a fresh `npm --prefix backend run preview:treasury` window as described in Step 8. Keep changes in the disposable organization.
+
+1. In 2026-Q3 confirm a 50-tonne Sundarbans simulation. Note the certificate serial. Open Overview. Check gross 836.1695, simulated retired 150, remaining 686.1695 tCO₂e and available budget INR 1,130,500. The fixture already contains 100 simulated tonnes. Vendor and category rankings still use gross emissions.
+2. Use Export reports from Overview. Check the resolved period and balances. Download JSON, Single CSV and CSV package. Match the serial in retirements, first-row retirementCertificates and retirements.csv respectively. Check summary.csv and methodology.csv. Simulated records carry simulated=true and LOCAL_MOCK. New certificates use the project code and registry stored at confirmation.
+3. Filter by a category or vendor. The preview omits organization balances. Exports have null or blank retirement and budget totals and no certificate rows. Clear filters. All time includes completed simulations once, with the current organization budget independent of the ledger period.
+4. Optional correction exercise in the disposable window only. Exclude the original calculated invoices INV-1002 and INV-1001 using a review reason. In 2026-Q3 gross becomes 80.9495, historical simulated retirements stay 150 and remaining is zero. Overview, Treasury and Reports should flag 69.0505 tCO₂e excess. Check the warning in All time and export disclosures. A new quote cannot proceed in this period.
+5. Close the preview window for cleanup. The separate automated TC-07 scenario starts with 420.5 gross and executes 100 tonnes at INR 1,150, leaving 320.5 tCO₂e and INR 1,385,000.
+
+Export schema 1.2.0 adds current organization budget fields to metrics and summary, excessPeriods to report metadata, and simulation, fiscal year and snapshot details to retirement records. Earlier receipts without snapshots use available catalog references and may have missing metadata. Direct CSV keeps one transaction per row with report context only once.

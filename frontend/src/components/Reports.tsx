@@ -1,3 +1,4 @@
+import RetirementWarning, { type ExcessPeriod } from './RetirementWarning';
 import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, message } from '../lib/api';
@@ -5,10 +6,12 @@ import { names } from './Hotspots';
 import styles from './Reports.module.css';
 
 type Preview = {
+  excessPeriods: ExcessPeriod[];
   organization: { name: string }; reportingPeriod: string; periods: string[]; categories: string[]; vendors: string[];
   metrics: { grossEstimatedEmissionsTonnesCo2e: number | null; retiredOffsetsTonnesCo2e: number | null;
     totalTransactions: number; calculatedTransactions: number; pendingReview: number; excludedTransactions: number;
-    calculationErrors: number };
+    calculationErrors: number; remainingUnoffsetFootprintTonnesCo2e: number | null;
+    greenTreasuryBudgetRemaining: number | null; budgetCurrency: string | null; budgetFiscalYear: string | null };
   spendByCurrency: { currency: string; eligibleSpendAmount: number; coveragePercent: number | null }[];
 };
 const formats = { zip: 'CSV package (.zip)', csv: 'Single CSV', json: 'JSON' };
@@ -127,6 +130,15 @@ export default function Reports({ initialPeriod, audit }: { initialPeriod: strin
           </div>
           <p>{m.excludedTransactions} excluded · {m.calculationErrors} errors · {m.retiredOffsetsTonnesCo2e === null ?
             'Offsets are not allocated to contributors' : formatTonnes(m.retiredOffsetsTonnesCo2e) + ' tCO₂e simulated retirements'}</p>
+          {m.remainingUnoffsetFootprintTonnesCo2e !== null && <p>
+            Remaining footprint after simulation · <strong>{formatTonnes(m.remainingUnoffsetFootprintTonnesCo2e)} tCO₂e</strong>
+          </p>}
+          {m.greenTreasuryBudgetRemaining !== null && m.budgetCurrency && <p>
+            Current organization budget remaining · <strong>{m.greenTreasuryBudgetRemaining.toLocaleString('en-IN', {
+              style: 'currency', currency: m.budgetCurrency,
+            })}</strong> · {m.budgetFiscalYear ?? 'Fiscal year unspecified'} · Independent of the ledger period
+          </p>}
+          <RetirementWarning periods={data.excessPeriods}/>
           {data.spendByCurrency.map(g => <p key={g.currency}>{g.currency} {g.eligibleSpendAmount.toLocaleString('en-IN')}
             {' eligible spend · '}{g.coveragePercent === null ? 'No eligible spend' : g.coveragePercent + '% coverage'}</p>)}
           {!m.totalTransactions && <p>No transactions in this scope.</p>}

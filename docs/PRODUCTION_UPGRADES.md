@@ -83,3 +83,7 @@ Replace the single active budget with fiscal-year records, approved rollover and
 ## Simulated retirement execution
 
 The local provider participates in the MongoDB transaction. Before integrating a remote registry, design durable provider idempotency, reconciliation of ambiguous responses and explicit recovery for failed external operations. A local rollback cannot undo an external action. Review organization-level write contention and provision the partial unique request index before deployment. Retain immutable evidence and enforce insert-only privileges on receipts and audit records.
+
+## Treasury reporting
+
+Before production, measure All time reconciliation with many populated periods and receipt histories. Preserve period-specific excess warnings and the distinction between a current budget and historical activity. Reconcile legacy receipts against independently verified historical metadata before relying on their catalog references.

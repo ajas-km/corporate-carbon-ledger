@@ -51,7 +51,7 @@ export function spend(group) {
   };
 }
 
-function treasury(budget) {
+export function treasury(budget) {
   if (!budget || (!budget.fiscalYear && !budget.allocatedAmount && !budget.spentAmount)) return null;
   return {
     fiscalYear: budget.fiscalYear ?? null, currency: budget.currency,
@@ -61,16 +61,34 @@ function treasury(budget) {
   };
 }
 
-export async function periodTotals(match, session) {
+export async function periodTotals(match, session, filtered = false) {
   const groups = await ledgerTotals(match, session);
-  const [retirement] = await OffsetRetirement.aggregate([
+  const gross = groups.length ? groups.reduce((n, group) => n + group.kg, 0) / 1000 : null;
+  if (filtered) return { groups, gross, retired: null, remaining: null, excessPeriods: [] };
+
+  const records = await OffsetRetirement.aggregate([
     { $match: { ...match, status: 'RETIRED' } },
-    { $group: { _id: null, tonnes: { $sum: '$tonnesRetired' } } },
+    { $group: { _id: '$reportingPeriod', tonnes: { $sum: '$tonnesRetired' } } },
+    { $sort: { _id: 1 } },
   ]).session(session);
-  const sum = key => groups.reduce((total, group) => total + group[key], 0);
-  const gross = groups.length ? sum('kg') / 1000 : null;
-  const retired = retirement?.tonnes ?? 0;
-  return { groups, gross, retired };
+  const retired = round(records.reduce((n, r) => n + r.tonnes, 0), 9);
+  const remaining = gross === null ? null : Math.max(0, round(gross - retired, 9));
+
+  // In All time, a surplus in one period must not hide an over-retirement in another.
+  const byPeriod = new Map();
+  if (match.reportingPeriod) byPeriod.set(match.reportingPeriod, gross ?? 0);
+  else if (records.length) {
+    const totals = await LedgerTransaction.aggregate([
+      { $match: { organizationId: match.organizationId, reportingPeriod: { $in: records.map(r => r._id) },
+        isExcluded: false, calculationStatus: 'CALCULATED' } },
+      { $group: { _id: '$reportingPeriod', kg: { $sum: '$estimatedEmissionsKgCo2e' } } },
+    ]).session(session);
+    for (const row of totals) byPeriod.set(row._id, row.kg / 1000);
+  }
+  const excessPeriods = records.map(r => ({
+    reportingPeriod: r._id, excessTonnes: round(r.tonnes - (byPeriod.get(r._id) ?? 0), 9),
+  })).filter(r => r.excessTonnes > 0);
+  return { groups, gross, retired, remaining, excessPeriods };
 }
 
 export async function overview(scope, requested) {
@@ -84,17 +102,17 @@ export async function overview(scope, requested) {
     const latest = requested === 'latest';
     const reportingPeriod = latest ? periods[0] ?? null : requested ?? null;
     const match = { organizationId, ...(reportingPeriod || latest ? { reportingPeriod } : {}) };
-    const { groups, gross, retired } = await periodTotals(match, session);
+    const { groups, gross, retired, remaining, excessPeriods } = await periodTotals(match, session);
     const sum = key => groups.reduce((total, group) => total + group[key], 0);
     const spendByCurrency = groups.map(spend);
     return {
       organization: { id: org._id, name: org.name },
       currency: org.baseCurrency, reportingPeriod, availablePeriods: periods,
       scope: latest && !reportingPeriod ? 'LATEST_UNAVAILABLE' : reportingPeriod ? 'PERIOD' : 'ALL_TIME',
-      hasLedgerData: groups.length > 0,
+      hasLedgerData: groups.length > 0, excessPeriods,
       emissions: {
         grossEstimatedTonnesCo2e: gross, retiredOffsetsTonnesCo2e: retired,
-        remainingUnoffsetTonnesCo2e: gross === null ? null : Math.max(0, gross - retired),
+        remainingUnoffsetTonnesCo2e: remaining,
         offsetCoveragePercent: gross === null ? null : gross > 0 ? round(100 * retired / gross, 2) : 0,
       },
       ledgerHealth: {

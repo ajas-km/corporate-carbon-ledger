@@ -1,3 +1,4 @@
+import RetirementWarning, { type ExcessPeriod } from './RetirementWarning';
 import { formatTonnes } from './emissions';
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
@@ -10,6 +11,7 @@ type Spend = {
   currency: string; eligibleSpendAmount: number; calculatedSpendAmount: number; coveragePercent: number | null;
 };
 export type OverviewData = {
+  excessPeriods: ExcessPeriod[];
   reportingPeriod: string | null; availablePeriods: string[]; hasLedgerData: boolean;
   emissions: {
     grossEstimatedTonnesCo2e: number | null; retiredOffsetsTonnesCo2e: number;
@@ -61,7 +63,7 @@ function Metrics({ data, open, canReview }: Pick<Props, 'open' | 'canReview'> & 
       <article><h2>Gross estimate</h2><strong>{tonnes(emissions.grossEstimatedTonnesCo2e)}</strong>
         <span>tCO₂e · Scope 3</span></article>
       <article><h2>Simulated retirement</h2><strong>{tonnes(emissions.retiredOffsetsTonnesCo2e)}</strong>
-        <span>tCO₂e · {emissions.offsetCoveragePercent}% of gross</span></article>
+        <span>tCO₂e · {emissions.grossEstimatedTonnesCo2e === 0 ? 'Coverage unavailable' : emissions.offsetCoveragePercent + '% of gross'}</span></article>
       <article><h2>Remaining footprint</h2><strong>{tonnes(emissions.remainingUnoffsetTonnesCo2e)}</strong>
         <span>tCO₂e · after simulation</span></article>
     </section>
@@ -132,6 +134,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
     {current?.error ? <div className="alert" role="alert">{current.error}
       <button onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry</button></div> :
       !data ? <p role="status">Loading overview…</p> : <>
+        {!hotspotsOnly && <RetirementWarning periods={data.excessPeriods}/>}
         {data.hasLedgerData ? <>
           {!hotspotsOnly && <Metrics data={data} open={open} canReview={canReview}/>}
           <Hotspots key={data.reportingPeriod ?? 'all'} period={data.reportingPeriod ?? ''}
