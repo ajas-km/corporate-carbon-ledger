@@ -7,7 +7,7 @@ import styles from './QuoteDialog.module.css';
 
 type Props = {
   project: Project; periods: string[]; initialPeriod: string | null;
-  organization: string; canRetire: boolean; dismiss: (uncertain: boolean) => void; recorded: (receipt: Receipt) => void;
+  organization: string; canRetire: boolean; dismiss: (refreshNeeded: boolean) => void; recorded: (receipt: Receipt) => void;
 };
 type Quote = {
   previewId: string;
@@ -64,6 +64,8 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // Keep the parent snapshot marked stale even if the user recalculates before closing.
+  const rejected = useRef(false);
   const [retryId, setRetryId] = useState('');
   const [error, setError] = useState('');
 
@@ -94,6 +96,7 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
       if (err instanceof ApiError && [401, 403].includes(err.status)) {
         window.location.reload();
       } else if (err instanceof ApiError && err.status < 500) {
+        rejected.current = true;
         setRetryId('');
         setQuote(undefined);
         changeView(false);
@@ -130,7 +133,7 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
   }
   return <dialog ref={dialog} aria-labelledby="quote-heading" className={styles.modal}
     onCancel={event => { if (sending.current) event.preventDefault(); }}
-    onClose={event => { if (!event.currentTarget.open) dismiss(Boolean(retryId)); }}>
+    onClose={event => { if (!event.currentTarget.open) dismiss(rejected.current || Boolean(retryId)); }}>
     <h2 ref={heading} id="quote-heading" tabIndex={-1}>{review ? 'Confirm simulated retirement' : 'Preview quote'}</h2>
     <p>{details.name} · {details.projectCode}</p>
     {quote && <p>{details.registry} · {details.projectType.replaceAll('_', ' ')} ·

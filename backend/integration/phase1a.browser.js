@@ -926,6 +926,13 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await reviewQuote('0.01');
     await updateBudget(1510000);
     await staleTerms();
+    const rejectedState = await retirementState();
+    await click('Cancel');
+    await modal.waitFor({ state: 'hidden' });
+    await page.getByText('₹11,40,500.00', { exact: true }).waitFor();
+    assert.deepEqual(await retirementState(), rejectedState);
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
     await reviewQuote('0.01');
     await updateBudget(369500);
     await rejectChangedTerms(422, 'INSUFFICIENT_BUDGET', /Insufficient treasury budget/);
@@ -954,10 +961,12 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       if (externalTxnId === 'INV-1002') await staleTerms();
       else await rejectChangedTerms(422, 'OFFSET_EXCEEDS_FOOTPRINT', /exceeds the remaining footprint/);
     }
-    await click('Cancel');
+    await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'hidden' });
     t.diagnostic('1D-R4 changed price, availability, budget and footprint blocked six confirmations without deductions, receipts or retirement audits');
     const warning = page.getByText(/2026-Q3 · 68.3105 tCO₂e above gross/);
+    await warning.waitFor();
+    t.diagnostic('Treasury refreshed after Cancel on budget rejection and Escape on footprint rejection');
     await click('Overview');
     await warning.waitFor();
     await balance.getByText('0', { exact: true }).waitFor();

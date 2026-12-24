@@ -161,6 +161,6 @@ function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, o
     <RetirementHistory/>
     {project && canQuote && <QuoteDialog project={project} recorded={recorded} periods={availablePeriods}
       initialPeriod={data.reportingPeriod} canRetire={canRetire} organization={organization}
-      dismiss={uncertain => uncertain ? reload() : choose(undefined)}/>}
+      dismiss={refreshNeeded => refreshNeeded ? reload() : choose(undefined)}/>}
   </div>;
 }

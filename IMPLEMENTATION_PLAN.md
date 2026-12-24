@@ -147,7 +147,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 7. Atomic retirement, retry protection and concurrency tests — owner verified.
 8. Execution UI, history and simulated receipts — owner verified.
 9. Analytics and exports including TC-07 — automated API verification passed, owner verified.
-10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. Draft PR authorized. Merge pending approval.
+10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 approved for squash merge. Phase 1E awaits approval.
 
 Phase completion checklist
 

@@ -430,3 +430,7 @@ Owner verified 1D-R2 and the remote feature branch matched aa8ea16. Added offset
 Owner verified 1D-R3. The remote feature branch matched 363338b. Added six production Edge confirmation cases for changes to price, eligibility, allocation and remaining footprint. Each rejected attempt left retirement accounting unchanged and required a fresh quote. The subsequent valid retry flow and historical audit checks passed. See [verification evidence](PHASE_1D_VERIFICATION.md) for the cases and measurements.
 
 53/53 unit, 61/61 isolated database, TypeScript, production build and Edge passed. All 13 measured paths stayed below 500 ms p95 on the 30,000-row benchmark. Both health endpoints connected. No regular demo data changed. Owner verified 1D-R4 and authorized commit, push and review only.
+
+## Phase 1D post-review refresh
+
+Owner verified R4 at 0ace2e0. Updated draft PR #6 description and verified its head and draft status. Closing a rejected confirmation now refreshes Treasury, including after recalculation. TypeScript and the production Edge suite passed. Tested Cancel after an allocation change and Escape after a footprint correction. The owner verified the refresh fix and authorized commit, push and squash merge of PR #6. Phase 1E awaits separate approval.

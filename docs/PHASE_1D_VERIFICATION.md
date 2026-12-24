@@ -4,7 +4,7 @@ Steps 1–9 were owner verified through `9f1335b` on `feat/phase-1d-green-treasu
 
 ## Correction review
 
-The owner verified 1D-R1 (`1ad9119`), 1D-R2 (`aa8ea16`) and 1D-R3 (`363338b`). The 1D-R4 suite passed and the owner verified the [two-tab walkthrough](../README.md#phase-1d-correction-1d-r4-manual-verification). [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) remains a draft.
+The owner verified 1D-R1 (`1ad9119`), 1D-R2 (`aa8ea16`) and 1D-R3 (`363338b`). The 1D-R4 suite passed and the owner verified the [two-tab walkthrough](../README.md#phase-1d-correction-1d-r4-manual-verification). [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was approved for squash merge after the owner verified the final refresh fix.
 
 - R1 checks the quoted project identity after a catalog rename, the populated period fallback and the quantity and beneficiary limits.
 - R2 checks that only authorized readers see scoped audit evidence, including balances recorded before a later correction.
