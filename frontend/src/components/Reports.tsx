@@ -10,7 +10,7 @@ type Preview = {
   organization: { name: string }; reportingPeriod: string; periods: string[]; categories: string[]; vendors: string[];
   metrics: { grossEstimatedEmissionsTonnesCo2e: number | null; retiredOffsetsTonnesCo2e: number | null;
     totalTransactions: number; calculatedTransactions: number; pendingReview: number; excludedTransactions: number;
-    calculationErrors: number; remainingUnoffsetFootprintTonnesCo2e: number | null;
+    calculationErrors: number; offsetCoveragePercent: number | null; remainingUnoffsetFootprintTonnesCo2e: number | null;
     greenTreasuryBudgetRemaining: number | null; budgetCurrency: string | null; budgetFiscalYear: string | null };
   spendByCurrency: { currency: string; eligibleSpendAmount: number; coveragePercent: number | null }[];
 };
@@ -130,6 +130,9 @@ export default function Reports({ initialPeriod, audit }: { initialPeriod: strin
           </div>
           <p>{m.excludedTransactions} excluded · {m.calculationErrors} errors · {m.retiredOffsetsTonnesCo2e === null ?
             'Offsets are not allocated to contributors' : formatTonnes(m.retiredOffsetsTonnesCo2e) + ' tCO₂e simulated retirements'}</p>
+          {m.retiredOffsetsTonnesCo2e !== null && <p>Simulated offset coverage · <strong>
+            {m.offsetCoveragePercent === null ? 'Unavailable' : m.offsetCoveragePercent + '% of gross'}
+          </strong></p>}
           {m.remainingUnoffsetFootprintTonnesCo2e !== null && <p>
             Remaining footprint after simulation · <strong>{formatTonnes(m.remainingUnoffsetFootprintTonnesCo2e)} tCO₂e</strong>
           </p>}

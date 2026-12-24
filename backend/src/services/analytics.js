@@ -61,6 +61,12 @@ export function treasury(budget) {
   };
 }
 
+// Coverage is undefined without a positive denominator or an organization-wide scope.
+// A correction can push historical simulated retirements above 100% of current gross.
+export function offsetCoverage(gross, retired) {
+  return gross > 0 && retired != null ? round(100 * retired / gross, 2) : null;
+}
+
 export async function periodTotals(match, session, filtered = false) {
   const groups = await ledgerTotals(match, session);
   const gross = groups.length ? groups.reduce((n, group) => n + group.kg, 0) / 1000 : null;
@@ -113,7 +119,7 @@ export async function overview(scope, requested) {
       emissions: {
         grossEstimatedTonnesCo2e: gross, retiredOffsetsTonnesCo2e: retired,
         remainingUnoffsetTonnesCo2e: remaining,
-        offsetCoveragePercent: gross === null ? null : gross > 0 ? round(100 * retired / gross, 2) : 0,
+        offsetCoveragePercent: offsetCoverage(gross, retired),
       },
       ledgerHealth: {
         totalTransactions: sum('total'), calculatedTransactions: sum('calculated'),
@@ -122,6 +128,7 @@ export async function overview(scope, requested) {
         spendCoveragePercent: groups.length === 1 ? spendByCurrency[0].coveragePercent : null,
       },
       greenTreasury: treasury(org.greenTreasuryBudget),
+      budgetCurrency: org.greenTreasuryBudget?.currency ?? org.baseCurrency,
       methodology: { type: 'SPEND_BASED', illustrativeFactors: true, simulatedRetirements: true,
         limitation: 'Prices and incomplete coverage can affect estimates. These illustrative figures are for decision support only.' },
     };

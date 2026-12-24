@@ -83,7 +83,6 @@ export default function Treasury(props: Props) {
 function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, organization, recorded, reload }:
   Props & { reload: () => void; recorded: (receipt: Receipt) => void }) {
   const [project, choose] = useState<Project>();
-  const [budget, setBudget] = useState<Budget>();
   const [result, setResult] = useState<{ period: string; data: OverviewData }>();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -94,13 +93,8 @@ function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, o
     const { signal } = controller;
     const query = period ? '?reportingPeriod=' + encodeURIComponent(period) : '';
     setError('');
-    Promise.all([
-      api<{ greenTreasuryBudget: Budget }>('org/current', undefined, signal),
-      api<OverviewData>('analytics/overview' + query, undefined, signal),
-    ]).then(([org, overview]) => {
-      if (signal.aborted) return;
-      setBudget(org.data.greenTreasuryBudget);
-      setResult({ period, data: overview.data });
+    api<OverviewData>('analytics/overview' + query, undefined, signal).then(({ data }) => {
+      if (!signal.aborted) setResult({ period, data });
     }).catch(err => { if (!signal.aborted) setError(failure(err)); });
     return () => controller.abort();
   }, [period, attempt]);
@@ -108,7 +102,15 @@ function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, o
   const data = result?.period === period ? result.data : undefined;
   if (error) return <section className="panel"><p role="alert">{error}</p>
     <button onClick={() => retry(n => n + 1)}>Try again</button></section>;
-  if (!data || !budget) return <p role="status">Loading treasury…</p>;
+  if (!data) return <p role="status">Loading treasury…</p>;
+  const snapshot = data.greenTreasury;
+  const budget: Budget = {
+    currency: snapshot?.currency ?? data.budgetCurrency,
+    fiscalYear: snapshot?.fiscalYear ?? undefined,
+    allocatedAmount: snapshot?.allocatedBudget ?? 0,
+    spentAmount: snapshot?.spentBudget ?? 0,
+    remainingAmount: snapshot?.remainingBudget ?? 0,
+  };
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: budget.currency });
   const tonnes = (v: number | null) => v === null ? 'Unavailable' : formatTonnes(v) + ' tCO₂e';
   const { emissions, availablePeriods } = data;
@@ -131,7 +133,7 @@ function TreasuryContent({ period, selectPeriod, canEdit, canQuote, canRetire, o
       {saved && <p role="status">Budget saved.</p>}
       {editing && canEdit && <Editor budget={budget} close={next => {
         setEditing(false);
-        if (next) { setBudget(next); setSaved(true); }
+        if (next) { setResult(undefined); retry(n => n + 1); setSaved(true); }
       }}/>}
     </section>
     <section className="panel">

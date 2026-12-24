@@ -21,6 +21,7 @@ export type OverviewData = {
     totalTransactions: number; calculatedTransactions: number; needsReviewTransactions: number;
     excludedTransactions: number; errorTransactions: number; spendByCurrency: Spend[];
   };
+  budgetCurrency: string;
   greenTreasury: null | {
     currency: string; fiscalYear: string | null; allocatedBudget: number; spentBudget: number; remainingBudget: number;
   };
@@ -63,7 +64,7 @@ function Metrics({ data, open, canReview }: Pick<Props, 'open' | 'canReview'> & 
       <article><h2>Gross estimate</h2><strong>{tonnes(emissions.grossEstimatedTonnesCo2e)}</strong>
         <span>tCO₂e · Scope 3</span></article>
       <article><h2>Simulated retirement</h2><strong>{tonnes(emissions.retiredOffsetsTonnesCo2e)}</strong>
-        <span>tCO₂e · {emissions.grossEstimatedTonnesCo2e === 0 ? 'Coverage unavailable' : emissions.offsetCoveragePercent + '% of gross'}</span></article>
+        <span>tCO₂e · {emissions.offsetCoveragePercent === null ? 'Coverage unavailable' : emissions.offsetCoveragePercent + '% of gross'}</span></article>
       <article><h2>Remaining footprint</h2><strong>{tonnes(emissions.remainingUnoffsetTonnesCo2e)}</strong>
         <span>tCO₂e · after simulation</span></article>
     </section>

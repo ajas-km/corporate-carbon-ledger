@@ -533,7 +533,7 @@ Use a fresh `npm --prefix backend run preview:treasury` window as described in S
 4. Optional correction exercise in the disposable window only. Exclude the original calculated invoices INV-1002 and INV-1001 using a review reason. In 2026-Q3 gross becomes 80.9495, historical simulated retirements stay 150 and remaining is zero. Overview, Treasury and Reports should flag 69.0505 tCO₂e excess. Check the warning in All time and export disclosures. A new quote cannot proceed in this period.
 5. Close the preview window for cleanup. The separate automated TC-07 scenario starts with 420.5 gross and executes 100 tonnes at INR 1,150, leaving 320.5 tCO₂e and INR 1,385,000.
 
-Export schema 1.2.0 adds current organization budget fields to metrics and summary, excessPeriods to report metadata, and simulation, fiscal year and snapshot details to retirement records. Earlier receipts without snapshots use available catalog references and may have missing metadata. Direct CSV keeps one transaction per row with report context only once.
+Export schema 1.2.0 introduced current organization budget fields to metrics and summary, excessPeriods to report metadata, and simulation, fiscal year and snapshot details to retirement records. Earlier receipts without snapshots use available catalog references and may have missing metadata. Direct CSV keeps one transaction per row with report context only once.
 
 ## Phase 1D Step 10 manual verification
 
@@ -566,3 +566,14 @@ Start `npm --prefix backend run preview:treasury` with the local replica set run
 4. Reload, reopen Audit history and compare the entries at phone width. Close the disposable tab to trigger cleanup.
 
 Only users with audit.read can access these entries. GET /api/v1/admin/audit-logs retains action codes OFFSET_RETIRED and BUDGET_UPDATED and adds event-specific treasury details. Missing historical balances are shown as “Not recorded”. Private reasons, beneficiary names and raw snapshots are excluded from this audit response.
+
+## Phase 1D correction 1D-R3 manual verification
+
+Start `npm --prefix backend run preview:treasury` with the local replica set running. Use a fresh Fixture Industries preview only.
+
+1. In 2026-Q3 compare Treasury and Overview. Expect INR 1,188,000 available, 836.1695 tCO₂e gross, 100 simulated tonnes and 736.1695 remaining. Overview and the report preview should show 11.96% simulated offset coverage.
+2. In Treasury confirm one 50-tonne Sundarbans simulation. Expect INR 1,130,500 available, 150 simulated tonnes and 686.1695 remaining. Gross stays fixed. Compare Overview and Reports for 2026-Q3. Both should show 17.94% of gross.
+3. Download JSON, Single CSV and CSV package. Check `metrics.offsetCoveragePercent`, the first CSV row and ZIP `summary.csv` for 17.94. Filter by category or vendor. The preview hides simulated offset coverage, JSON uses null and CSV leaves it blank. Spend coverage remains separate.
+4. Clear the filter. Optionally follow the Step 9 correction exercise in this disposable session. With 80.9495 gross and 150 simulated tonnes, expect 185.3% coverage, zero remaining and an excess warning. Close the preview tab for cleanup.
+
+Export schema 1.3.0 adds offsetCoveragePercent. The percentage is 100 × simulated retired tonnes / gross tonnes, rounded to two decimals without a cap. A positive gross with no simulations gives 0%. For zero or missing gross, coverage is unavailable. Treasury now reads the budget and emissions from one Overview snapshot, including after saving a budget. An unconfigured budget uses the snapshot currency and zero amounts.

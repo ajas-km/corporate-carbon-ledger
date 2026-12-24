@@ -418,3 +418,9 @@ PR #6 remains a draft at c0ae989. The owner approved the four correction checkpo
 Owner verified 1D-R1 and the remote branch matched 1ad9119. Added expandable simulated retirement and budget entries behind audit.read, with actor, time, references, and recorded before and after balances. New retirement events capture available funds. Missing historical values remain unavailable. The audit response excludes unrestricted snapshots and personal free text.
 
 52/52 unit tests and 61/61 disposable database tests passed. TypeScript passed. The first browser test tried to access Audit history as a treasury manager. Corrected the test to assert that restriction and sign in as an auditor. The full production Edge rerun passed, including keyboard expansion of budget changes, the original receipt and recorded balances after corrections, and five viewport widths. No regular demo data changed. Owner verified 1D-R2 and authorized commit, push and 1D-R3 only.
+
+## Phase 1D correction 1D-R3 — coverage and Treasury snapshot
+
+Owner verified 1D-R2 and the remote feature branch matched aa8ea16. Added offsetCoveragePercent to export schema 1.3.0 and Reports using the shared Overview calculation. Missing or zero gross and contributor filters give null. Positive gross with no retirements gives zero. Excess remains visible above 100%. Treasury uses the Overview snapshot for both balances and refreshes it after a budget edit.
+
+53/53 unit and 61/61 isolated database tests passed. TypeScript and production Edge passed, including Treasury without a separate organization budget read, filtered report suppression, normal and excess coverage. API checks cover JSON, direct CSV and ZIP. Regular demo data unchanged. Owner verified 1D-R3 and authorized commit, push and 1D-R4 only.

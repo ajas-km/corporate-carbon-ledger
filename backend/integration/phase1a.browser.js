@@ -396,6 +396,10 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
     t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
     let retirementRequests = 0;
+    let separateBudgetReads = 0;
+    page.on('request', req => {
+      if (req.url().endsWith('/org/current')) separateBudgetReads++;
+    });
     page.on('request', req => {
       if (req.method() === 'POST' && req.url().endsWith('/treasury/retirements')) retirementRequests++;
     });
@@ -409,6 +413,8 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     };
     await click('Treasury');
     await quoteButton.press('Enter');
+    await page.getByText('₹11,88,000.00', { exact: true }).waitFor();
+    assert.equal(separateBudgetReads, 0);
     await modal.waitFor();
     await page.keyboard.press('Tab');
     assert.ok(await modal.evaluate(el => el.contains(document.activeElement)));
@@ -724,6 +730,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
     await page.getByText(/Offsets are not allocated/).waitFor();
+    assert.equal(await page.getByText(/Simulated offset coverage/).count(), 0);
     await fits();
     await saveReport(standard, 'CSV package (.zip)', 'carbon-standard-2026-Q3.zip');
     await saveReport(standard, 'Single CSV', 'carbon-standard-2026-Q3.csv');
@@ -853,10 +860,12 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await click('Export reports →');
     await heading('Report preview · 2026-Q3');
     await page.getByText('686.9195 tCO₂e', { exact: true }).waitFor();
+    await page.getByText('17.92% of gross', { exact: true }).waitFor();
     await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
     await fits();
     await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
     await page.getByText(/Offsets are not allocated/).waitFor();
+    assert.equal(await page.getByText(/Simulated offset coverage/).count(), 0);
     assert.equal(await page.getByText(/Current organization budget remaining/).count(), 0);
     await page.reload();
     await click('Treasury');
@@ -897,6 +906,8 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await balance.getByText('0', { exact: true }).waitFor();
     await click('Export reports →');
     await warning.waitFor();
+    await page.getByText('183.61% of gross', { exact: true }).waitFor();
+    t.diagnostic('1D-R3 Treasury snapshot and normal, filtered and excess coverage passed');
     await click('Treasury');
     await warning.waitFor();
     await fits();

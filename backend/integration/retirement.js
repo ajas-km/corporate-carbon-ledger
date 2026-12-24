@@ -170,6 +170,8 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     const csv = bytes => parse(bytes, { columns: true, bom: true });
     const initial = JSON.parse(await file('json'));
     assert.equal(initial.metrics.grossEstimatedEmissionsTonnesCo2e, 420.5);
+    assert.equal(initial.metrics.offsetCoveragePercent, 0);
+    assert.equal((await read('/analytics/export/preview?reportingPeriod=2026-09')).metrics.offsetCoveragePercent, null);
     const { data: receipt } = await post(actor, endpoint, await confirmation(actor, item, 100));
     const data = await read(overview);
     assert.deepEqual(data.emissions, { grossEstimatedTonnesCo2e: 420.5, retiredOffsetsTonnesCo2e: 100,
@@ -180,6 +182,9 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     await item.updateOne({ projectCode: 'EDITED-CODE', pricePerTonne: 2000, isActive: false });
     const report = JSON.parse(await file('json'));
     assert.deepEqual(report.metrics, (await read(preview)).metrics);
+    assert.equal(report.exportSchemaVersion, '1.3.0');
+    assert.equal(report.metrics.offsetCoveragePercent, data.emissions.offsetCoveragePercent);
+    assert.equal((await read('/analytics/export/preview')).metrics.offsetCoveragePercent, 23.78);
     assert.deepEqual(report.transactions, initial.transactions);
     assert.deepEqual(report.vendorHotspots, initial.vendorHotspots);
     assert.deepEqual(report.categoryHotspots, initial.categoryHotspots);
@@ -194,6 +199,7 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     for (const summary of [direct, csv(zip['summary.csv'])[0]]) {
       assert.equal(+summary.grossEstimatedEmissionsTonnesCo2e, 420.5);
       assert.equal(+summary.retiredOffsetsTonnesCo2e, 100);
+      assert.equal(summary.offsetCoveragePercent, '23.78');
       assert.equal(+summary.remainingUnoffsetFootprintTonnesCo2e, 320.5);
       assert.equal(+summary.greenTreasuryBudgetRemaining, 1385000);
     }
@@ -210,6 +216,9 @@ export async function verifyRetirements(t, { account, post, request, upload, met
       assert.equal(filtered.metrics.totalTransactions, 1);
       assert.equal(filtered.metrics.greenTreasuryBudgetRemaining, null);
       assert.equal(filtered.metrics.retiredOffsetsTonnesCo2e, null);
+      assert.equal(filtered.metrics.offsetCoveragePercent, null);
+      assert.equal(csv(await file('csv', filter))[0].offsetCoveragePercent, '');
+      assert.equal(csv(unzipSync(await file('zip', filter))['summary.csv'])[0].offsetCoveragePercent, '');
       assert.equal(filtered.metrics.remainingUnoffsetFootprintTonnesCo2e, null);
       assert.deepEqual(filtered.retirements, []);
       assert.deepEqual(filtered.excessPeriods, []);
@@ -223,6 +232,9 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     assert.equal(corrected.emissions.remainingUnoffsetTonnesCo2e, 0);
     assert.deepEqual(corrected.excessPeriods, [{ reportingPeriod: '2026-Q3', excessTonnes: 100 }]);
     const revised = JSON.parse(await file('json'));
+    assert.equal(corrected.emissions.offsetCoveragePercent, null);
+    assert.equal(revised.metrics.offsetCoveragePercent, null);
+    assert.equal((await read(preview)).metrics.offsetCoveragePercent, null);
     assert.deepEqual(revised.retirements, report.retirements);
     assert.deepEqual(revised.excessPeriods, corrected.excessPeriods);
     assert.match(csv(await file('csv'))[0].disclosures, /exceed current gross by 100/);

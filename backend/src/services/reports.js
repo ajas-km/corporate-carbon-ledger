@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { AuditLog, LedgerBatch, LedgerTransaction, OffsetRetirement, Organization, TransactionHistory } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
-import { ledgerPeriods, periodTotals, treasury, spend, hotspots } from './analytics.js';
+import { ledgerPeriods, offsetCoverage, periodTotals, treasury, spend, hotspots } from './analytics.js';
 import { evidence } from './evidence.js';
 
 const fields = 'reportingPeriod externalTxnId txnDate vendorName description accountCode rawAmount taxAmount cleanedAmount currency calculationStatus exclusionReason reviewReason mappedCategory mappingSource mappingConfidence estimatedEmissionsKgCo2e estimatedEmissionsTonnesCo2e dataQualityTier';
@@ -52,7 +52,7 @@ export async function report(scope, user, query, audit, preview = false) {
     const budget = filtered ? null : treasury(org.greenTreasuryBudget);
     const metrics = {
       grossEstimatedEmissionsTonnesCo2e: gross, retiredOffsetsTonnesCo2e: tonnes,
-      remainingUnoffsetFootprintTonnesCo2e: remaining,
+      remainingUnoffsetFootprintTonnesCo2e: remaining, offsetCoveragePercent: offsetCoverage(gross, tonnes),
       greenTreasuryBudgetAllocated: budget?.allocatedBudget ?? null,
       greenTreasuryBudgetSpent: budget?.spentBudget ?? null,
       greenTreasuryBudgetRemaining: budget?.remainingBudget ?? null,
@@ -91,7 +91,7 @@ export async function report(scope, user, query, audit, preview = false) {
           'factorCode version valueKgCo2ePerUnit unit sourceName') : null };
     });
     const rank = group => latest && !period ? [] : hotspots(scope, group, { reportingPeriod: period }, session, filters);
-    return { exportSchemaVersion: '1.2.0', generatedAt: new Date(), generatedBy: { userId: user.id, role: user.role },
+    return { exportSchemaVersion: '1.3.0', generatedAt: new Date(), generatedBy: { userId: user.id, role: user.role },
       reportType: audit ? 'AUDIT' : 'STANDARD', ...summary, offsetProviderMode: 'LOCAL_MOCK',
       categoryHotspots: await rank('categories'), vendorHotspots: await rank('vendors'),
       retirements: retired.map(r => ({

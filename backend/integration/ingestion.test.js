@@ -731,6 +731,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     await retirement('RETIRED', '2026-10', 0.01);
     const covered = await read('2026-10');
     assert.equal(covered.emissions.offsetCoveragePercent, 40000);
+    assert.equal(JSON.parse(await file('json')).metrics.offsetCoveragePercent, 40000);
     assert.equal(covered.emissions.remainingUnoffsetTonnesCo2e, 0);
     for (const user of [analyst, finance, system]) {
       const isolated = await read(undefined, user);
