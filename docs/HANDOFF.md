@@ -1,8 +1,8 @@
 # Project handoff
 
-## Phase 1D · 1D-R3 owner verified
+## Phase 1D · all four corrections owner verified
 
-All ten original checkpoints passed owner verification. [Draft PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was opened from `feat/phase-1d-green-treasury` at `c0ae989`. The owner approved four corrections, one at a time. 1D-R1 was owner verified and pushed at `1ad9119`. 1D-R2 was owner verified and pushed at `aa8ea16`. The owner verified 1D-R3 and authorized commit, push and 1D-R4 only. No merge or Phase 1E work authorized. Preserve demo data and use disposable databases.
+All ten original checkpoints passed owner verification. [Draft PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was opened from `feat/phase-1d-green-treasury` at `c0ae989`. The owner approved four corrections, one at a time. 1D-R1 was owner verified and pushed at `1ad9119`. 1D-R2 was owner verified and pushed at `aa8ea16`. 1D-R3 was owner verified and pushed at `363338b`. The owner verified 1D-R4 and authorized commit, push and a second review. See the README two-tab walkthrough and [verification record](PHASE_1D_VERIFICATION.md). Await approval after review. No merge or Phase 1E work authorized. Preserve demo data and use disposable databases.
 
 ## Phase 1C · merged and verified
 

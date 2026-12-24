@@ -424,3 +424,9 @@ Owner verified 1D-R1 and the remote branch matched 1ad9119. Added expandable sim
 Owner verified 1D-R2 and the remote feature branch matched aa8ea16. Added offsetCoveragePercent to export schema 1.3.0 and Reports using the shared Overview calculation. Missing or zero gross and contributor filters give null. Positive gross with no retirements gives zero. Excess remains visible above 100%. Treasury uses the Overview snapshot for both balances and refreshes it after a budget edit.
 
 53/53 unit and 61/61 isolated database tests passed. TypeScript and production Edge passed, including Treasury without a separate organization budget read, filtered report suppression, normal and excess coverage. API checks cover JSON, direct CSV and ZIP. Regular demo data unchanged. Owner verified 1D-R3 and authorized commit, push and 1D-R4 only.
+
+## Phase 1D correction 1D-R4 — changed terms and full regression
+
+Owner verified 1D-R3. The remote feature branch matched 363338b. Added six production Edge confirmation cases for changes to price, eligibility, allocation and remaining footprint. Each rejected attempt left retirement accounting unchanged and required a fresh quote. The subsequent valid retry flow and historical audit checks passed. See [verification evidence](PHASE_1D_VERIFICATION.md) for the cases and measurements.
+
+53/53 unit, 61/61 isolated database, TypeScript, production build and Edge passed. All 13 measured paths stayed below 500 ms p95 on the 30,000-row benchmark. Both health endpoints connected. No regular demo data changed. Owner verified 1D-R4 and authorized commit, push and review only.

@@ -880,16 +880,68 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.setViewportSize({ width: 1280, height: 800 });
     await quoteButton.click();
     await quotePeriod.selectOption('2026-Q3');
-    await calculate('0.01');
-    await click('Review simulation');
+    // Mutate only the disposable fixture after review, then exercise the real confirmation endpoint.
+    const projectKey = { projectCode: 'PRJ-VCS-2041' };
+    const retirementState = async () => ({
+      budget: (await models.Organization.findById(fixtureOrg.id).lean()).greenTreasuryBudget,
+      inventory: (await models.OffsetProject.findOne(projectKey).lean()).availableTonnes,
+      receipts: await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }),
+      audits: await models.AuditLog.countDocuments({ organizationId: fixtureOrg.id, actionType: 'OFFSET_RETIRED' }),
+    });
+    const reviewQuote = async tonnes => {
+      await calculate(tonnes);
+      await click('Review simulation');
+      await heading('Confirm simulated retirement');
+    };
+    const rejectChangedTerms = async (status, code, explanation) => {
+      const before = await retirementState();
+      const response = page.waitForResponse(r => r.request().method() === 'POST' &&
+        r.url().endsWith('/treasury/retirements'));
+      await click('Confirm simulated retirement');
+      const rejected = await response;
+      assert.equal(rejected.status(), status);
+      assert.equal((await rejected.json()).error.code, code);
+      await heading('Preview quote');
+      const alert = modal.getByRole('alert');
+      await alert.filter({ hasText: /Calculate a fresh quote/ }).waitFor();
+      assert.match(await alert.innerText(), explanation);
+      assert.equal(await modal.getByRole('button', { name: /Review simulation|Confirm simulated retirement|Retry same confirmation/ }).count(), 0);
+      assert.deepEqual(await retirementState(), before);
+    };
+    const staleTerms = () => rejectChangedTerms(409, 'STALE_QUOTE', /Terms changed/);
+    const updateBudget = async allocatedAmount => {
+      const response = await page.request.patch('/api/v1/org/treasury-budget', {
+        headers: { origin }, data: { allocatedAmount, fiscalYear: 'FY2026-27', currency: 'INR' },
+      });
+      assert.equal(response.status(), 200);
+    };
+    await reviewQuote('0.01');
+    await models.OffsetProject.updateOne(projectKey, { pricePerTonne: 1200 });
+    await staleTerms();
+    await reviewQuote('0.01');
+    await modal.getByText(/Simulated cost.*12[.]00/).waitFor();
+    await models.OffsetProject.updateOne(projectKey, { isActive: false });
+    await rejectChangedTerms(422, 'PROJECT_UNAVAILABLE', /no longer eligible/);
+    await models.OffsetProject.updateOne(projectKey, { isActive: true, pricePerTonne: 1150 });
+    await reviewQuote('0.01');
+    await updateBudget(1510000);
+    await staleTerms();
+    await reviewQuote('0.01');
+    await updateBudget(369500);
+    await rejectChangedTerms(422, 'INSUFFICIENT_BUDGET', /Insufficient treasury budget/);
+    await updateBudget(1500000);
+    await reviewQuote('0.01');
     await click('Confirm simulated retirement');
     await heading('Simulated retirement receipt');
     await modal.getByText(/INR.*11[.]50/).waitFor();
     await click('Close receipt');
     assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 3);
     assert.deepEqual(errors, []);
-    // Correct two original invoices through the review API after execution. Retain the receipts.
+    // Both corrections occur between preview and confirmation. The second exhausts the footprint.
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
     for (const externalTxnId of ['INV-1002', 'INV-1001']) {
+      await reviewQuote('1');
       const txn = await models.LedgerTransaction.findOne({ organizationId: fixtureOrg.id, reportingPeriod: '2026-Q3',
         externalTxnId, calculationStatus: 'CALCULATED', isExcluded: false });
       const path = '/api/v1/ledger/transactions/' + txn.id + '/review';
@@ -899,7 +951,12 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       const corrected = await page.request.patch(path, { headers: { origin },
         data: { ...decision, previewId: (await impact.json()).data.previewId } });
       assert.equal(corrected.status(), 200);
+      if (externalTxnId === 'INV-1002') await staleTerms();
+      else await rejectChangedTerms(422, 'OFFSET_EXCEEDS_FOOTPRINT', /exceeds the remaining footprint/);
     }
+    await click('Cancel');
+    await modal.waitFor({ state: 'hidden' });
+    t.diagnostic('1D-R4 changed price, availability, budget and footprint blocked six confirmations without deductions, receipts or retirement audits');
     const warning = page.getByText(/2026-Q3 · 68.3105 tCO₂e above gross/);
     await click('Overview');
     await warning.waitFor();

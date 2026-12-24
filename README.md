@@ -577,3 +577,15 @@ Start `npm --prefix backend run preview:treasury` with the local replica set run
 4. Clear the filter. Optionally follow the Step 9 correction exercise in this disposable session. With 80.9495 gross and 150 simulated tonnes, expect 185.3% coverage, zero remaining and an excess warning. Close the preview tab for cleanup.
 
 Export schema 1.3.0 adds offsetCoveragePercent. The percentage is 100 × simulated retired tonnes / gross tonnes, rounded to two decimals without a cap. A positive gross with no simulations gives 0%. For zero or missing gross, coverage is unavailable. Treasury now reads the budget and emissions from one Overview snapshot, including after saving a budget. An unconfigured budget uses the snapshot currency and zero amounts.
+
+## Phase 1D correction 1D-R4 manual verification
+
+Use a fresh `npm --prefix backend run preview:treasury` session with the replica set running. Stay in the disposable Fixture Industries window. Keep the original tab open until the end.
+
+1. In the original tab select 2026-Q3, preview 50 Sundarbans tonnes and choose Review simulation. Leave the confirmation open. The quoted cost is INR 57,500.
+2. Open the same dashboard URL in a second tab of that window. In Treasury change the allocation from 1500000 to 1510000. Wait for “Budget saved.”
+3. In the original tab confirm the old quote. Expect a terms-changed message and a request to calculate a fresh quote. The confirmation action should disappear. In the second tab refresh and verify one original receipt, 3,200 tonnes in stock, INR 312,000 spent and INR 1,198,000 available. Audit history should show the budget edit without a new retirement.
+4. Return to the first tab. Recalculate 50 tonnes, check projected funds of INR 1,140,500, review and confirm once. Match the certificate with the new simulated audit entry. Check two receipts total, stock of 3,150 and spend of INR 369,500.
+5. Check 2026-Q3 Overview and Reports for 836.1695 gross, 150 simulated tonnes, 686.1695 remaining and 17.94% coverage. Verify the new serial and coverage in a JSON download. Close the second tab first, then the original tab to let the preview clean up.
+
+The automated browser suite also changes project terms, eligibility and invoice decisions in its temporary database. No manual database edits are needed.

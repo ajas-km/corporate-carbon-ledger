@@ -369,3 +369,7 @@ Standalone pages 27 and 37, PR-RPT-04 and FR-TRS-05. Authorized readers can expa
 ## Phase 1D correction 1D-R3
 
 Engineering page 56 and TC-07, D33, D42, D48 and D49. Overview and export metrics share the uncapped simulated offset coverage calculation. The preview, JSON, direct CSV and ZIP summary distinguish zero activity from undefined or filtered coverage. Treasury reads both budget and emissions from the same Overview transaction. See offsetCoverage.test.js, retirement.js, ingestion.test.js and phase1a.browser.js.
+
+## Phase 1D correction 1D-R4
+
+D45–D48 and standalone FR-TRS-03/04. The production Edge harness verifies six mid-confirmation changes with real local API responses, fresh review and unchanged retirement state after rejection. See [correction review](PHASE_1D_VERIFICATION.md#correction-review). Owner verified the walkthrough.
