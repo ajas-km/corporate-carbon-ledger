@@ -1,4 +1,5 @@
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
+import AccessEditor, { type Member, roleNames as roles } from './AccessEditor';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
 import dynamic from 'next/dynamic';
@@ -6,15 +7,10 @@ import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
 import Ledger, { Review, PendingCount } from './Ledger';
 
-const roles: Record<string, string> = {
-  SYSTEM_ADMIN: 'System administrator', ORG_ADMIN: 'Organization administrator',
-  SUSTAINABILITY_ANALYST: 'Sustainability analyst', TREASURY_MANAGER: 'Treasury manager',
-  AUDITOR_VIEWER: 'Auditor',
-};
-
-type Member = { id: string; fullName: string; email: string; role: string; status: string };
 type Event = {
   actorId: string; actorRole: string;
+  targetId: string;
+  access?: { before: Partial<Member>; after: Partial<Member>; reason?: string };
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -25,20 +21,37 @@ const directories = [
 ] as const;
 type DirectoryOption = typeof directories[number];
 
-function Administration({ sections }: { sections: DirectoryOption[] }) {
+function Administration({ sections, identity }: { sections: DirectoryOption[]; identity: Identity }) {
   const [selected, select] = useState(sections[0].resource);
+  const [tenant, setTenant] = useState('');
   const active = sections.find(section => section.resource === selected) ?? sections[0];
   return <>
     {sections.length > 1 ? <div className="ledgerNav" role="group" aria-label="Administration sections">
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
         onClick={() => select(resource)}>{label}</button>)}
     </div> : <h2>{active.label}</h2>}
-    <Directory key={active.resource} section={active}/>
+    {identity.user.role === 'SYSTEM_ADMIN' && <details className="ledgerNav">
+      <summary>Organization scope · {tenant || identity.organization.name}</summary>
+      <form onSubmit={event => {
+        event.preventDefault();
+        setTenant(String(new FormData(event.currentTarget).get('organization')).toLowerCase());
+      }}>
+        <label>Organization ID<input name="organization" pattern="[a-fA-F0-9]{24}" required
+          title="Enter the 24-character organization ID"/></label>
+        <button>Apply scope</button>
+        <button type="reset" onClick={() => setTenant('')}>Return to platform</button>
+      </form>
+      <small>Only Users &amp; access and Audit history use this selection.</small>
+    </details>}
+    <Directory key={active.resource + tenant} section={active} identity={identity} tenant={tenant}/>
   </>;
 }
 
-function Directory({ section }: { section: DirectoryOption }) {
+function Directory({ section, identity, tenant }: { section: DirectoryOption; identity: Identity; tenant: string }) {
   const { resource, label } = section;
+  const scope = tenant ? '&organizationId=' + tenant : '';
+  const [revision, refresh] = useState(0);
+  const [notice, setNotice] = useState('');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [rows, setRows] = useState<(Member | Event)[]>();
@@ -47,7 +60,7 @@ function Directory({ section }: { section: DirectoryOption }) {
     const controller = new AbortController();
     setRows(undefined);
     setError('');
-    api<(Member | Event)[]>('admin/' + resource + '?page=' + page, undefined, controller.signal)
+    api<(Member | Event)[]>('admin/' + resource + '?page=' + page + scope, undefined, controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
         setRows(result.data);
@@ -58,15 +71,35 @@ function Directory({ section }: { section: DirectoryOption }) {
         else setError(message(err));
       });
     return () => controller.abort();
-  }, [resource, page]);
+  }, [resource, page, scope, revision]);
   return <section className="panel" aria-label={label}>
+    {resource === 'users' && <div className="record">
+      <b>{tenant ? 'Organization ' + tenant : identity.organization.name}</b>
+      <button onClick={() => { setNotice(''); refresh(v => v + 1); }}>Refresh users</button>
+    </div>}
+    {notice && <p role="status">{notice}</p>}
     {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? 'No records yet.' :
       rows.map(row => 'email' in row ? <div key={row.id} className="record">
-        <div><b>{row.fullName}</b><small>{row.email}</small></div>
+        <div><b>{row.fullName}{row.id === identity.user.id && ' (you)'}</b><small>{row.email}</small>
+          <small>Last login · {row.lastLoginAt ? new Date(row.lastLoginAt).toLocaleString() : 'Never'}</small>
+          {row.mustChangePassword && <small>Password change required</small>}</div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
+        {row.status !== 'INVITED' && (row.role !== 'SYSTEM_ADMIN' || identity.user.role === 'SYSTEM_ADMIN') &&
+          <AccessEditor member={row} tenant={tenant} organization={tenant || identity.organization.name}
+            self={row.id === identity.user.id} saved={updated => {
+              if (updated.id === identity.user.id) return window.location.reload();
+              setRows(current => current?.map(item => item === row ? updated : item));
+              setNotice('Access updated for ' + updated.fullName + '.');
+            }}/>}
       </div> : row.treasury ? <TreasuryAudit key={row._id} change={row.treasury} id={row._id}
         actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
         <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
+          {row.access && <>
+            <small>Account {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>
+            <small>{[row.access.before, row.access.after].map(state =>
+              [roles[state.role ?? ''], state.status].filter(Boolean).join(' · ') || 'Unavailable').join(' → ')}</small>
+            <small>Reason · {row.access.reason || 'Not recorded'}</small>
+          </>}
           {row.report && <>
             <small>{[row.report.reportingPeriod, row.report.filters?.mappedCategory, row.report.filters?.vendorKey,
               row.report.format.toUpperCase(), row.report.recordCount + ' transactions'].filter(Boolean).join(' · ')}</small>
@@ -132,7 +165,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
           onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
-      </section> : tab === 'Administration' && sections.length > 0 ? <Administration sections={sections}/> : null}
+      </section> : tab === 'Administration' && sections.length > 0 ? <Administration sections={sections} identity={identity}/> : null}
       <footer>Local demo <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;

@@ -90,7 +90,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const click = name => page.getByRole('button', { name, exact: true }).click();
     const heading = name => page.getByRole('heading', { name, exact: true }).waitFor();
     const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    const manualAdmin = process.argv.includes('--preview-admin');
+    const manualAccess = process.argv.includes('--preview-access');
+    const manualAdmin = manualAccess || process.argv.includes('--preview-admin');
     async function previewRole() {
       if (!manualAdmin) return;
       const rehearsal = process.argv.includes('--rehearse');
@@ -136,7 +137,74 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    const owner = await models.User.findOne({ email: 'owner@example.org' });
+    const employee = await models.User.create({ role: 'SUSTAINABILITY_ANALYST', fullName: 'Alex Morgan',
+      email: 'alex@example.org', passwordHash: await bcrypt.hash(randomUUID(), 10),
+      organizationId: owner.organizationId, mustChangePassword: false });
+    if (manualAccess) {
+      console.log('Temporary organization ID for access review:', String(owner.organizationId));
+      await previewRole();
+      await signOut();
+      await signIn(adminEmail, password);
+      await heading('Change your password');
+      const replacement = 'New9' + randomUUID();
+      await fill('currentPassword', password);
+      await fill('newPassword', replacement);
+      await fill('confirm', replacement);
+      await click('Update password');
+      await heading('Overview');
+      await previewRole();
+      return;
+    }
     await previewRole();
+    await click('Administration');
+    const editor = page.getByRole('dialog', { name: 'Edit user access' });
+    const editAlex = () => click('Edit access for alex@example.org');
+    const reason = editor.getByLabel('Reason for change');
+    const reviewChange = async () => {
+      await reason.fill('Review team responsibilities');
+      await click('Review change');
+    };
+    const confirmChange = async () => {
+      await reviewChange();
+      await click('Confirm change');
+      await editor.waitFor({ state: 'hidden' });
+    };
+    await editAlex();
+    assert.equal(await editor.locator('option[value="SYSTEM_ADMIN"]').count(), 0);
+    await editor.getByRole('combobox', { name: 'Role', exact: true }).selectOption('AUDITOR_VIEWER');
+    assert.ok(await editor.getByRole('button', { name: 'Review change' }).isDisabled());
+    await reviewChange();
+    await click('Cancel');
+    assert.equal(await models.AuditLog.countDocuments({ targetId: employee.id }), 0);
+    const staleTab = await browser.newPage({ baseURL: origin, storageState: await page.context().storageState() });
+    await staleTab.goto('/dashboard');
+    await staleTab.getByRole('button', { name: 'Administration' }).click();
+    await staleTab.getByRole('button', { name: 'Edit access for alex@example.org' }).click();
+    await editAlex();
+    await editor.getByRole('combobox', { name: 'Role', exact: true }).selectOption('AUDITOR_VIEWER');
+    await confirmChange();
+    await staleTab.getByRole('combobox', { name: 'Account status' }).selectOption('SUSPENDED');
+    await staleTab.getByLabel('Reason for change').fill('Outdated change');
+    await staleTab.getByRole('button', { name: 'Review change' }).click();
+    await staleTab.getByRole('button', { name: 'Confirm change' }).click();
+    await staleTab.getByText(/Access changed since/).waitFor();
+    await staleTab.close();
+    for (const status of ['SUSPENDED', 'ACTIVE']) {
+      await editAlex();
+      await editor.getByRole('combobox', { name: 'Account status' }).selectOption(status);
+      await confirmChange();
+    }
+    await click('Edit access for owner@example.org');
+    await editor.getByRole('combobox', { name: 'Account status' }).selectOption('SUSPENDED');
+    await reviewChange();
+    await click('Confirm change');
+    await editor.getByText(/Keep at least one active administrator/).waitFor();
+    await page.keyboard.press('Escape');
+    await click('Audit history');
+    await page.getByText('Reason · Review team responsibilities').first().waitFor();
+    assert.equal(await models.AuditLog.countDocuments({ targetId: employee.id }), 3);
+    t.diagnostic('Step 2 access changes, cancellation, stale tab, last admin and audit passed');
     await click('Treasury');
     const catalog = page.getByRole('region', { name: 'Simulated project catalog' });
     await catalog.getByText('3 projects', { exact: true }).waitFor();
@@ -528,6 +596,14 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await heading('Overview');
     await previewRole();
     await click('Administration');
+    await page.getByText(adminEmail).waitFor();
+    await page.getByText(/Organization scope/).click();
+    await page.getByLabel('Organization ID').fill(String(owner.organizationId));
+    await click('Apply scope');
+    await editAlex();
+    await fits();
+    await click('Cancel');
+    await click('Return to platform');
     await page.getByText(adminEmail).waitFor();
     await fits();
     await click('Audit history');

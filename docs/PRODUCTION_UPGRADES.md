@@ -91,3 +91,7 @@ Before production, measure All time reconciliation with many populated periods a
 ## Administration and review escalation
 
 D63-B keeps escalation in the local app with documented human follow-up. Before automated delivery, define notification recipients, ownership, delivery retries and privacy controls. Review identity recovery and privileged account provisioning separately before deployment. Step 1 only groups existing read views and defines permission names.
+
+## User access administration
+
+The local editor uses the existing user document version and an explicit organization ID for cross-tenant system administrators. Before production, assess stronger reauthentication for privilege changes, alerts to affected users and access review retention. Keep privileged grants controlled. Never include credentials in rationale. Current sessions resolve live roles and suspended sessions cannot resume after reactivation.

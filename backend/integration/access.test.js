@@ -47,6 +47,9 @@ test('role and tenant boundaries on the local replica set', async t => {
     if (status) assert.equal(response.status, status, path + ' ' + json.error?.code);
     return { ...json, status: response.status };
   }
+  const change = (fields, accessVersion = 0) => ({
+    confirmed: true, reason: 'Quarterly access review', accessVersion, ...fields,
+  });
   const a = await Organization.create({ name: 'Alpha' });
   const b = await Organization.create({ name: 'Beta' });
   const platform = await Organization.create({ name: 'Platform', isPlatformOrg: true });
@@ -82,7 +85,7 @@ test('role and tenant boundaries on the local replica set', async t => {
     await request(auditor, '/treasury/quotes', 403, 'POST', {});
     await request(analyst, '/treasury/retirements', 403, 'POST', {});
     await request(finance, '/ledger/batches/' + batch.id + '/recalculate', 403, 'POST', {});
-    await request(auditor, '/admin/users/' + admin.id, 403, 'PATCH', { status: 'SUSPENDED' });
+    await request(auditor, '/admin/users/' + admin.id, 403, 'PATCH', change({ status: 'SUSPENDED' }));
     await request(auditor, '/admin/users/' + admin.id, 403, 'DELETE');
     await request(analyst, '/admin/audit-logs', 403);
     assert.equal(await EmissionFactor.countDocuments(), 0);
@@ -105,10 +108,10 @@ test('role and tenant boundaries on the local replica set', async t => {
   });
   await t.test('scope overrides, role escalation and untrusted filters are rejected', async () => {
     await request(admin, '/admin/users?organizationId=' + b.id, 403);
-    await request(admin, '/admin/users/' + other.id, 404, 'PATCH', { status: 'SUSPENDED' });
-    await request(admin, '/admin/users/' + analyst.id, 403, 'PATCH', { role: 'SYSTEM_ADMIN' });
+    await request(admin, '/admin/users/' + other.id, 404, 'PATCH', change({ status: 'SUSPENDED' }));
+    await request(admin, '/admin/users/' + analyst.id, 403, 'PATCH', change({ role: 'SYSTEM_ADMIN' }));
     await request(system, '/admin/users/' + analyst.id + '?organizationId=' + a.id, 403, 'PATCH',
-      { role: 'SYSTEM_ADMIN' });
+      change({ role: 'SYSTEM_ADMIN' }));
     await request(system, '/admin/users?organizationId=bad', 400);
     await request(auditor, '/admin/audit-logs?actorId[$gt]=', 400);
     const users = await request(system, '/admin/users?organizationId=' + a.id + '&limit=2', 200);
@@ -120,7 +123,7 @@ test('role and tenant boundaries on the local replica set', async t => {
   await t.test('TC-17: last org and system admins cannot be suspended or demoted', async () => {
     for (const actor of [admin, system]) {
       for (const patch of [{ role: 'AUDITOR_VIEWER' }, { status: 'SUSPENDED' }]) {
-        const result = await request(actor, '/admin/users/' + actor.id, 409, 'PATCH', patch);
+        const result = await request(actor, '/admin/users/' + actor.id, 409, 'PATCH', change(patch));
         assert.equal(result.error.code, 'LAST_ADMIN_PROTECTED');
       }
     }
@@ -184,9 +187,34 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal(await AuditLog.countDocuments(), 0);
     assert.equal((await request(auditor, '/org/current', 200)).data.greenTreasuryBudget.remainingAmount, 0);
   });
+  await t.test('confirmation, rationale, access version and seed-only elevation are enforced', async () => {
+    const member = await account(platform, 'SUSTAINABILITY_ANALYST');
+    const path = '/admin/users/' + member.id;
+    const body = change({ role: 'ORG_ADMIN' });
+    for (const invalid of [{ reason: '  ' }, { reason: 'x'.repeat(501) }, { confirmed: false },
+      { accessVersion: undefined }, { reason: undefined }, { sessionVersion: 8 }]) {
+      await request(system, path, 400, 'PATCH', { ...body, ...invalid });
+    }
+    await request(system, path, 403, 'PATCH', change({ role: 'SYSTEM_ADMIN' }));
+    assert.equal((await User.findById(member.id)).role, 'SUSTAINABILITY_ANALYST');
+    assert.equal(await AuditLog.countDocuments({ targetId: member.id }), 0);
+  });
+  await t.test('failed access audit rolls back suspension and session invalidation', async t => {
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    await request(admin, '/admin/users/' + analyst.id, 500, 'PATCH', change({ status: 'SUSPENDED' }));
+    await request(analyst, '/org/current', 200);
+    assert.equal((await User.findById(analyst.id)).__v, 0);
+  });
   await t.test('role changes take effect on current sessions, audit visibility stays local', async () => {
     const path = '/admin/users/' + analyst.id;
-    await request(admin, path, 200, 'PATCH', { role: 'AUDITOR_VIEWER' });
+    await request(admin, path, 200, 'PATCH', change({ role: 'AUDITOR_VIEWER' }));
+    const stale = await request(admin, path, 409, 'PATCH', change({ status: 'SUSPENDED' }));
+    assert.equal(stale.error.code, 'STALE_ACCESS');
+    const event = await AuditLog.findOne({ targetId: analyst.id });
+    assert.deepEqual(event.beforeSnapshot, { role: 'SUSTAINABILITY_ANALYST', status: 'ACTIVE' });
+    assert.deepEqual(event.afterSnapshot, { role: 'AUDITOR_VIEWER', status: 'ACTIVE' });
+    assert.equal(event.reason, 'Quarterly access review');
+    assert.equal((await request(admin, path, 200, 'PATCH', change({ role: 'AUDITOR_VIEWER' }, 1))).data.accessVersion, 1);
     const me = await request(analyst, '/auth/me', 200);
     assert.equal(me.data.user.role, 'AUDITOR_VIEWER');
     assert.ok(!me.data.permissions.includes('ledger.review'));
@@ -196,15 +224,16 @@ test('role and tenant boundaries on the local replica set', async t => {
     const logs = await request(system, '/admin/audit-logs?organizationId=' + a.id, 200);
     assert.equal(logs.data[0].targetId, analyst.id);
     assert.equal(logs.data[0].actorId, admin.id);
-    await request(admin, path, 200, 'PATCH', { status: 'SUSPENDED' });
+    assert.deepEqual(logs.data[0].access, { before: event.beforeSnapshot, after: event.afterSnapshot, reason: event.reason });
+    await request(admin, path, 200, 'PATCH', change({ status: 'SUSPENDED' }, 1));
     await request(analyst, '/org/current', 403);
-    await request(admin, path, 200, 'PATCH', { status: 'ACTIVE' });
+    await request(admin, path, 200, 'PATCH', change({ status: 'ACTIVE' }, 2));
     await request(analyst, '/org/current', 401);
   });
   await t.test('concurrent admin suspensions preserve exactly one active administrator', async () => {
     const second = await account(b, 'ORG_ADMIN');
     const results = await Promise.all([other, second].map(target => request(system,
-      '/admin/users/' + target.id + '?organizationId=' + b.id, null, 'PATCH', { status: 'SUSPENDED' })));
+      '/admin/users/' + target.id + '?organizationId=' + b.id, null, 'PATCH', change({ status: 'SUSPENDED' }))));
     assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
     assert.equal(await User.countDocuments({ organizationId: b._id, role: 'ORG_ADMIN', status: 'ACTIVE' }), 1);
     assert.equal(await AuditLog.countDocuments({ organizationId: b._id }), 1);

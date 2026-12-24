@@ -1,0 +1,15 @@
+.edit { background: #e6f1ea; padding: 9px 14px; border-radius: 9px; }
+.dialog {
+  width: min(460px, 94vw); max-height: 90dvh; padding: clamp(18px, 4vw, 30px);
+  color: #143a34; border: 1px solid #dce7e0; border-radius: 18px; overflow-wrap: anywhere;
+}
+.dialog::backdrop { background: rgb(9 39 34 / 55%); }
+.dialog label { margin-top: 14px; }
+.dialog textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px;
+  border: 1px solid #bdcec8; color: inherit; font: 400 16px/1.5 system-ui; resize: vertical;
+}
+.summary { display: grid; gap: 4px; background: #f5f8f6; border-radius: 12px; padding: 16px; }
+.summary b:not(:first-child) { margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.actions button:disabled { cursor: not-allowed; }

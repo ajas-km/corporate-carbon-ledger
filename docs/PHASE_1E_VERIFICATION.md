@@ -16,3 +16,13 @@ The existing workspace header identifies the active organization and role. The U
 Automated checks on the Step 1 working tree passed. The permission tests cover all five roles, unknown roles and temporary sessions. Direct API checks cover both directories for each role. Production Edge exercised desktop and phone navigation, keyboard selection, scoped results and the existing operational regression. The separate preview rehearsal confirmed each isolated session opens with the intended role. See [run log](RUN_LOG.md).
 
 Owner confirmed the walkthrough passed. No Step 2 changes or release sign-off. Full database regression, screen reader checks, TC-08 and TC-14 creation remain later work.
+
+## Step 2 · Existing user access
+
+Local work on top of verified origin commit `28eb2fc`. [Manual walkthrough](../README.md#phase-1e-step-2--user-access-management) passed. Existing users only. No provisioning or password reissue in this checkpoint.
+
+- S23–24, S29–30, S38–39, S46, E5, E24 and TC-17 — scoped list, last login and mandatory password indicator, eligible role changes, suspension, reactivation and protection of the last active organization or platform administrator.
+- D52 and D60 — system role grants rejected even on platform accounts. Confirmed edits require a reason and the user document version returned as accessVersion. Every effective edit increments that version and records actor, target, role/status snapshots and reason atomically. Earlier events without reasons remain readable.
+- D61 — current tenant by default. System administrators can explicitly enter an organization ID for users and audit only. The organization directory remains Step 4. Business pages remain scoped to the signed-in workspace.
+- Integration coverage includes concurrent suspensions, stale access, foreign IDs, temporary sessions, suspended and invalidated cookies, rollback after injected audit failure and unchanged retries at the current version. Edge checked a second session with an outdated edit, cancellation, role/status updates, last-admin denial, audit display and narrow-screen system scope switching.
+- All automated checks passed after test harness corrections documented in RUN_LOG. Owner verified and authorized commit and push.

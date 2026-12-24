@@ -31,6 +31,9 @@ const auditQuery = pagination.extend({
   from: z.string().pipe(z.coerce.date()).optional(), to: z.string().pipe(z.coerce.date()).optional(),
 });
 const edit = z.strictObject({
+  confirmed: z.literal(true),
+  reason: z.string().trim().min(1, 'Enter a reason for this access change.').max(500),
+  accessVersion: z.int().nonnegative(),
   role: z.enum(roles).optional(), status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
 }).refine(data => data.role || data.status, 'Provide a role or status.');
 
@@ -60,11 +63,11 @@ business.get('/ledger/batches/:batchId', authorize('ledger.read'), batchDetail);
 business.get('/ledger/transactions', authorize('ledger.read'), listTransactions);
 business.get('/ledger/transactions/:txnId', authorize('ledger.read'), transactionDetail);
 business.get('/admin/users', authorize('users.manage'), async (req, res) => {
-  await list(req, res, User, pagination, 'fullName email organizationId role status lastLoginAt mustChangePassword', userView);
+  await list(req, res, User, pagination, 'fullName email organizationId role status lastLoginAt mustChangePassword __v', userView);
 });
 business.patch('/admin/users/:userId', authorize('users.manage'), async (req, res) => {
   const changes = validate(edit, req.body);
-  success(req, res, await updateAccess(req.identity.user, req.scope, objectId(req.params.userId), changes));
+  success(req, res, await updateAccess(req.identity.user, req.scope, objectId(req.params.userId), changes, req.sessionVersion));
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
   await list(req, res, AuditLog, auditQuery, auditFields, auditView);

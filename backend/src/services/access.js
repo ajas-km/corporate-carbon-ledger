@@ -11,10 +11,10 @@ export async function scopedRecord(Model, scope, id) {
 
 export function userView(user) {
   const { id, fullName, email, organizationId, role, status, lastLoginAt, mustChangePassword } = user;
-  return { id, fullName, email, organizationId, role, status, lastLoginAt, mustChangePassword };
+  return { id, fullName, email, organizationId, role, status, lastLoginAt, mustChangePassword, accessVersion: user.__v ?? 0 };
 }
 
-export async function updateAccess(actor, scope, id, changes) {
+export async function updateAccess(actor, scope, id, changes, sessionVersion) {
   return mongoose.connection.transaction(async session => {
     // Serialize access changes in this workspace. A count alone permits concurrent
     // transactions to each remove a different administrator from the same snapshot.
@@ -23,15 +23,20 @@ export async function updateAccess(actor, scope, id, changes) {
     );
     if (!org) throw notFound();
     const current = await User.findOne({ _id: actor.id, organizationId: actor.organizationId,
-      role: actor.role, status: 'ACTIVE', mustChangePassword: false }).session(session);
+      role: actor.role, status: 'ACTIVE', mustChangePassword: false, sessionVersion }).session(session);
     if (!current) throw forbidden();
     const target = await User.findOne({ _id: id, organizationId: org._id }).session(session);
     if (!target) throw notFound();
-    if ((target.role === 'SYSTEM_ADMIN' || changes.role === 'SYSTEM_ADMIN') &&
+    if (changes.role === 'SYSTEM_ADMIN') throw forbidden();
+    if (target.role === 'SYSTEM_ADMIN' &&
       (actor.role !== 'SYSTEM_ADMIN' || !org.isPlatformOrg)) throw forbidden();
+    if (target.status === 'INVITED') throw forbidden();
+    if ((target.__v ?? 0) !== changes.accessVersion) {
+      throw new ApiError(409, 'STALE_ACCESS', 'Access changed since you opened this list. Refresh users and review the latest access.');
+    }
 
     const before = { role: target.role, status: target.status };
-    const after = { ...before, ...changes };
+    const after = { role: changes.role ?? target.role, status: changes.status ?? target.status };
     const protectedRole = org.isPlatformOrg ? 'SYSTEM_ADMIN' : 'ORG_ADMIN';
     if (before.role === protectedRole && before.status === 'ACTIVE' &&
         (after.role !== protectedRole || after.status !== 'ACTIVE')) {
@@ -43,11 +48,13 @@ export async function updateAccess(actor, scope, id, changes) {
     if (before.role === after.role && before.status === after.status) return userView(target);
     target.role = after.role;
     target.status = after.status;
-    if (target.status === 'SUSPENDED') target.sessionVersion += 1;
+    if (before.status !== after.status && target.status === 'SUSPENDED') target.sessionVersion += 1;
+    target.increment();
     await target.save({ session });
     await new AuditLog({
       organizationId: org._id, actorId: actor.id, actorRole: actor.role, actionType: 'USER_ACCESS_UPDATED',
       targetCollection: 'users', targetId: target.id, beforeSnapshot: before, afterSnapshot: after,
+      reason: changes.reason,
     }).save({ session });
     return userView(target);
   });

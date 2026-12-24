@@ -9,6 +9,7 @@ const schema = new Schema({
   actionType: text,
   targetCollection: text,
   targetId: text,
+  reason: { type: String, trim: true, maxlength: 500 },
   beforeSnapshot: { type: Schema.Types.Mixed, default: null },
   afterSnapshot: { type: Schema.Types.Mixed, default: null },
   ipAddress: optionalText,

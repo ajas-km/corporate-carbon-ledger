@@ -446,3 +446,14 @@ Verified remote main and local main at e2eae6c, then created feat/phase-1e-admin
 - `npm --prefix backend run preview:admin -- --rehearse` passed 1/1 after adding the headless walkthrough check. All five preview sessions opened with the expected role. No regular demo data or credentials changed.
 
 [Verification](PHASE_1E_VERIFICATION.md) passed owner walkthrough. Owner authorized Step 1 commit and push followed by Step 2 only.
+
+## Phase 1E Step 2 — Existing user access
+
+Owner verified Step 1. Commit `28eb2fc1dc0513c956fd2c7da740d476c3566eed` matched GitHub after push. Only Step 2 authorized. Read the installed Next.js client and CSS Modules guidance. Added scoped edit controls, confirmation and rationale, seed-only elevation protection, version checks and safe access audit evidence. No migration or regular demo writes.
+
+- Targeted replica-set access suite 16/16. Full `npm --prefix backend run test:db` passed 64/64 with zero skips on disposable databases. Three 10,000-row ingestion runs took 2271.7, 1292.5 and 2196.8 ms. Overview p95 was 103.3 ms for 30,022 rows.
+- `npm --prefix backend test` passed 53/53. `npm --prefix frontend run typecheck` passed.
+- Initial Edge run timed out on exact label matching. Used the named combobox and mounted dialog contents only while open. The next run found the single-page browser context could not create a second page. Used a separate context with the same disposable session. Final `npm --prefix backend run test:browser` passed 1/1 including isolated production build, five roles, access changes, operational and Treasury regression.
+- `npm --prefix backend run preview:access -- --rehearse` passed 1/1 for both isolated administrator sessions. Owner verification is separate.
+
+[Step 2 verification](PHASE_1E_VERIFICATION.md) passed owner review. Owner authorized commit, push and Step 3 only.
