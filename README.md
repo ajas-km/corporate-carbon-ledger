@@ -463,11 +463,11 @@ async function preview(tonnesToRetire, reportingPeriod = period) {
 1. Run `await preview(50)` twice. At INR 1,150 per tonne totalCost is 57,500. Compare budgetRemainingAfter, availableTonnesAfter and remainingUnoffsetTonnesAfter with Treasury. Reopen Treasury and verify the original balances remain unchanged.
 2. Run `await preview(project.availableTonnes + 1)`. Expect HTTP 200, eligible false and INSUFFICIENT_INVENTORY among blockers. Insufficient funds and excess footprint also produce blockers. An impossible projected balance is null. No reservation or write occurs.
 3. Try `await preview(0.001)` and `await preview(1, 'latest')` for 400. An empty calendar period or mismatched currency returns 422. Unavailable projects return 404. Auditors receive 403.
-4. The API accepts plain positive JSON quantities with at most two decimals, minimum 0.01 and below 2^46. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. See Step 6 for the quote UI.
+4. The API accepts plain positive JSON quantities with at most two decimals, from 0.01 through 1,000,000 tonnes inclusive. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. See Step 6 for the quote UI.
 
 ## Phase 1D Step 6 manual verification
 
-1. Sign in as an organization administrator or treasury manager with a populated ledger period and INR budget. Finish any open budget edit. In Treasury select Preview quote for the Sundarbans project. Latest resolves to a specific period. All time and empty periods require choosing a populated month or quarter inside the dialog.
+1. Sign in as an organization administrator or treasury manager with a populated ledger period and INR budget. Finish any open budget edit. In Treasury select Preview quote for the Sundarbans project. Latest resolves to a specific period. All time and empty periods default to the latest populated month or quarter inside the dialog. A specific populated selection is preserved.
 2. Enter 50 and select Calculate quote. At INR 1,150 per tonne expect INR 57,500. Compare current and projected balances. Change the quantity or period and verify the old quote disappears. Try 0.001 for validation and 4000 for insufficient stock under the original seed. Review is unavailable for blocked quotes.
 3. Calculate an eligible amount. Choose Review simulation, check the project, quantity, period, cost and simulation notice, then edit beneficiary and optional reason. Since Step 8, confirmation persists a simulated record. Cancel for this check. Back to quote allows edits. Cancel or press Escape and reopen to verify the draft was discarded.
 4. Check the budget, inventory and Overview remain unchanged. At mobile width check the dialog fits. Analysts can calculate only. Auditors can browse without quote controls. Execution is available from Step 8 onward.
@@ -503,7 +503,7 @@ await call7('treasury/retirements', request7);
 
 After reviewing an eligible quote, explicitly confirm by sending `await call7('treasury/retirements', {...request7, confirmed: true})`. Repeat that same line with the same UUID. Expect 201 followed by 200 with identical receipt and certificate references. Verify one OFFSET_RETIRED audit event, 1 tonne less stock and remaining footprint, unchanged gross and a single cost deduction. Do not repeat the setup to retry an uncertain result. Preserve the original UUID and payload.
 
-POST /api/v1/treasury/retirements accepts the three quote inputs plus previewId, requestId (UUID), confirmed (true), optional beneficiaryName (defaults to organization) and optional retirementReason. A changed payload for an existing actor and request ID returns 409 REQUEST_ID_REUSED. Changed quote terms return 409 STALE_QUOTE when still eligible. Refresh and reconfirm with a fresh request ID. Insufficient funds, inventory, footprint or a currency mismatch return 422. Ineligible local projects return 422 and unknown projects return 404. All receipts are LOCAL_MOCK. There is no external purchase or registry action.
+POST /api/v1/treasury/retirements accepts the three quote inputs plus previewId, requestId (UUID), confirmed (true), optional beneficiaryName (2–160 trimmed characters, blank or omitted defaults to organization) and optional retirementReason. A changed payload for an existing actor and request ID returns 409 REQUEST_ID_REUSED. Changed quote terms return 409 STALE_QUOTE when still eligible. Refresh and reconfirm with a fresh request ID. Insufficient funds, inventory, footprint or a currency mismatch return 422. Ineligible local projects return 422 and unknown projects return 404. All receipts are LOCAL_MOCK. There is no external purchase or registry action.
 
 ## Phase 1D Step 8 manual verification
 
@@ -544,3 +544,14 @@ Run `npm --prefix backend run preview:treasury` with the local replica set runni
 3. At phone width, check that labels, actions and the certificate remain usable. Confirm you can explain why gross stays fixed and why the receipt cannot establish a real offset. Close the preview tab and let PowerShell finish cleanup.
 
 See the [verification record](docs/PHASE_1D_VERIFICATION.md) for automated coverage, limitations and the proposed PR summary.
+
+## Phase 1D correction 1D-R1 manual verification
+
+Run `npm --prefix backend run preview:treasury` from the repository root with the replica set running. Use only the disposable Fixture Industries window.
+
+1. Select All time in Treasury. Open a Sundarbans quote and compare the selected month or quarter with the latest populated period. Cancel, select 2026-Q3 in Treasury and reopen. Expect 2026-Q3.
+2. Try 0.001 and 1000000.01. Both should show a validation message. Try 1000000 without commas. The quantity passes validation but the available stock, funds and footprint block confirmation.
+3. Calculate 50 tonnes for 2026-Q3. Review the project name, code, registry, type, location, vintage, price, quantity and INR 57,500 cost. Check that the confirmation shows the same terms.
+4. Type a single letter surrounded by spaces as beneficiary. Confirmation should be disabled with an explanation. Enter two letters to enable it. Clear the field and confirm once. Verify the receipt names Fixture Industries and matches the reviewed project. Close the preview tab for cleanup.
+
+The browser regression changes the disposable project's name after opening the dialog. A new quote displays the updated identity and a change notice. No manual database edits are needed. Execution still rechecks the quote and rejects later material changes.

@@ -13,7 +13,8 @@ export const retirementInput = quoteInput.extend({
   confirmed: z.literal(true),
   requestId: z.uuid().toLowerCase(),
   previewId: z.string().regex(/^[a-f0-9]{64}$/),
-  beneficiaryName: z.string().trim().max(160).default(''),
+  beneficiaryName: z.string().trim().max(160)
+    .refine(value => value.length !== 1, 'Use at least two characters or leave the beneficiary blank.').default(''),
   retirementReason: z.string().trim().max(300).default(''),
 });
 
@@ -67,11 +68,11 @@ export async function executeRetirement(actor, version, scope, input) {
     if (updated.modifiedCount !== 1) throw stale();
     await offsetProvider.retire(project, quote, session);
 
-    const { projectCode, name, registry, projectType, country, region, vintageYear } = project;
+    const { registry } = quote.projectSnapshot;
     const retiredAt = new Date();
     const record = await new OffsetRetirement({
       ...key, requestDigest, projectId: project._id, fiscalYear: budget.fiscalYear,
-      projectSnapshot: { projectCode, name, registry, projectType, country, region, vintageYear },
+      projectSnapshot: quote.projectSnapshot,
       offsetProviderMode: quote.offsetProviderMode, reportingPeriod: quote.reportingPeriod,
       retirementCode: 'RET-' + retiredAt.toISOString().slice(0, 7).replace('-', '') + '-' + suffix(),
       certificateSerial: 'CERT-' + registry + '-' + retiredAt.getUTCFullYear() + '-' + suffix(),

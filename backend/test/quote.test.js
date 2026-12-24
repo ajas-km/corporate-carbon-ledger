@@ -11,3 +11,12 @@ test('D43: quote cost rounds once at the final cent', () => {
   assert.throws(() => quoteCost(1150, 2 ** 45), { code: 'INVALID_QUOTE_COST' });
   assert.throws(() => quoteCost(1.123, 1), { code: 'INVALID_PRICE' });
 });
+
+test('1D-R1: optional beneficiary uses trimmed values and the PRD length limits', async () => {
+  const { retirementInput } = await import('../src/services/retirement.js');
+  const name = retirementInput.shape.beneficiaryName;
+  for (const blank of [undefined, '', '   ']) assert.equal(name.parse(blank), '');
+  assert.equal(name.parse(' XY '), 'XY');
+  assert.equal(name.parse('X'.repeat(160)).length, 160);
+  for (const invalid of [' X ', 'X'.repeat(161)]) assert.equal(name.safeParse(invalid).success, false);
+});

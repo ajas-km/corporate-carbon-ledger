@@ -11,6 +11,7 @@ type Props = {
 };
 type Quote = {
   previewId: string;
+  projectSnapshot: Pick<Project, 'projectCode' | 'name' | 'registry' | 'projectType' | 'country' | 'region' | 'vintageYear'>;
   reportingPeriod: string; tonnesToRetire: number; currency: string; totalCost: number; pricePerTonne: number;
   budgetRemaining: number; budgetRemainingAfter: number | null;
   availableTonnes: number; availableTonnesAfter: number | null;
@@ -48,11 +49,18 @@ function Projection({ quote: q }: { quote: Quote }) {
 export default function QuoteDialog({ project, periods, initialPeriod, organization, canRetire, dismiss, recorded }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [period, setPeriod] = useState(initialPeriod && periods.includes(initialPeriod) ? initialPeriod : '');
+  const [period, setPeriod] = useState(initialPeriod && periods.includes(initialPeriod) ? initialPeriod : periods[0] ?? '');
   const [amount, setAmount] = useState('');
   const [quote, setQuote] = useState<Quote>();
+  const details = quote?.projectSnapshot ?? project;
+  const changed = quote && (details.name !== project.name || details.projectCode !== project.projectCode ||
+    details.registry !== project.registry || details.projectType !== project.projectType ||
+    details.country !== project.country || details.region !== project.region || details.vintageYear !== project.vintageYear ||
+    quote.pricePerTonne !== project.pricePerTonne || quote.currency !== project.currency ||
+    quote.availableTonnes !== project.availableTonnes);
   const [review, setReview] = useState(false);
   const [beneficiary, setBeneficiary] = useState(organization);
+  const invalidBeneficiary = beneficiary.trim().length === 1 || beneficiary.trim().length > 160;
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -70,7 +78,7 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     dialog.current?.scrollTo(0, 0);
   }
   async function confirmRetirement() {
-    if (!review || !canRetire || !quote?.eligible || busy || sending.current) return;
+    if (!review || !canRetire || !quote?.eligible || invalidBeneficiary || busy || sending.current) return;
     sending.current = true;
     const requestId = retryId || crypto.randomUUID();
     setBusy(true);
@@ -104,8 +112,8 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     if (busy) return;
     const text = amount.trim();
     const tonnesToRetire = Number(text);
-    if (!/^\d{1,14}(\.\d{1,2})?$/.test(text) || tonnesToRetire < 0.01 || tonnesToRetire >= 2 ** 46) {
-      return setError('Enter at least 0.01 tonnes and less than 70,368,744,177,664, with up to two decimals and no commas.');
+    if (!/^\d{1,14}(\.\d{1,2})?$/.test(text) || tonnesToRetire < 0.01 || tonnesToRetire > 1_000_000) {
+      return setError('Enter at least 0.01 tonnes and at most 1,000,000, with up to two decimals and no commas.');
     }
     setBusy(true);
     setError('');
@@ -124,7 +132,10 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     onCancel={event => { if (sending.current) event.preventDefault(); }}
     onClose={event => { if (!event.currentTarget.open) dismiss(Boolean(retryId)); }}>
     <h2 ref={heading} id="quote-heading" tabIndex={-1}>{review ? 'Confirm simulated retirement' : 'Preview quote'}</h2>
-    <p>{project.name} · {project.projectCode}</p>
+    <p>{details.name} · {details.projectCode}</p>
+    {quote && <p>{details.registry} · {details.projectType.replaceAll('_', ' ')} ·
+      {' '}{[details.region, details.country].filter(Boolean).join(', ')} · Vintage {details.vintageYear}</p>}
+    {changed && <p role="status" className="alert">Project details changed since the catalog loaded. Review the updated quote before confirming.</p>}
     <p className={styles.notice}>Simulation only. No funds or credits are reserved. No real purchase or registry retirement takes place.</p>
     {!review && <form onSubmit={preview}>
       <div className={styles.fields}>
@@ -143,7 +154,10 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
     {quote?.eligible && !canRetire && <p>Your role allows quote previews only.</p>}
     {review && <div className={styles.fields}>
       <label>Beneficiary<input disabled={busy || !!retryId} value={beneficiary} maxLength={160} placeholder={organization}
-        onChange={e => setBeneficiary(e.target.value)}/></label>
+        aria-invalid={invalidBeneficiary} aria-describedby={invalidBeneficiary ? 'beneficiary-error' : undefined}
+        onChange={e => setBeneficiary(e.target.value)}/>
+        {invalidBeneficiary && <span id="beneficiary-error" role="alert">Use 2–160 characters or leave blank for the organization.</span>}
+      </label>
       <label>Reason (optional)<input disabled={busy || !!retryId} value={reason} maxLength={300} onChange={e => setReason(e.target.value)}/></label>
     </div>}
     {review && <p>Confirmation permanently records this simulation and deducts the displayed cost and quantity from the simulated budget and shared inventory.</p>}
@@ -151,7 +165,7 @@ export default function QuoteDialog({ project, periods, initialPeriod, organizat
       <button disabled={busy && review} onClick={() => { if (!sending.current) dialog.current?.close(); }}>
         {retryId ? 'Close and check history' : 'Cancel'}</button>
       {review && !retryId && <button disabled={busy} onClick={() => changeView(false)}>Back to quote</button>}
-      {canRetire && quote?.eligible && (review ? <button className="prepare" disabled={busy} onClick={confirmRetirement}>
+      {canRetire && quote?.eligible && (review ? <button className="prepare" disabled={busy || invalidBeneficiary} onClick={confirmRetirement}>
         {busy ? 'Recording…' : retryId ? 'Retry same confirmation' : 'Confirm simulated retirement'}</button> :
         <button className="prepare" onClick={() => changeView(true)}>Review simulation</button>)}
     </div>

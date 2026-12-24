@@ -406,3 +406,9 @@ Step 8 owner verified and pushed at ef520d3. Implemented S24/S27, E50 TC-07 and 
 ## Phase 1D Step 10 — regression and PR preparation
 
 Owner verified Step 9. Pushed 9f1335b and confirmed the remote branch tip. Extended the isolated benchmark and Edge checks. All 49 unit and 61 database tests passed, including contention, rollback, stale terms, corrections and export reconciliation. All 13 API paths measured below 500 ms p95 on 30,000 transactions. TypeScript, production build, Edge and both health checks passed. See [verification and proposed PR text](PHASE_1D_VERIFICATION.md) for measurements and limits. The owner manually verified Step 10 and authorized commit, push and a draft PR only. Merge and further work require separate approval.
+
+## Phase 1D correction 1D-R1 — quote review and validation
+
+PR #6 remains a draft at c0ae989. The owner approved the four correction checkpoints and authorized 1D-R1 only. Quotes now return the project snapshot used for review and revalidated at confirmation. A change from the loaded catalog is disclosed. Preserved specific populated periods and defaulted other selections to the latest populated period. Applied the engineering PRD page 30 quantity and beneficiary limits.
+
+50/50 unit tests, 61/61 isolated database tests and TypeScript passed. The first Edge assertion expected an explicit option value attribute. Updated the assertion to compare the selected value with the latest option text. The full production build and Edge rerun passed, including a temporary project rename between catalog load and quote, the period fallback, oversized quantity, beneficiary controls and five responsive widths. No regular demo data changed. Owner verified 1D-R1 and authorized commit, push and 1D-R2 only.

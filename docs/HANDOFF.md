@@ -1,8 +1,8 @@
 # Project handoff
 
-## Phase 1D · all ten steps owner verified
+## Phase 1D · 1D-R1 owner verified
 
-The owner approved the Step 10 commit, push and draft PR from `feat/phase-1d-green-treasury` to `main`. See [verification evidence](PHASE_1D_VERIFICATION.md) and D42–D49. Check the live PR and branch tips on resume. Wait for explicit approval before merging or doing further work, including Phase 1E. Preserve the demo data and use disposable databases for tests.
+All ten original checkpoints passed owner verification. [Draft PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was opened from `feat/phase-1d-green-treasury` at `c0ae989`. The owner approved four corrections, one at a time. The owner verified 1D-R1 and approved its commit and push, followed by 1D-R2 only. No merge or Phase 1E work authorized. Preserve demo data and use disposable databases.
 
 ## Phase 1C · merged and verified
 

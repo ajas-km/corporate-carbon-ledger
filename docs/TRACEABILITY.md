@@ -357,3 +357,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | D39 | S27, S39, E48 | calculation.test.js and ingestion.test.js reconcile small kg values, tonnes, balances, retirement coverage, CSV, ZIP and JSON. |
 | D40 | S29, E23, E56–58, TC-18 | ingestion.test.js covers nested review responses, both operational roles, auditor evidence, recalculation and export permissions. |
 | D41 | S45–46, E50–51, E56–58, TC-24 | ingestion.test.js checks empty metadata, populated rows, credits, formula protection and generation failure. phase1a.browser.js uploads a newer period between dashboard and export. |
+
+## Phase 1D correction 1D-R1
+
+Engineering pages 27–30 and standalone page 37, D43–D45 and D47. The quote supplies current project identity and terms for review. The server rechecks those terms at execution and saves the revalidated snapshot. The dialog warns on differences from the loaded catalog. A populated selection takes precedence, otherwise the latest populated period is selected. Both endpoints enforce 0.01–1,000,000 tonnes inclusive. Blank beneficiaries default to the organization and supplied names require 2–160 trimmed characters. See the README walkthrough and quote, ingestion, retirement and Edge tests. Owner verified.

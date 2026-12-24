@@ -21,6 +21,8 @@ export async function verifyRetirements(t, { account, post, request, upload, met
   async function confirmation(actor, item, tonnesToRetire = 50) {
     const input = { projectId: item.id, reportingPeriod: '2026-Q3', tonnesToRetire };
     const { data } = await post(actor, '/treasury/quotes', input, 200);
+    assert.equal(data.projectSnapshot.name, item.name);
+    assert.equal(data.projectSnapshot.projectCode, item.projectCode);
     return { ...input, previewId: data.previewId, requestId: randomUUID(), confirmed: true };
   }
   const send = (actor, payload) => post(actor, endpoint, payload, null);
@@ -87,6 +89,7 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     }
     await post(actor, endpoint, { ...body, organizationId: org.id }, 403);
     for (const change of [{ confirmed: false }, { previewId: undefined }, { requestId: 'bad' },
+      { beneficiaryName: ' X ' }, { beneficiaryName: 'x'.repeat(161) }, { tonnesToRetire: 1_000_000.01 },
       { totalCost: 1 }, { tonnesToRetire: 0.001 }, { reportingPeriod: 'latest' }]) {
       await post(actor, endpoint, { ...body, ...change }, 400);
     }

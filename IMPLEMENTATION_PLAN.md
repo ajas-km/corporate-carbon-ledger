@@ -157,6 +157,13 @@ Phase completion checklist
 
 Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. No overspend, excess retirement, negative inventory or partial writes.
 
+#### Approved Phase 1D PR corrections
+
+1. 1D-R1 — Quote project snapshot, latest populated fallback and quantity and beneficiary validation. Owner verified.
+2. 1D-R2 — Audit visibility and simulation labeling. Pending.
+3. 1D-R3 — Report offset coverage and consistent Treasury balances. Pending.
+4. 1D-R4 — Extended regression, full verification and documentation. Pending.
+
 ### 1E · Administration and local acceptance
 
 - [ ] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).

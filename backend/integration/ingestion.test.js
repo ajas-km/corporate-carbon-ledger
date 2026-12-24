@@ -612,6 +612,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal((await preview(0.01)).totalCost, 11.5);
     assert.equal((await preview(320.5)).remainingUnoffsetTonnesAfter, 0);
     assert.deepEqual((await preview(320.51)).blockers, ['OFFSET_EXCEEDS_FOOTPRINT']);
+    assert.equal((await preview(1_000_000)).eligible, false);
+    await post(owner, path, { ...input, tonnesToRetire: 1_000_000.01 }, 400);
     const excess = await preview(3201);
     assert.deepEqual(excess.blockers, ['INSUFFICIENT_BUDGET', 'INSUFFICIENT_INVENTORY', 'OFFSET_EXCEEDS_FOOTPRINT']);
     assert.equal(excess.budgetRemainingAfter, null);

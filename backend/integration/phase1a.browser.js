@@ -407,7 +407,11 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await modal.waitFor();
     await page.keyboard.press('Tab');
     assert.ok(await modal.evaluate(el => el.contains(document.activeElement)));
-    assert.equal(await quotePeriod.inputValue(), '');
+    const latestPeriod = await quotePeriod.locator('option').nth(1).textContent();
+    assert.ok(latestPeriod);
+    assert.equal(await quotePeriod.inputValue(), latestPeriod);
+    await calculate('1000000.01');
+    await modal.getByText(/at most 1,000,000/).waitFor();
     await quotePeriod.selectOption('2026-Q3');
     await calculate('0.001');
     await modal.getByText(/Enter at least/).waitFor();
@@ -423,10 +427,19 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await quotePeriod.selectOption('');
     assert.equal(await modal.getByText(/Simulated cost/).count(), 0);
     await quotePeriod.selectOption('2026-Q3');
+    // Simulate a catalog edit after opening the dialog but before requesting a fresh quote.
+    const original = await models.OffsetProject.findOneAndUpdate({ projectCode: 'PRJ-VCS-2041' },
+      { name: 'Updated mangrove project' }, { returnDocument: 'before' });
     await calculate('50');
+    await modal.getByText(/Project details changed/).waitFor();
     await click('Review simulation');
+    await modal.getByText('Updated mangrove project · PRJ-VCS-2041').waitFor();
+    await models.OffsetProject.updateOne({ _id: original._id }, { name: original.name });
     await treasuryLayout(page, 'Confirmation');
     assert.equal(await modal.getByLabel('Beneficiary').inputValue(), fixtureOrg.name);
+    await modal.getByLabel('Beneficiary').fill(' X ');
+    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isDisabled());
+    await modal.getByLabel('Beneficiary').fill('XY');
     await modal.getByLabel('Reason (optional)').fill('Preview only');
     assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isEnabled());
     await click('Back to quote');

@@ -12,7 +12,7 @@ import { offsetProvider } from './offsetProvider.js';
 export const quoteInput = z.strictObject({
   projectId: z.string().regex(/^[a-f\d]{24}$/i),
   reportingPeriod: z.string().regex(period.match),
-  tonnesToRetire: z.number().min(0.01).lt(2 ** 46),
+  tonnesToRetire: z.number().min(0.01).max(1_000_000),
 });
 
 // Integer cents times hundredths of a tonne. Round once, half up, at the final cent.
@@ -56,7 +56,9 @@ export async function evaluateQuote(scope, { projectId, reportingPeriod, tonnesT
   if (!isAffordable) blockers.push('INSUFFICIENT_BUDGET');
   if (!hasInventory) blockers.push('INSUFFICIENT_INVENTORY');
   if (!withinFootprint) blockers.push('OFFSET_EXCEEDS_FOOTPRINT');
+  const { name, registry, projectType, country, region, vintageYear } = project;
   const quote = {
+    projectSnapshot: { projectCode, name, registry, projectType, country, region, vintageYear },
     offsetProviderMode: 'LOCAL_MOCK', notice: 'Simulation only. No funds or inventory reserved.',
     projectId, projectCode, reportingPeriod, pricePerTonne, currency, tonnesToRetire, totalCost,
     isAffordable, hasInventory, withinFootprint, eligible: !blockers.length, blockers,
@@ -67,8 +69,7 @@ export async function evaluateQuote(scope, { projectId, reportingPeriod, tonnesT
   };
   // Bind the preview to the exact organization, project and balances without storing a reservation.
   quote.previewId = createHash('sha256').update(JSON.stringify([
-    org._id, org.name, project.projectCode, project.name, project.registry, project.projectType,
-    project.country, project.region, project.vintageYear, budget.fiscalYear, quote,
+    org._id, org.name, budget.fiscalYear, quote,
   ])).digest('hex');
   return { quote, org, project };
 }
