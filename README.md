@@ -518,7 +518,7 @@ The script builds a temporary app and opens a separate Edge window signed in as 
 1. In Treasury select the Sundarbans project and preview 50 tonnes for 2026-Q3. Review the confirmation, cancel once and verify history still has only the original fixture.
 2. Preview again. Check INR 57,500, supply an optional reason and confirm once. Inspect the simulated certificate, retirement reference, beneficiary and frozen project details. There is no real purchase, registry retirement or credit ownership.
 3. Close the receipt. Expect INR 11,30,500 available, 3,150 tonnes in project inventory and 686.1695 tCO₂e remaining. Gross remains 836.1695 tCO₂e. Reload, return to Treasury and filter Retirement history by 2026-Q3 and PRJ-VCS-2041. Open the same receipt and compare references. The older fixture uses its project ID when no snapshot exists.
-4. Check Audit history for OFFSET RETIRED. History readers with audit.read see user and audit IDs where available. Analysts and auditors can view receipts without confirming. Test at mobile width. History has ten rows per page and independent project and period filters.
+4. Expand Simulated retirement in Audit history. History readers with audit.read see user and audit IDs where available. Analysts and auditors can view receipts without confirming. Test at mobile width. History has ten rows per page and independent project and period filters.
 5. If confirmation has an uncertain response, use Retry same confirmation while the dialog is open. After closing or reloading, check history before starting another request. Changed terms require recalculation and fresh confirmation.
 
 GET /api/v1/treasury/retirements returns scoped completed simulations newest first in data.records with data.projects and data.periods for historical filter options. Optional query fields are projectId, reportingPeriod, page and limit (1–100). Pagination totals appear in meta.pagination. The API omits internal request identifiers and digests.
@@ -555,3 +555,14 @@ Run `npm --prefix backend run preview:treasury` from the repository root with th
 4. Type a single letter surrounded by spaces as beneficiary. Confirmation should be disabled with an explanation. Enter two letters to enable it. Clear the field and confirm once. Verify the receipt names Fixture Industries and matches the reviewed project. Close the preview tab for cleanup.
 
 The browser regression changes the disposable project's name after opening the dialog. A new quote displays the updated identity and a change notice. No manual database edits are needed. Execution still rechecks the quote and rejects later material changes.
+
+## Phase 1D correction 1D-R2 manual verification
+
+Start `npm --prefix backend run preview:treasury` with the local replica set running. Use the temporary Fixture Industries window only.
+
+1. In Treasury change allocation from 1500000 to 1510000. In Audit history expand **Simulated budget update** with Enter. Check the actor, timestamp and audit reference. The fiscal year stays FY2026-27, spend stays INR 312,000 and available funds change from INR 1,188,000 to INR 1,198,000.
+2. Return to Treasury. Confirm one 50-tonne Sundarbans simulation for 2026-Q3. Note the receipt reference and certificate. Open Audit history and expand **Simulated retirement**. Match the references, project code, period and INR 57,500 cost. Check for the simulation notice.
+3. Expect spending to increase from INR 312,000 to INR 369,500 and available funds to decrease from INR 1,198,000 to INR 1,140,500. Inventory drops from 3,200 to 3,150 tonnes. Remaining footprint drops from 736.1695 to 686.1695 tCO₂e.
+4. Reload, reopen Audit history and compare the entries at phone width. Close the disposable tab to trigger cleanup.
+
+Only users with audit.read can access these entries. GET /api/v1/admin/audit-logs retains action codes OFFSET_RETIRED and BUDGET_UPDATED and adds event-specific treasury details. Missing historical balances are shown as “Not recorded”. Private reasons, beneficiary names and raw snapshots are excluded from this audit response.

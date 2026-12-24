@@ -160,7 +160,7 @@ Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. N
 #### Approved Phase 1D PR corrections
 
 1. 1D-R1 — Quote project snapshot, latest populated fallback and quantity and beneficiary validation. Owner verified.
-2. 1D-R2 — Audit visibility and simulation labeling. Pending.
+2. 1D-R2 — Audit visibility and simulation labeling. Owner verified.
 3. 1D-R3 — Report offset coverage and consistent Treasury balances. Pending.
 4. 1D-R4 — Extended regression, full verification and documentation. Pending.
 

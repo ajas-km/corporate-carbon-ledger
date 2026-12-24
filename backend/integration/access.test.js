@@ -213,6 +213,15 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal(log.targetId, a.id);
     assert.equal(log.beforeSnapshot.allocatedAmount, 0);
     assert.deepEqual(log.afterSnapshot, expected);
+    const path = '/admin/audit-logs?actionType=BUDGET_UPDATED';
+    await request(finance, path, 403);
+    const [entry] = (await request(auditor, path, 200)).data;
+    assert.equal(entry.treasury.kind, 'budget');
+    assert.equal(entry.treasury.simulated, true);
+    assert.equal(entry.treasury.before.allocatedAmount, 0);
+    assert.deepEqual(entry.treasury.after, expected);
+    assert.equal(entry.actorId, finance.id);
+    assert.doesNotMatch(JSON.stringify(entry), /beforeSnapshot|afterSnapshot|ipAddress|userAgent/);
     await request(system, budgetPath, 200, 'PATCH', { ...initial, currency: 'USD', allocatedAmount: 0 });
     assert.deepEqual((await request(auditor, '/org/current', 200)).data.greenTreasuryBudget, expected);
     assert.equal((await Organization.findById(b.id)).greenTreasuryBudget.allocatedAmount, 0);

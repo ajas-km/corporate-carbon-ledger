@@ -1,0 +1,17 @@
+.event { border-bottom: 1px solid #dde7df; overflow-wrap: anywhere; }
+.event summary { cursor: pointer; padding: 16px 0; color: #0c5346; }
+.event summary small { display: block; margin: 6px 0; }
+.event time { font-size: 14px; }
+.body { background: #f5f8f6; border-radius: 12px; padding: clamp(10px, 2vw, 20px); margin-bottom: 14px; }
+.body p { margin-top: 0; }
+.body dl { display: grid; grid-template-columns: minmax(110px, 28%) 1fr; gap: 8px; font-size: 14px; }
+.body dt { font-weight: 600; }
+.body dd { margin: 0; }
+.body table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.body th, .body td { padding: 10px 3px; text-align: right; border-top: 1px solid #d5e4dc; }
+.body th:first-child { text-align: left; }
+@media (max-width: 500px) {
+  .body dl { grid-template-columns: 1fr; gap: 4px; }
+  .body dd { margin-bottom: 6px; }
+  .body table { font-size: 12px; }
+}

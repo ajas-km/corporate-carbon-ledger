@@ -361,3 +361,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 ## Phase 1D correction 1D-R1
 
 Engineering pages 27–30 and standalone page 37, D43–D45 and D47. The quote supplies current project identity and terms for review. The server rechecks those terms at execution and saves the revalidated snapshot. The dialog warns on differences from the loaded catalog. A populated selection takes precedence, otherwise the latest populated period is selected. Both endpoints enforce 0.01–1,000,000 tonnes inclusive. Blank beneficiaries default to the organization and supplied names require 2–160 trimmed characters. See the README walkthrough and quote, ingestion, retirement and Edge tests. Owner verified.
+
+## Phase 1D correction 1D-R2
+
+Standalone pages 27 and 37, PR-RPT-04 and FR-TRS-05. Authorized readers can expand simulated budget and retirement events to compare recorded balances and identify the actor, time and references. The API selects event-specific fields. Tests cover missing historical evidence, scoped access and mobile presentation. Engineering page 50 TC-08 still requires the Phase 1E factor update scenario.

@@ -1,3 +1,4 @@
+import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
 import dynamic from 'next/dynamic';
@@ -14,6 +15,7 @@ const roles: Record<string, string> = {
 type Member = { id: string; fullName: string; email: string; role: string; status: string };
 type Event = {
   actorId: string; actorRole: string;
+  treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
 
@@ -44,7 +46,8 @@ function Directory({ members }: { members: boolean }) {
       rows.map(row => 'email' in row ? <div key={row.id} className="record">
         <div><b>{row.fullName}</b><small>{row.email}</small></div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
-      </div> : <div key={row._id} className="record">
+      </div> : row.treasury ? <TreasuryAudit key={row._id} change={row.treasury} id={row._id}
+        actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
         <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
           {row.report && <>
             <small>{[row.report.reportingPeriod, row.report.filters?.mappedCategory, row.report.filters?.vendorKey,

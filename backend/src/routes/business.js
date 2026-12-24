@@ -1,3 +1,4 @@
+import { auditFields, auditView } from '../services/auditView.js';
 import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
 import { previewQuote, quoteInput } from '../services/quote.js';
 import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
@@ -66,13 +67,7 @@ business.patch('/admin/users/:userId', authorize('users.manage'), async (req, re
   success(req, res, await updateAccess(req.identity.user, req.scope, objectId(req.params.userId), changes));
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
-  await list(req, res, AuditLog, auditQuery,
-    'organizationId actorId actorRole actionType targetCollection targetId createdAt ' +
-    'afterSnapshot.reportingPeriod afterSnapshot.format afterSnapshot.recordCount afterSnapshot.filters',
-    event => {
-      const { afterSnapshot, ...entry } = event.toJSON();
-      return entry.targetCollection === 'reports' ? { ...entry, report: afterSnapshot } : entry;
-    });
+  await list(req, res, AuditLog, auditQuery, auditFields, auditView);
 });
 
 business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);

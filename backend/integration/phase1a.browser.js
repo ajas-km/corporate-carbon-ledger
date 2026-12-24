@@ -161,6 +161,11 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.getByText('Budget saved.').waitFor();
     await page.getByText(/5,00,000.25/).first().waitFor();
     await fits();
+    await click('Audit history');
+    const budgetEvent = page.locator('details').filter({ hasText: 'Simulated budget update' }).first();
+    await budgetEvent.locator('summary').press('Enter');
+    await budgetEvent.getByText('INR 5,00,000.25', { exact: true }).first().waitFor();
+    await fits();
     await click('Overview');
     await click('Load sample ledger');
     await page.getByText(/7 illustrative invoices/).waitFor();
@@ -836,6 +841,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await catalog.getByText('3,150 tCO₂e').waitFor();
     await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
     await fits();
+    assert.equal(await page.getByRole('button', { name: 'Audit history' }).count(), 0);
     await click('Overview');
     // The analyst added 0.75 tCO2e in bulk review after the manual preview fixture.
     const balance = page.getByRole('region', { name: 'Emissions balance' });
@@ -895,6 +901,18 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await warning.waitFor();
     await fits();
     assert.deepEqual(errors, []);
+    await signOut();
+    await signIn('auditor_viewer@example.org', password);
+    await heading('Overview');
+    await click('Audit history');
+    const auditEvent = page.locator('details').filter({ hasText: serial });
+    await auditEvent.locator('summary').click();
+    await auditEvent.getByText(serial, { exact: true }).waitFor();
+    await auditEvent.getByText('INR 11,30,500.00', { exact: true }).waitFor();
+    await auditEvent.getByText('686.9195 tCO₂e', { exact: true }).waitFor();
+    await treasuryLayout(page, 'Simulated retirement audit');
+    await fits();
+    t.diagnostic('1D-R2 budget and retirement audit disclosure, permissions and historical balances passed');
     t.diagnostic('Step 9 period handoff, preview, filtered budgets and D48 correction warnings passed');
     t.diagnostic('Step 8 mobile confirmation, lost-response retry, refreshed balances and filtered receipt after reload passed');
   } finally {

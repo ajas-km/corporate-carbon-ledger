@@ -85,9 +85,9 @@ export async function executeRetirement(actor, version, scope, input) {
       organizationId: org._id, actorId: actor.id, actorRole: user.role, actionType: 'OFFSET_RETIRED',
       targetCollection: 'offset_retirements', targetId: record.id,
       beforeSnapshot: { availableTonnes: project.availableTonnes, spentAmount: budget.spentAmount,
-        remainingFootprint: quote.remainingUnoffsetTonnes },
+        remainingAmount: quote.budgetRemaining, remainingFootprint: quote.remainingUnoffsetTonnes },
       afterSnapshot: { ...result, availableTonnes: quote.availableTonnesAfter, spentAmount,
-        remainingFootprint: quote.remainingUnoffsetTonnesAfter },
+        remainingAmount: quote.budgetRemainingAfter, remainingFootprint: quote.remainingUnoffsetTonnesAfter },
     }).save({ session });
     return { receipt: result, replay: false };
   }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });

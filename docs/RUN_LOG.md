@@ -412,3 +412,9 @@ Owner verified Step 9. Pushed 9f1335b and confirmed the remote branch tip. Exten
 PR #6 remains a draft at c0ae989. The owner approved the four correction checkpoints and authorized 1D-R1 only. Quotes now return the project snapshot used for review and revalidated at confirmation. A change from the loaded catalog is disclosed. Preserved specific populated periods and defaulted other selections to the latest populated period. Applied the engineering PRD page 30 quantity and beneficiary limits.
 
 50/50 unit tests, 61/61 isolated database tests and TypeScript passed. The first Edge assertion expected an explicit option value attribute. Updated the assertion to compare the selected value with the latest option text. The full production build and Edge rerun passed, including a temporary project rename between catalog load and quote, the period fallback, oversized quantity, beneficiary controls and five responsive widths. No regular demo data changed. Owner verified 1D-R1 and authorized commit, push and 1D-R2 only.
+
+## Phase 1D correction 1D-R2 — Treasury audit history
+
+Owner verified 1D-R1 and the remote branch matched 1ad9119. Added expandable simulated retirement and budget entries behind audit.read, with actor, time, references, and recorded before and after balances. New retirement events capture available funds. Missing historical values remain unavailable. The audit response excludes unrestricted snapshots and personal free text.
+
+52/52 unit tests and 61/61 disposable database tests passed. TypeScript passed. The first browser test tried to access Audit history as a treasury manager. Corrected the test to assert that restriction and sign in as an auditor. The full production Edge rerun passed, including keyboard expansion of budget changes, the original receipt and recorded balances after corrections, and five viewport widths. No regular demo data changed. Owner verified 1D-R2 and authorized commit, push and 1D-R3 only.

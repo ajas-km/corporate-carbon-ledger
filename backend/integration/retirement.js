@@ -72,6 +72,21 @@ export async function verifyRetirements(t, { account, post, request, upload, met
     assert.equal(evidence.auditId, String(logs[0]._id));
     const foreign = await account(await Organization.create({ name: 'Other org' }), 'ORG_ADMIN');
     assert.deepEqual((await request(foreign, endpoint, 200)).data, { records: [], projects: [], periods: [] });
+    const auditPath = '/admin/audit-logs?actionType=OFFSET_RETIRED';
+    await request(actor, auditPath, 403);
+    assert.deepEqual((await request(foreign, auditPath, 200)).data, []);
+    const [event] = (await request(auditor, auditPath, 200)).data;
+    assert.equal(event._id, evidence.auditId);
+    assert.equal(event.actorId, actor.id);
+    assert.equal(event.treasury.simulated, true);
+    assert.equal(event.treasury.projectCode, receipt.projectSnapshot.projectCode);
+    assert.equal(event.treasury.certificateSerial, receipt.certificateSerial);
+    assert.equal(event.treasury.retirementCode, receipt.retirementCode);
+    assert.deepEqual(event.treasury.before, { availableTonnes: 3200, spentAmount: 0,
+      remainingAmount: 1500000, remainingFootprint: 420.5 });
+    assert.deepEqual(event.treasury.after, { availableTonnes: 3150, spentAmount: 57500,
+      remainingAmount: 1442500, remainingFootprint: 370.5 });
+    assert.doesNotMatch(JSON.stringify(event), /Snapshot":\{|beneficiaryName|retirementReason|requestDigest|requestId|ipAddress|userAgent/);
     await request(foreign, endpoint + '?organizationId=' + org.id, 403);
     for (const invalid of ['page=0', 'limit=101', 'projectId=bad', 'reportingPeriod=latest']) {
       await request(actor, endpoint + '?' + invalid, 400);
