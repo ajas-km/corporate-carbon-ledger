@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { forbidden, notFound } from '../middleware/access.js';
 import { ApiError } from '../middleware/http.js';
@@ -14,7 +16,7 @@ export function userView(user) {
   return { id, fullName, email, organizationId, role, status, lastLoginAt, mustChangePassword, accessVersion: user.__v ?? 0 };
 }
 
-export async function updateAccess(actor, scope, id, changes, sessionVersion) {
+function accessTransaction(actor, scope, sessionVersion, operation) {
   return mongoose.connection.transaction(async session => {
     // Serialize access changes in this workspace. A count alone permits concurrent
     // transactions to each remove a different administrator from the same snapshot.
@@ -25,15 +27,25 @@ export async function updateAccess(actor, scope, id, changes, sessionVersion) {
     const current = await User.findOne({ _id: actor.id, organizationId: actor.organizationId,
       role: actor.role, status: 'ACTIVE', mustChangePassword: false, sessionVersion }).session(session);
     if (!current) throw forbidden();
+    return operation(session, org);
+  });
+}
+
+function checkVersion(target, version) {
+  if ((target.__v ?? 0) !== version) {
+    throw new ApiError(409, 'STALE_ACCESS', 'Access changed since you opened this list. Refresh users and review the latest access.');
+  }
+}
+
+export async function updateAccess(actor, scope, id, changes, sessionVersion) {
+  return accessTransaction(actor, scope, sessionVersion, async (session, org) => {
     const target = await User.findOne({ _id: id, organizationId: org._id }).session(session);
     if (!target) throw notFound();
     if (changes.role === 'SYSTEM_ADMIN') throw forbidden();
     if (target.role === 'SYSTEM_ADMIN' &&
       (actor.role !== 'SYSTEM_ADMIN' || !org.isPlatformOrg)) throw forbidden();
     if (target.status === 'INVITED') throw forbidden();
-    if ((target.__v ?? 0) !== changes.accessVersion) {
-      throw new ApiError(409, 'STALE_ACCESS', 'Access changed since you opened this list. Refresh users and review the latest access.');
-    }
+    checkVersion(target, changes.accessVersion);
 
     const before = { role: target.role, status: target.status };
     const after = { role: changes.role ?? target.role, status: changes.status ?? target.status };
@@ -57,5 +69,38 @@ export async function updateAccess(actor, scope, id, changes, sessionVersion) {
       reason: changes.reason,
     }).save({ session });
     return userView(target);
+  });
+}
+
+export async function issueTemporaryPassword(actor, scope, sessionVersion, input, targetId = null) {
+  if (input.role === 'SYSTEM_ADMIN' || targetId === actor.id) throw forbidden();
+  // Hash outside the retriable transaction. Only return the secret after commit.
+  const temporaryPassword = 'T9' + randomBytes(18).toString('base64url');
+  const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+  return accessTransaction(actor, scope, sessionVersion, async (session, org) => {
+    if (org.status !== 'ACTIVE') throw forbidden();
+    let target;
+    let beforeSnapshot = null;
+    if (targetId) {
+      target = await User.findOne({ _id: targetId, organizationId: org._id }).session(session);
+      if (!target) throw notFound();
+      if (target.role === 'SYSTEM_ADMIN' || target.status !== 'ACTIVE') throw forbidden();
+      checkVersion(target, input.accessVersion);
+      beforeSnapshot = { mustChangePassword: target.mustChangePassword };
+      target.sessionVersion += 1;
+      target.increment();
+    } else {
+      target = new User({ organizationId: org._id, fullName: input.fullName, email: input.email, role: input.role });
+    }
+    target.passwordHash = passwordHash;
+    target.mustChangePassword = true;
+    await target.save({ session });
+    await new AuditLog({
+      organizationId: org._id, actorId: actor.id, actorRole: actor.role,
+      actionType: targetId ? 'TEMPORARY_PASSWORD_REISSUED' : 'USER_PROVISIONED',
+      targetCollection: 'users', targetId: target.id, reason: input.reason, beforeSnapshot,
+      afterSnapshot: { role: target.role, status: target.status, mustChangePassword: true },
+    }).save({ session });
+    return { user: userView(target), temporaryPassword };
   });
 }

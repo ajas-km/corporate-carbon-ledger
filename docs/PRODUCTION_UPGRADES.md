@@ -95,3 +95,7 @@ D63-B keeps escalation in the local app with documented human follow-up. Before 
 ## User access administration
 
 The local editor uses the existing user document version and an explicit organization ID for cross-tenant system administrators. Before production, assess stronger reauthentication for privilege changes, alerts to affected users and access review retention. Keep privileged grants controlled. Never include credentials in rationale. Current sessions resolve live roles and suspended sessions cannot resume after reactivation.
+
+## Phase 1E Step 3 · Temporary credentials
+
+The local implementation uses manual handoff with mandatory replacement. The initial response is the only disclosure. No email delivery, separate temporary-password expiry or identity verification service is implemented. Until replaced, reissued or suspended, a temporary password can authenticate a restricted session. Before deployment, replace manual transfer with verified invitations and time-limited recovery, define administrator recovery safeguards and review privileged action notifications. Keep secrets out of logs and evidence.

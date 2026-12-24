@@ -45,7 +45,8 @@ test('role and tenant boundaries on the local replica set', async t => {
     });
     const json = await response.json();
     if (status) assert.equal(response.status, status, path + ' ' + json.error?.code);
-    return { ...json, status: response.status };
+    return { ...json, status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0],
+      cache: response.headers.get('cache-control') };
   }
   const change = (fields, accessVersion = 0) => ({
     confirmed: true, reason: 'Quarterly access review', accessVersion, ...fields,
@@ -274,6 +275,76 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal((await request(finance, '/analytics/overview', 200)).data.greenTreasury.remainingBudget, 0.01);
     const exact = await request(admin, budgetPath, 200, 'PATCH', { ...initial, allocatedAmount: 20.11 });
     assert.equal(exact.data.remainingAmount, 0);
+  });
+  const createPath = '/admin/users';
+  const person = { fullName: 'New employee', email: 'Employee@example.org', role: 'TREASURY_MANAGER' };
+  await t.test('employee creation validates scope, roles, duplicate email and server-generated credentials', async () => {
+    const activeAnalyst = await account(a, 'SUSTAINABILITY_ANALYST');
+    for (const actor of [finance, activeAnalyst, auditor]) await request(actor, createPath, 403, 'POST', person);
+    await request(admin, createPath, 403, 'POST', { ...person, organizationId: b.id });
+    await request(system, createPath, 403, 'POST', { ...person, role: 'SYSTEM_ADMIN' });
+    for (const fields of [{ fullName: ' ' }, { role: 'INVALID' }, { email: 'bad' }, { temporaryPassword: 'invalid' },
+      { passwordHash: 'invalid' }, { mustChangePassword: false }]) {
+      await request(admin, createPath, 400, 'POST', { ...person, ...fields });
+    }
+    const created = await request(system, createPath, 201, 'POST', { ...person, organizationId: a.id });
+    assert.equal(created.cache, 'no-store');
+    assert.equal(created.data.user.organizationId, a.id);
+    assert.equal(created.data.user.email, person.email.toLowerCase());
+    assert.equal(created.data.user.mustChangePassword, true);
+    assert.ok(!created.cookie);
+    await request(admin, createPath, 409, 'POST', { ...person, email: person.email.toLowerCase() });
+    const event = await AuditLog.findOne({ targetId: created.data.user.id });
+    assert.equal(event.actorId.toString(), system.id);
+    assert.equal(event.actionType, 'USER_PROVISIONED');
+    assert.ok(!JSON.stringify(event).includes(created.data.temporaryPassword));
+  });
+  await t.test('temporary login, replacement, concurrent reissue, invalidation and privacy', async () => {
+    const email = 'onboarding@example.org';
+    const { data: { user, temporaryPassword } } = await request(admin, createPath, 201, 'POST', { ...person, email });
+    const reset = createPath + '/' + user.id + '/reset-password';
+    const signIn = (password, status) => request(null, '/auth/login', status, 'POST', { email, password });
+    const initial = await signIn(temporaryPassword, 200);
+    assert.deepEqual(initial.data.permissions, []);
+    assert.equal((await request(initial, '/org/current', 403)).error.code, 'PASSWORD_CHANGE_REQUIRED');
+    const replacement = 'New9' + randomUUID();
+    const session = await request(initial, '/auth/change-password', 200, 'POST',
+      { currentPassword: temporaryPassword, newPassword: replacement });
+    await signIn(temporaryPassword, 401);
+    await request(session, '/org/current', 200);
+    await request(admin, reset, 409, 'POST', change({}));
+    const input = change({}, 1);
+    await request(admin, reset, 400, 'POST', { ...input, reason: ' ' });
+    await request(admin, reset, 400, 'POST', { ...input, confirmed: false });
+    await request(admin, createPath + '/' + admin.id + '/reset-password', 403, 'POST', input);
+    await request(admin, createPath + '/' + other.id + '/reset-password', 404, 'POST', input);
+    await request(finance, reset, 403, 'POST', input);
+    const results = await Promise.all([1, 2].map(() => request(admin, reset, null, 'POST', input)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+    const next = results.find(r => r.status === 200).data.temporaryPassword;
+    await request(session, '/org/current', 401);
+    await signIn(replacement, 401);
+    const pending = await signIn(next, 200);
+    assert.equal(pending.data.user.mustChangePassword, true);
+    await request(pending, createPath, 403);
+    const logs = await AuditLog.find({ targetId: user.id }).lean();
+    assert.equal(logs.filter(log => log.actionType === 'TEMPORARY_PASSWORD_REISSUED').length, 1);
+    const evidence = JSON.stringify([logs, (await request(admin, createPath, 200)).data,
+      (await request(auditor, '/admin/audit-logs', 200)).data]);
+    for (const secret of [temporaryPassword, next, replacement, 'passwordHash', 'sessionVersion']) {
+      assert.ok(!evidence.includes(secret));
+    }
+    await request(admin, createPath + '/' + user.id, 200, 'PATCH', change({ status: 'SUSPENDED' }, 2));
+    await request(admin, reset, 403, 'POST', change({}, 3));
+  });
+  await t.test('failed audit rolls back provisioning and reissue', async t => {
+    const before = await User.findById(finance.id).select('+passwordHash').lean();
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    const email = 'rollback@example.org';
+    await request(admin, createPath, 500, 'POST', { ...person, email });
+    assert.equal(await User.countDocuments({ email }), 0);
+    await request(admin, createPath + '/' + finance.id + '/reset-password', 500, 'POST', change({}));
+    assert.deepEqual(await User.findById(finance.id).select('+passwordHash').lean(), before);
   });
   await t.test('failed audit rolls back allocation', async t => {
     t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });

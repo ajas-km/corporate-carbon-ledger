@@ -457,3 +457,11 @@ Owner verified Step 1. Commit `28eb2fc1dc0513c956fd2c7da740d476c3566eed` matched
 - `npm --prefix backend run preview:access -- --rehearse` passed 1/1 for both isolated administrator sessions. Owner verification is separate.
 
 [Step 2 verification](PHASE_1E_VERIFICATION.md) passed owner review. Owner authorized commit, push and Step 3 only.
+
+## Phase 1E Step 3 — Employee provisioning and reissue
+
+Owner verified Step 2. Commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` pushed and verified against the remote feature tip. Step 3 only authorized. Reviewed the installed Next.js client directive and CSS Modules guidance. Implemented scoped user creation and confirmed credential reissue, one-time handoff, safe audit presentation and separate preview sessions.
+
+- `npm --prefix backend test` passed 53/53. First database run reused an invalidated analyst session and received 401. Used a fresh active analyst for the 403 permission check. Rerun of `npm --prefix backend run test:db` passed 67/67 without skips. Three 10,000-row uploads under 5 s, median 988.6 ms. Overview p95 84.3 ms on 30,022 rows.
+- `npm --prefix frontend run typecheck` passed. `npm --prefix backend run test:provision` and `npm --prefix backend run test:browser` each passed 1/1 with isolated production builds and Edge. No regular demo records or credentials changed.
+- Owner verified Step 3 and authorized commit, push and Step 4 only.

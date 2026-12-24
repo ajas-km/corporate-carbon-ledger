@@ -17,6 +17,8 @@
     "test:browser": "node --test integration/phase1a.browser.js",
     "preview:admin": "node integration/phase1a.browser.js --preview-admin",
     "preview:access": "node integration/phase1a.browser.js --preview-access",
+    "preview:provision": "node integration/phase1a.browser.js --preview-provision",
+    "test:provision": "node integration/phase1a.browser.js --preview-provision --rehearse",
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",
     "seed": "npm run seed:admin && npm run seed:catalog",

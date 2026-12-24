@@ -16,8 +16,8 @@ import { roles, period } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
 import { success } from '../middleware/http.js';
-import { updateAccess, userView } from '../services/access.js';
-import { validate } from '../validators/auth.js';
+import { issueTemporaryPassword, updateAccess, userView } from '../services/access.js';
+import { registerSchema, validate } from '../validators/auth.js';
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i);
 const pagination = z.strictObject({
@@ -30,10 +30,15 @@ const auditQuery = pagination.extend({
   targetCollection: z.string().trim().max(60).optional(),
   from: z.string().pipe(z.coerce.date()).optional(), to: z.string().pipe(z.coerce.date()).optional(),
 });
-const edit = z.strictObject({
+const reissue = z.strictObject({
   confirmed: z.literal(true),
   reason: z.string().trim().min(1, 'Enter a reason for this access change.').max(500),
   accessVersion: z.int().nonnegative(),
+});
+const provision = registerSchema.pick({ fullName: true, email: true }).extend({
+  role: z.enum(roles), organizationId: id.optional(),
+});
+const edit = reissue.extend({
   role: z.enum(roles).optional(), status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
 }).refine(data => data.role || data.status, 'Provide a role or status.');
 
@@ -146,4 +151,12 @@ business.patch('/admin/projects/:projectId', authorize('projects.manage'));
 business.get('/admin/mapping-rules', authorize('rules.manage'));
 business.post('/admin/mapping-rules', authorize('rules.manage'));
 business.patch('/admin/mapping-rules/:ruleId', authorize('rules.manage'));
-business.post('/admin/users', authorize('users.manage'));
+business.post('/admin/users', authorize('users.manage'), async (req, res) => {
+  const input = validate(provision, req.body);
+  success(req, res, await issueTemporaryPassword(req.identity.user, req.scope, req.sessionVersion, input), 201);
+});
+business.post('/admin/users/:userId/reset-password', authorize('users.manage'), async (req, res) => {
+  const input = validate(reissue, req.body);
+  success(req, res, await issueTemporaryPassword(req.identity.user, req.scope, req.sessionVersion, input,
+    objectId(req.params.userId)));
+});

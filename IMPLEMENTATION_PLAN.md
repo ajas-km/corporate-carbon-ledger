@@ -170,7 +170,7 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 
 1. Administration navigation and permission foundation — [owner verified](docs/PHASE_1E_VERIFICATION.md).
 2. Existing user access management — owner verified.
-3. Employee provisioning and temporary password reissue.
+3. Employee provisioning and temporary password reissue — owner verified.
 4. Organization management and suspension.
 5. Organization reporting preferences.
 6. Emission factor registry and versioning API.

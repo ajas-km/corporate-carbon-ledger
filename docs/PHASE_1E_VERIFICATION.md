@@ -26,3 +26,12 @@ Local work on top of verified origin commit `28eb2fc`. [Manual walkthrough](../R
 - D61 — current tenant by default. System administrators can explicitly enter an organization ID for users and audit only. The organization directory remains Step 4. Business pages remain scoped to the signed-in workspace.
 - Integration coverage includes concurrent suspensions, stale access, foreign IDs, temporary sessions, suspended and invalidated cookies, rollback after injected audit failure and unchanged retries at the current version. Edge checked a second session with an outdated edit, cancellation, role/status updates, last-admin denial, audit display and narrow-screen system scope switching.
 - All automated checks passed after test harness corrections documented in RUN_LOG. Owner verified and authorized commit and push.
+
+## Step 3 · Employee provisioning and reissue
+
+On top of verified Step 2 commit `07362bf`. [Owner walkthrough](../README.md#phase-1e-step-3--employee-provisioning) passed. D5, D51, D52, D60 and D61 govern S14 FR-ADM-04, S23 PR-ACC-05, S38 FR-OAD-01 and E5/E24 user administration.
+
+- The server generates credentials, hashes them with bcrypt and returns a secret only with a successful creation or reissue. Only scoped administrators may act. The administrator session stays separate. No schema migration or email delivery.
+- Reissue requires a current access version, confirmation and reason. It invalidates old credentials and sessions. Password replacement advances the version so stale administrator actions cannot overwrite it. Reissue excludes self, system administrators and inactive accounts. System administrator grants stay seed-controlled.
+- Database tests covered scope and permission denials, case-insensitive duplicates, unexpected credential fields, mandatory replacement, rejected old credentials, race handling, secret exclusion and audit rollback. Existing identity and role restrictions remain in effect.
+- The separate Edge exercise used isolated employee and administrator contexts, checked the forced screen across navigation, successful replacement, cancelled and confirmed reissue, phone-width dialog, session invalidation and audit output. The full operational regression also passed. See [run log](RUN_LOG.md).

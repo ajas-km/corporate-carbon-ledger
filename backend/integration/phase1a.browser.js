@@ -1,4 +1,5 @@
 import { accessibility, treasuryLayout } from './phase1c.accessibility.js';
+import { provisionWalkthrough } from './phase1e.provision.js';
 import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -137,6 +138,10 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    if (process.argv.includes('--preview-provision')) {
+      await provisionWalkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
+      return;
+    }
     const owner = await models.User.findOne({ email: 'owner@example.org' });
     const employee = await models.User.create({ role: 'SUSTAINABILITY_ANALYST', fullName: 'Alex Morgan',
       email: 'alex@example.org', passwordHash: await bcrypt.hash(randomUUID(), 10),

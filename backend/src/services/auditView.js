@@ -8,6 +8,7 @@ const balances = [...new Set([...budget, ...retirement])];
 export const auditFields = [
   'organizationId actorId actorRole actionType targetCollection targetId createdAt',
   'reason beforeSnapshot.role beforeSnapshot.status afterSnapshot.role afterSnapshot.status',
+  'beforeSnapshot.mustChangePassword afterSnapshot.mustChangePassword',
   ...balances.map(key => 'beforeSnapshot.' + key),
   ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
   'afterSnapshot.projectSnapshot.projectCode',
@@ -20,6 +21,9 @@ function pick(snapshot, fields) {
 
 export function auditView(event) {
   const { beforeSnapshot: before, afterSnapshot: after, reason, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'users' && ['USER_PROVISIONED', 'TEMPORARY_PASSWORD_REISSUED'].includes(entry.actionType)) {
+    return { ...entry, provisioning: { ...pick(after, ['role', 'status', 'mustChangePassword']), reason } };
+  }
   if (entry.actionType === 'USER_ACCESS_UPDATED' && entry.targetCollection === 'users') {
     const keys = ['role', 'status'];
     return { ...entry, access: { before: pick(before, keys), after: pick(after, keys), reason } };

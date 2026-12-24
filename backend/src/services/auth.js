@@ -95,6 +95,7 @@ export async function changePassword(id, version, { currentPassword, newPassword
     user.passwordHash = passwordHash;
     user.mustChangePassword = false;
     user.sessionVersion += 1;
+    user.increment(); // Invalidate any pending administrator password reissue.
     await user.save({ session });
     const identity = profile(user, org);
     await audit(session, user, 'PASSWORD_CHANGED', before, { mustChangePassword: false });

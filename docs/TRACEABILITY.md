@@ -93,7 +93,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | Pending |
 | S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | Pending |
 | S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | Pending |
-| S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | [Step 2 existing user changes](PHASE_1E_VERIFICATION.md), broader coverage pending |
+| S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S14 | FR-ADM-05 | P1 | 1E | Inspect change history → scoped immutable events show before and after | Pending |
 
 ## Role and workflow stories
@@ -136,7 +136,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S23 | PR-ACC-02 | P0 | 1A | Switch tenant identifiers → data, actions and reports stay scoped | Pending |
 | S23 | PR-ACC-03 | P0 | 1A | Attempt restricted action → useful denial without sensitive detail | Pending |
 | S23 | PR-ACC-04 | P0 | 1A | Suspend or demote final administrator → blocked | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |
-| S23 | PR-ACC-05 | P1 | 1E | Provision, activate and suspend tenant users → scoped roles and audited changes | [Step 2 existing user changes](PHASE_1E_VERIFICATION.md), broader coverage pending |
+| S23 | PR-ACC-05 | P1 | 1E | Provision, activate and suspend tenant users → scoped roles and audited changes | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S23 | PR-LED-01 | P0 | 1B | Submit supported ledger for a period → see scoped batch | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S23 | PR-LED-02 | P0 | 1B | Supply invalid required field → identify row and correction | Step 8 HTTP validation passed |
 | S23 | PR-LED-03 | P0 | 1B | Mix row outcomes → show each status separately | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
@@ -251,7 +251,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
 | S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | Pending |
 | S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | Pending |
-| S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Step 2 existing user changes](PHASE_1E_VERIFICATION.md), broader coverage pending |
+| S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | Pending |
 | S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | Pending |
 | S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | Pending |
@@ -310,7 +310,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S45 | PR-SEC-03 | P0 | 1A | Sign out → clear session and show confirmation | Pending |
 | S45 | PR-SEC-04 | P0 | 1A | Disable account → clear access notice | Pending |
 | S45 | PR-SEC-05 | P0 | 1A | Inspect lists and errors → minimize sensitive fields | Pending |
-| S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | Pending |
+| S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | [Access and credential events](PHASE_1E_VERIFICATION.md), full audit review pending |
 | S46 | PR-SEC-07 | P1 | 1E | Review memberships → roles and active status visible | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Step 9 implemented and owner verified |
 | S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |

@@ -1,8 +1,12 @@
 # Project handoff
 
+## Phase 1E · Step 3 owner verified
+
+Step 2 commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` matched the remote Phase 1E branch. Step 3 was manually verified on `feat/phase-1e-admin-acceptance`. Use the README Step 3 walkthrough and `npm --prefix backend run preview:provision` with disposable accounts. Never put credentials in the handoff. Owner authorized Step 3 commit and push followed by Step 4 only. TC-14 and TC-08 remain open.
+
 ## Phase 1E · Step 2 owner verified
 
-Step 1 pushed and verified on origin at `28eb2fc1dc0513c956fd2c7da740d476c3566eed`. Step 2 was manually verified on `feat/phase-1e-admin-acceptance`. Preserve all changes including untracked AccessEditor.tsx and AccessEditor.module.css. Use the README Step 2 walkthrough with `npm --prefix backend run preview:access`. Owner authorized Step 2 commit and push followed by Step 3 only. No regular demo changes.
+Step 1 pushed and verified on origin at `28eb2fc1dc0513c956fd2c7da740d476c3566eed`. Step 2 was manually verified on `feat/phase-1e-admin-acceptance`. The access editor and styles are included in the Step 2 commit. Use the README Step 2 walkthrough with `npm --prefix backend run preview:access`. Owner authorized Step 2 commit and push followed by Step 3 only. No regular demo changes.
 
 ## Phase 1E · Step 1 owner verified
 

@@ -1,4 +1,5 @@
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
+import ProvisionUser from './ProvisionUser';
 import AccessEditor, { type Member, roleNames as roles } from './AccessEditor';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
@@ -11,6 +12,7 @@ type Event = {
   actorId: string; actorRole: string;
   targetId: string;
   access?: { before: Partial<Member>; after: Partial<Member>; reason?: string };
+  provisioning?: { role: string; status: string; reason?: string };
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -56,6 +58,10 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
   const [pages, setPages] = useState(0);
   const [rows, setRows] = useState<(Member | Event)[]>();
   const [error, setError] = useState('');
+  function refreshMembers() {
+    setNotice('');
+    refresh(v => v + 1);
+  }
   useEffect(() => {
     const controller = new AbortController();
     setRows(undefined);
@@ -75,7 +81,9 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
   return <section className="panel" aria-label={label}>
     {resource === 'users' && <div className="record">
       <b>{tenant ? 'Organization ' + tenant : identity.organization.name}</b>
-      <button onClick={() => { setNotice(''); refresh(v => v + 1); }}>Refresh users</button>
+      <button onClick={refreshMembers}>Refresh users</button>
+      <ProvisionUser tenant={tenant} organization={tenant || identity.organization.name}
+        refresh={() => { setPage(1); refreshMembers(); }}/>
     </div>}
     {notice && <p role="status">{notice}</p>}
     {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? 'No records yet.' :
@@ -84,6 +92,9 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
           <small>Last login · {row.lastLoginAt ? new Date(row.lastLoginAt).toLocaleString() : 'Never'}</small>
           {row.mustChangePassword && <small>Password change required</small>}</div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
+        {row.status === 'ACTIVE' && row.role !== 'SYSTEM_ADMIN' && row.id !== identity.user.id &&
+          <ProvisionUser tenant={tenant} organization={tenant || identity.organization.name}
+            member={row} refresh={refreshMembers}/>}
         {row.status !== 'INVITED' && (row.role !== 'SYSTEM_ADMIN' || identity.user.role === 'SYSTEM_ADMIN') &&
           <AccessEditor member={row} tenant={tenant} organization={tenant || identity.organization.name}
             self={row.id === identity.user.id} saved={updated => {
@@ -94,6 +105,11 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
       </div> : row.treasury ? <TreasuryAudit key={row._id} change={row.treasury} id={row._id}
         actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
         <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
+          {row.provisioning && <>
+            <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
+            <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
+            {row.provisioning.reason && <small>Reason · {row.provisioning.reason}</small>}
+          </>}
           {row.access && <>
             <small>Account {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{[row.access.before, row.access.after].map(state =>
