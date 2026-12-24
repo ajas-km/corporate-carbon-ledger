@@ -434,3 +434,15 @@ Owner verified 1D-R3. The remote feature branch matched 363338b. Added six produ
 ## Phase 1D post-review refresh
 
 Owner verified R4 at 0ace2e0. Updated draft PR #6 description and verified its head and draft status. Closing a rejected confirmation now refreshes Treasury, including after recalculation. TypeScript and the production Edge suite passed. Tested Cancel after an allocation change and Escape after a footprint correction. The owner verified the refresh fix and authorized commit, push and squash merge of PR #6. Phase 1E awaits separate approval.
+
+## Phase 1E Step 1 — Administration navigation and permissions
+
+Verified remote main and local main at e2eae6c, then created feat/phase-1e-admin-acceptance. Owner approved D50–D64 and Step 1 only. Read installed Next.js client boundary and CSS guidance. Reused the scoped Team and Audit history views under Administration and added permission definitions for later resources.
+
+- `npm --prefix backend test` passed 53/53.
+- `node --test backend/integration/access.test.js` passed 14/14 including the five-role directory matrix on a disposable replica-set database.
+- `npm --prefix frontend run typecheck` passed.
+- `npm --prefix backend run test:browser` passed 1/1 including isolated production build, Next.js proxy, Edge desktop/mobile, reporting and Treasury regression.
+- `npm --prefix backend run preview:admin -- --rehearse` passed 1/1 after adding the headless walkthrough check. All five preview sessions opened with the expected role. No regular demo data or credentials changed.
+
+[Verification](PHASE_1E_VERIFICATION.md) passed owner walkthrough. Owner authorized Step 1 commit and push followed by Step 2 only.

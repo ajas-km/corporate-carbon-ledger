@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. The owner verified all four corrections and the post-review refresh fix and approved [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) for squash merge. Phase 1E awaits approval. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. The owner verified all four corrections and the post-review refresh fix and approved [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) for squash merge. PR #6 was squash-merged at `e2eae6c`. Phase 1E Step 1 passed owner verification. See [Administration walkthrough](#phase-1e-step-1--administration-navigation). The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -85,7 +85,7 @@ Only system administrators can select another organization with the organization
 
 Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
 
-The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
+The protected overview shows the active organization and role. Administration contains Users & access and Audit history where permitted. Earlier walkthrough references to Team or Audit history now refer to these sections. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
 
 ## Database models
 
@@ -593,3 +593,15 @@ The automated browser suite also changes project terms, eligibility and invoice 
 ## Phase 1D post-review refresh check
 
 Use a fresh disposable preview and follow steps 1–3 of the 1D-R4 walkthrough above. After the first tab rejects the old quote, click Cancel. Without reloading or switching tabs, verify the first tab now shows INR 1,510,000 allocated, INR 312,000 spent and INR 1,198,000 available. Expect one existing receipt and 3,200 Sundarbans tonnes. No new retirement is needed. Close the second tab first, then the original preview.
+
+## Phase 1E Step 1 — Administration navigation
+
+With Docker MongoDB running, use `npm --prefix backend run preview:admin` from the repository root. It builds a separate production frontend, starts a temporary API and uses a disposable replica-set database. No regular account or password is needed. Keep the terminal running. Close each preview window to advance. Allow time for automated fixture setup between windows and wait for the command to finish cleanup.
+
+1. **Organization administrator** — Open Administration. Users & access shows the Fixture Industries owner. Switch to Audit history and find USER REGISTERED. Use Tab and Enter to return to Users & access. Verify the active section and organization are clear.
+2. **System administrator** — Verify the platform account list and seed audit activity. The tenant owner must be absent. Narrow the window and switch sections again.
+3. **Auditor** — Administration opens directly to Audit history. No user directory or management controls appear.
+4. **Treasury manager** and **sustainability analyst** — Each should have no Administration, Team or Audit history sidebar entry. Check Overview, Ledger, Treasury, Reports and My account remain reachable.
+5. For both administrators check that leaving Administration and returning opens Users & access again. No separate Team or Audit history sidebar links, future sections or editing controls should appear.
+
+Record owner results separately from automated checks. See [Phase 1E verification](docs/PHASE_1E_VERIFICATION.md).

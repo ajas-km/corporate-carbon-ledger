@@ -45,7 +45,7 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica set', async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -90,6 +90,24 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     const click = name => page.getByRole('button', { name, exact: true }).click();
     const heading = name => page.getByRole('heading', { name, exact: true }).waitFor();
     const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const manualAdmin = process.argv.includes('--preview-admin');
+    async function previewRole() {
+      if (!manualAdmin) return;
+      const rehearsal = process.argv.includes('--rehearse');
+      const preview = await chromium.launch({ channel: 'msedge', headless: rehearsal });
+      try {
+        const view = await preview.newPage({ baseURL: origin, viewport: null,
+          storageState: await page.context().storageState() });
+        await view.goto('/dashboard');
+        await view.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+        const role = await page.locator('.top span').innerText();
+        assert.equal(await view.locator('.top span').innerText(), role);
+        t.diagnostic('Administration preview opened for ' + role);
+        if (!rehearsal) await view.waitForEvent('close', { timeout: 0 });
+      } finally {
+        await preview.close();
+      }
+    }
     const signIn = async (email, secret) => {
       await fill('email', email);
       await fill('password', secret);
@@ -118,6 +136,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    await previewRole();
     await click('Treasury');
     const catalog = page.getByRole('region', { name: 'Simulated project catalog' });
     await catalog.getByText('3 projects', { exact: true }).waitFor();
@@ -161,6 +180,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await page.getByText('Budget saved.').waitFor();
     await page.getByText(/5,00,000.25/).first().waitFor();
     await fits();
+    await click('Administration');
     await click('Audit history');
     const budgetEvent = page.locator('details').filter({ hasText: 'Simulated budget update' }).first();
     await budgetEvent.locator('summary').press('Enter');
@@ -476,11 +496,16 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     } finally {
       await walkthrough.close();
     }
-    await click('Team');
+    await click('Administration');
+    await heading('Administration');
+    await page.getByRole('button', { name: 'Users & access', pressed: true }).waitFor();
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
     await click('Audit history');
     await page.getByText('USER REGISTERED').waitFor();
+    await page.getByRole('button', { name: 'Users & access' }).press('Enter');
+    await page.getByText('owner@example.org').waitFor();
+    assert.equal(await page.getByText('USER REGISTERED').count(), 0);
     await signOut();
     await page.goto('/dashboard');
     await heading('Welcome back');
@@ -501,8 +526,13 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await fill('confirm', updated);
     await click('Update password');
     await heading('Overview');
-    await click('Team');
+    await previewRole();
+    await click('Administration');
     await page.getByText(adminEmail).waitFor();
+    await fits();
+    await click('Audit history');
+    await page.getByRole('region', { name: 'Audit history' }).getByText('SEED CREATED').first().waitFor();
+    await fits();
     await signOut();
     await signIn(adminEmail, password);
     await page.getByText('Email or password is incorrect.').waitFor();
@@ -537,8 +567,13 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
         if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview-mobile.png'), fullPage: true });
       }
       const nav = await page.locator('nav').innerText();
-      assert.ok(!nav.includes('Team'));
-      assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
+      assert.ok(!nav.includes('Team') && !nav.includes('Audit history'));
+      assert.equal(nav.includes('Administration'), role === 'AUDITOR_VIEWER');
+      await previewRole();
+      if (manualAdmin) {
+        await signOut();
+        continue;
+      }
       await click('Treasury');
       await heading('Green treasury budget');
       await catalog.getByText('3 projects', { exact: true }).waitFor();
@@ -604,8 +639,11 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
         await fits();
         await click('Close');
         await fits();
-        await click('Audit history');
+        await click('Administration');
+        await heading('Audit history');
+        assert.equal(await page.getByRole('button', { name: 'Users & access' }).count(), 0);
         await page.getByText('USER REGISTERED').waitFor();
+        await fits();
       } else {
         await click('Ledger');
         await chooseFile('transaction'.repeat(10) + '.csv');
@@ -678,6 +716,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
       await signOut();
       t.diagnostic(role + ' mobile permissions passed');
     }
+    if (manualAdmin) return;
     await signIn('auditor_viewer@example.org', password);
     await click('Compare periods');
     await heading('Contributors');
@@ -735,7 +774,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await saveReport(standard, 'CSV package (.zip)', 'carbon-standard-2026-Q3.zip');
     await saveReport(standard, 'Single CSV', 'carbon-standard-2026-Q3.csv');
     assert.equal(await reportEvents(), prior + 3);
-    await click('Audit history');
+    await click('Administration');
     await page.getByText('AUDIT REPORT GENERATED', { exact: true }).waitFor();
     await page.getByText(/2026-Q3 · RAW_MATERIALS_METALS · ZIP/).waitFor();
     await fits();
@@ -848,7 +887,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await catalog.getByText('3,150 tCO₂e').waitFor();
     await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
     await fits();
-    assert.equal(await page.getByRole('button', { name: 'Audit history' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Administration' }).count(), 0);
     await click('Overview');
     // The analyst added 0.75 tCO2e in bulk review after the manual preview fixture.
     const balance = page.getByRole('region', { name: 'Emissions balance' });
@@ -981,7 +1020,7 @@ test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica 
     await signOut();
     await signIn('auditor_viewer@example.org', password);
     await heading('Overview');
-    await click('Audit history');
+    await click('Administration');
     const auditEvent = page.locator('details').filter({ hasText: serial });
     await auditEvent.locator('summary').click();
     await auditEvent.getByText(serial, { exact: true }).waitFor();

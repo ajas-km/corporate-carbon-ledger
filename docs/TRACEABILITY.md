@@ -1,5 +1,7 @@
 # Phase 1 verification matrix
 
+[Phase 1E Step 1](PHASE_1E_VERIFICATION.md) provides partial PR-UX-01/02, PR-ACC-02/03, PR-SEC-07 and FR-OAD-04 evidence for permission-based navigation and scoped directory reads. Owner verified Step 1. Full administration acceptance remains open. TC-14 creation is due in Step 8 and TC-08 in Step 13.
+
 [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 passed for individual decisions. TC-18 export passed in Phase 1C Step 9. TC-14 requires the Phase 1E rule creation API.
 
 [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. TC-07 repeated successfully through simulated retirement in Phase 1D Step 9. [Step 10 evidence](PHASE_1D_VERIFICATION.md) covers TC-05/06/07/15/16, access isolation, exports, responsive layouts and performance. Owner verified Step 10.

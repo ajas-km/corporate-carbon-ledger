@@ -87,3 +87,7 @@ The local provider participates in the MongoDB transaction. Before integrating a
 ## Treasury reporting
 
 Before production, measure All time reconciliation with many populated periods and receipt histories. Preserve period-specific excess warnings and the distinction between a current budget and historical activity. Reconcile legacy receipts against independently verified historical metadata before relying on their catalog references.
+
+## Administration and review escalation
+
+D63-B keeps escalation in the local app with documented human follow-up. Before automated delivery, define notification recipients, ownership, delivery retries and privacy controls. Review identity recovery and privileged account provisioning separately before deployment. Step 1 only groups existing read views and defines permission names.

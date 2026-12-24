@@ -147,7 +147,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 7. Atomic retirement, retry protection and concurrency tests — owner verified.
 8. Execution UI, history and simulated receipts — owner verified.
 9. Analytics and exports including TC-07 — automated API verification passed, owner verified.
-10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 approved for squash merge. Phase 1E awaits approval.
+10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 squash-merged at `e2eae6c`. Phase 1E plan and D50–D64 approved.
 
 Phase completion checklist
 
@@ -165,6 +165,25 @@ Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. N
 4. 1D-R4 — Extended regression, full verification and documentation. Owner verified.
 
 ### 1E · Administration and local acceptance
+
+Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separate authorization, owner verification and approval before commit, push or advancement.
+
+1. Administration navigation and permission foundation — [owner verified](docs/PHASE_1E_VERIFICATION.md).
+2. Existing user access management.
+3. Employee provisioning and temporary password reissue.
+4. Organization management and suspension.
+5. Organization reporting preferences.
+6. Emission factor registry and versioning API.
+7. Factor administration UI.
+8. Mapping rule API and TC-14.
+9. Rule UI and explicit recalculation integration.
+10. Offset project administration API.
+11. Offset project UI and checkout regression.
+12. Platform configuration and governance indicators.
+13. Audit inspector and combined TC-08 evidence.
+14. Full local acceptance, traceability, demonstration and setup rehearsal.
+
+Remaining exit requirements
 
 - [ ] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
 

@@ -19,7 +19,26 @@ type Event = {
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
 
-function Directory({ members }: { members: boolean }) {
+const directories = [
+  { label: 'Users & access', permission: 'users.manage', resource: 'users' },
+  { label: 'Audit history', permission: 'audit.read', resource: 'audit-logs' },
+] as const;
+type DirectoryOption = typeof directories[number];
+
+function Administration({ sections }: { sections: DirectoryOption[] }) {
+  const [selected, select] = useState(sections[0].resource);
+  const active = sections.find(section => section.resource === selected) ?? sections[0];
+  return <>
+    {sections.length > 1 ? <div className="ledgerNav" role="group" aria-label="Administration sections">
+      {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
+        onClick={() => select(resource)}>{label}</button>)}
+    </div> : <h2>{active.label}</h2>}
+    <Directory key={active.resource} section={active}/>
+  </>;
+}
+
+function Directory({ section }: { section: DirectoryOption }) {
+  const { resource, label } = section;
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [rows, setRows] = useState<(Member | Event)[]>();
@@ -28,7 +47,6 @@ function Directory({ members }: { members: boolean }) {
     const controller = new AbortController();
     setRows(undefined);
     setError('');
-    const resource = members ? 'users' : 'audit-logs';
     api<(Member | Event)[]>('admin/' + resource + '?page=' + page, undefined, controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
@@ -40,9 +58,9 @@ function Directory({ members }: { members: boolean }) {
         else setError(message(err));
       });
     return () => controller.abort();
-  }, [members, page]);
-  return <section className="panel">
-    {error ? <p role="alert">{error}</p> : !rows ? 'Loading…' : !rows.length ? 'No records yet.' :
+  }, [resource, page]);
+  return <section className="panel" aria-label={label}>
+    {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? 'No records yet.' :
       rows.map(row => 'email' in row ? <div key={row.id} className="record">
         <div><b>{row.fullName}</b><small>{row.email}</small></div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
@@ -74,9 +92,10 @@ export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
+  const sections = directories.filter(section => allowed(section.permission));
   const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []),
-    ...(allowed('treasury.read') ? ['Treasury'] : []), ...(allowed('reports.export') ? ['Reports'] : []), ...(allowed('users.manage') ? ['Team'] : []),
-    ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
+    ...(allowed('treasury.read') ? ['Treasury'] : []), ...(allowed('reports.export') ? ['Reports'] : []),
+    ...(sections.length ? ['Administration'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
   const [reportPeriod, setReportPeriod] = useState('latest');
@@ -113,7 +132,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
           onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
-      </section> : <Directory key={tab} members={tab === 'Team'}/>}
+      </section> : tab === 'Administration' && sections.length > 0 ? <Administration sections={sections}/> : null}
       <footer>Local demo <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;

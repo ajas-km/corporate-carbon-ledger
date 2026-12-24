@@ -53,3 +53,25 @@ These decisions apply to the local demo. Track later changes in [Production upgr
 | D47-B | Snapshot project code, name, registry, type, country, vintage, price, currency, provider and fiscal year. | Retain references and support older receipts. |
 | D48-B | Preserve ledger corrections and historical retirements. | Warn on excess, floor remaining at zero and prevent further retirement while exhausted. Test concurrent corrections. |
 | D49-A | Show simulated receipts on screen and in existing applicable exports. | Defer separate PDF receipts. |
+
+## Phase 1E · approved options
+
+These choices govern future checkpoints. Approval of the plan does not authorize all steps.
+
+| ID | Decision | Implementation check |
+| --- | --- | --- |
+| D50-B | Group existing directories under Administration. | Show only implemented sections permitted by the session. |
+| D51-B | Generate initial and replacement temporary passwords for employees. | Confirm and audit reissue, invalidate old credentials and sessions, display once and require replacement. |
+| D52-B | Reserve system administrator creation and elevation for controlled seeding. | Reject UI and API grants, including platform promotions. Preserve last-admin protection. |
+| D53-B | Suspend and reactivate registered organizations with fresh authentication. | Protect the platform, invalidate sessions and retain records. Keep self-registration. Defer deletion and archival workflows. |
+| D54-B | Allow safe reporting preferences and profile metadata. | Lock country and base currency after dependent data exists. Keep historical batches and budget controls intact. |
+| D55-B | Publish new factor versions with explicit lifecycle controls. | Preserve basis, enforce D18 and never close a predecessor silently. |
+| D56-B | Show numeric priority and ordered rules. | Explain scope and deterministic tie breaking. |
+| D57-B | Apply changes prospectively with explicit recalculation. | Preserve D6 and D23 and link to existing batch controls. |
+| D58-B | Cap availability at issued tonnes less successful retirements. | Keep issuance and identity fixed. Serialize stock changes with retirement and preserve D43. |
+| D59-B | Allow only governed platform settings. | Default review warnings to 7 calendar days and upcoming factor notices to 30. Preserve fixed calculation and security policies. |
+| D60-B | Require confirmation and rationale for consequential changes. | Cover organization status, role/status, password reissue, factors, rules, catalog terms and material settings. Cancellation writes nothing. |
+| D61-B | Present event-specific safe evidence for explicit scopes. | Allow system platform or selected tenant investigations. Keep tenant audit scoped and business exports unchanged. |
+| D62-B | Use controlled, versioned disclosure wording. | Record applicability, provenance and unresolved methodology approvals. Preserve schema 1.3.0. |
+| D63-B | Show overdue work in the app and document human escalation. | Organization administrator follows up with sustainability reviewer then product lead. Defer automated delivery. |
+| D64-B | Perform comprehensive local acceptance. | Reconcile both PRDs, all 25 cases without skips, five roles, clean setup, performance, security, accessibility and owner walkthrough. |

@@ -5,9 +5,9 @@ import { permissionsFor } from '../src/config/permissions.js';
 const read = ['organization.read', 'ledger.read', 'analytics.read', 'reports.export', 'treasury.read'];
 const submit = [...read, 'ledger.upload', 'ledger.review', 'treasury.quote'];
 const finance = [...submit, 'treasury.budget', 'treasury.retire'];
-const manage = [...finance, 'ledger.recalculate', 'factors.read', 'rules.manage', 'users.manage', 'audit.read', 'audit.export'];
+const manage = [...finance, 'ledger.recalculate', 'factors.read', 'rules.manage', 'users.manage', 'audit.read', 'audit.export', 'reportingSettings.manage'];
 const expected = {
-  SYSTEM_ADMIN: [...manage, 'projects.manage', 'factors.manage'],
+  SYSTEM_ADMIN: [...manage, 'projects.manage', 'factors.manage', 'organizations.manage', 'platformSettings.manage'],
   ORG_ADMIN: manage,
   TREASURY_MANAGER: finance,
   SUSTAINABILITY_ANALYST: [...submit, 'ledger.recalculate'],

@@ -9,6 +9,9 @@ const contributors = [...treasury, 'SUSTAINABILITY_ANALYST'];
 // A missing permission always denies access. Session management is separate.
 const grants = {
   'organization.read': roles,
+  'organizations.manage': platform,
+  'reportingSettings.manage': admins,
+  'platformSettings.manage': platform,
   'ledger.read': roles,
   'ledger.upload': contributors,
   'ledger.review': contributors,

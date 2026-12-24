@@ -68,6 +68,13 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal((await request(temp, '/org/current', 403)).error.code, 'PASSWORD_CHANGE_REQUIRED');
     assert.deepEqual((await request(temp, '/auth/me', 200)).data.permissions, []);
   });
+  await t.test('Administration directories enforce permissions independently of navigation', async () => {
+    for (const actor of [system, admin, auditor, analyst, finance]) {
+      const manages = actor === system || actor === admin;
+      await request(actor, '/admin/users', manages ? 200 : 403);
+      await request(actor, '/admin/audit-logs', manages || actor === auditor ? 200 : 403);
+    }
+  });
   await t.test('TC-02 and quote denial from TC-18: unauthorized actions stop before writes', async () => {
     for (const actor of [analyst, auditor, admin]) {
       assert.equal((await request(actor, '/admin/emission-factors', 403, 'POST', {})).error.code, 'FORBIDDEN');

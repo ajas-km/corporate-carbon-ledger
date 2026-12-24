@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Step 1 owner verified
+
+GitHub confirmed PR #6 squash-merged at `e2eae6c0430372270344258b10f8203a84271c77`, tree identical to `7c701a4`. Local and remote main matched before branching. The owner approved D50-B through D64-B and the 14-step plan. Owner verified Step 1 and authorized its commit and push, then Step 2 only on `feat/phase-1e-admin-acceptance`, including the new [verification record](PHASE_1E_VERIFICATION.md). Use the README preview. Stop after Step 2 for owner verification. TC-14 and TC-08 remain open. Earlier pause instructions below are historical.
+
 ## Phase 1D · all four corrections owner verified
 
 All ten original checkpoints passed owner verification. [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was opened from `feat/phase-1d-green-treasury` at `c0ae989`. The owner approved four corrections, one at a time. 1D-R1 was owner verified and pushed at `1ad9119`. 1D-R2 was owner verified and pushed at `aa8ea16`. 1D-R3 was owner verified and pushed at `363338b`. The owner verified 1D-R4 and authorized commit, push and a second review. See the README two-tab walkthrough and [verification record](PHASE_1D_VERIFICATION.md). R4 was pushed at `0ace2e0`. The owner approved the two follow-ups. The PR description is updated. The owner verified the refresh fix and approved a squash merge into main. Check the linked PR for the final merge SHA. Verify the merged tree against the preserved feature tip. Stop before Phase 1E until the owner explicitly approves it. Preserve demo data and use disposable databases.
