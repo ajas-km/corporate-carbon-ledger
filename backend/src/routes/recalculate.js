@@ -97,6 +97,8 @@ export async function recalculate(req, res) {
       changedRows: changes.length, manualRows: rows.filter(manual).length, forceReclassify, reason };
     if (preview) return { ...impact, previewId: token };
     if (previewId && previewId !== token) throw stale();
+    // Share the retirement write boundary so a concurrent footprint change retries on a fresh snapshot.
+    await Organization.updateOne({ _id: org._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
     const audit = await new AuditLog({ ...scope, actorId: actor.id, actorRole: actor.role, actionType,
       targetCollection: 'ledger_batches', targetId: id,
       beforeSnapshot: { summary: impact.previous, status: batch.status },

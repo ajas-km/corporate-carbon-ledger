@@ -1,3 +1,8 @@
+import { auditFields, auditView } from '../services/auditView.js';
+import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
+import { previewQuote, quoteInput } from '../services/quote.js';
+import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
+import { budgetInput, budgetView, updateBudget } from '../services/budget.js';
 import { recalculate, recalculations } from './recalculate.js';
 import { review, bulkReview, history } from './review.js';
 import { batchDetail, listBatches, listTransactions, transactionDetail } from './ledgerViews.js';
@@ -47,6 +52,7 @@ export const business = Router();
 business.get('/org/current', authorize('organization.read'), async (req, res) => {
   const org = await Organization.findById(req.scope.organizationId).select('-__v').lean();
   if (!org) throw notFound();
+  org.greenTreasuryBudget = budgetView(org.greenTreasuryBudget);
   success(req, res, org);
 });
 business.get('/ledger/batches', authorize('ledger.read'), listBatches);
@@ -61,13 +67,7 @@ business.patch('/admin/users/:userId', authorize('users.manage'), async (req, re
   success(req, res, await updateAccess(req.identity.user, req.scope, objectId(req.params.userId), changes));
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
-  await list(req, res, AuditLog, auditQuery,
-    'organizationId actorId actorRole actionType targetCollection targetId createdAt ' +
-    'afterSnapshot.reportingPeriod afterSnapshot.format afterSnapshot.recordCount afterSnapshot.filters',
-    event => {
-      const { afterSnapshot, ...entry } = event.toJSON();
-      return entry.targetCollection === 'reports' ? { ...entry, report: afterSnapshot } : entry;
-    });
+  await list(req, res, AuditLog, auditQuery, auditFields, auditView);
 });
 
 business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);
@@ -103,8 +103,9 @@ for (const group of ['categories', 'vendors']) {
   });
 }
 
-// Install guards now. Until a feature ships, permitted requests fall through to the 404 handler.
-business.patch('/org/treasury-budget', authorize('treasury.budget'));
+business.patch('/org/treasury-budget', authorize('treasury.budget'), async (req, res) => {
+  success(req, res, await updateBudget(req.identity.user, req.scope, validate(budgetInput, req.body)));
+});
 
 business.get('/ledger/review-history', authorize('ledger.read'), history);
 business.post('/ledger/transactions/:txnId/review/preview', authorize('ledger.review'), review);
@@ -115,9 +116,25 @@ business.post('/ledger/transactions/bulk-review', authorize('ledger.review'), bu
 business.get('/analytics/export/preview', authorize('reports.export'), previewReport);
 business.get('/analytics/export', authorize('reports.export'), exportReport(false));
 business.get('/audit/export', authorize('audit.export'), exportReport(true));
-business.get(['/treasury/projects', '/treasury/retirements'], authorize('treasury.read'));
-business.post('/treasury/quotes', authorize('treasury.quote'));
-business.post('/treasury/retirements', authorize('treasury.retire'));
+business.get('/treasury/projects', authorize('treasury.read'), async (req, res) => {
+  success(req, res, await offsetProvider.listProjects(validate(projectFilters, req.query)));
+});
+const historyQuery = pagination.omit({ organizationId: true }).extend({
+  reportingPeriod: z.string().regex(period.match).optional(), projectId: id.optional(),
+}).refine(({ page, limit }) => Number.isSafeInteger(page * limit), 'Invalid page.');
+business.get('/treasury/retirements', authorize('treasury.read'), async (req, res) => {
+  const query = validate(historyQuery, req.query);
+  const { data, meta } = await retirementHistory(req.scope, query, req.identity.permissions.includes('audit.read'));
+  success(req, res, data, 200, meta);
+});
+business.post('/treasury/quotes', authorize('treasury.quote'), async (req, res) => {
+  success(req, res, await previewQuote(req.scope, validate(quoteInput, req.body)));
+});
+business.post('/treasury/retirements', authorize('treasury.retire'), async (req, res) => {
+  const input = validate(retirementInput, req.body);
+  const { receipt, replay } = await executeRetirement(req.identity.user, req.sessionVersion, req.scope, input);
+  success(req, res, receipt, replay ? 200 : 201);
+});
 business.get('/admin/emission-factors', authorize('factors.read'));
 business.post('/admin/emission-factors', authorize('factors.manage'));
 business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'));

@@ -1,0 +1,13 @@
+.root { display: grid; gap: 18px; overflow-wrap: anywhere; }
+.notice { background: #e2f2e9; border-left: 4px solid #006854; padding: 14px 18px; border-radius: 8px; }
+.row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.row button { padding: 10px 16px; border: 1px solid #98b7ab; border-radius: 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 12px; margin: 18px 0 0; }
+.grid div { background: #f3f7f5; padding: 18px; border-radius: 12px; }
+.grid .balance { background: #143e36; color: #e2ffbf; }
+.grid dt { font-size: 14px; }
+.grid dd { margin: 5px 0 0; font-size: clamp(18px, 2vw, 24px); font-weight: 650; font-variant-numeric: tabular-nums; }
+.root form { margin-top: 20px; border-top: 1px solid #dce7e0; }
+.root form button + button { margin-left: 12px; }
+.root p { font-size: 14px; }
+.root label { min-width: 0; }

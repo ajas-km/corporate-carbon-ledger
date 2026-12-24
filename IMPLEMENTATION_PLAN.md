@@ -136,11 +136,33 @@ Gate — TC-04, 07, 09, 18, 24. Repeat the auditor quote denial and require a su
 
 ### 1D · Green treasury
 
-- [ ] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
-- [ ] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
-- [ ] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.
+Approved sequence (D42–D49). Verify each checkpoint separately.
+
+1. Budget API and audited updates — implemented and owner verified.
+2. Treasury navigation and budget UI — owner verified.
+3. Local simulated provider and catalog API — owner verified.
+4. Catalog interface and filters — owner verified.
+5. Non-mutating quotes — owner verified.
+6. Preview and cancellation UI with execution disabled — owner verified.
+7. Atomic retirement, retry protection and concurrency tests — owner verified.
+8. Execution UI, history and simulated receipts — owner verified.
+9. Analytics and exports including TC-07 — automated API verification passed, owner verified.
+10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 approved for squash merge. Phase 1E awaits approval.
+
+Phase completion checklist
+
+- [x] Add fiscal budget controls, project filters and quote preview. Confirm that preview leaves inventory, budget and retirement records unchanged.
+- [x] Add explicit simulation confirmation and provider adapter. Recheck permissions, period footprint, budget, price and inventory at execution. Commit deductions, retirement and audit together or roll back.
+- [x] Build retirement history and simulated certificate detail. Refresh dashboard and exports. Verify gross stays fixed while simulated retired and remaining values change.
 
 Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. No overspend, excess retirement, negative inventory or partial writes.
+
+#### Approved Phase 1D PR corrections
+
+1. 1D-R1 — Quote project snapshot, latest populated fallback and quantity and beneficiary validation. Owner verified.
+2. 1D-R2 — Audit visibility and simulation labeling. Owner verified.
+3. 1D-R3 — Report offset coverage and consistent Treasury balances. Owner verified.
+4. 1D-R4 — Extended regression, full verification and documentation. Owner verified.
 
 ### 1E · Administration and local acceptance
 

@@ -1,3 +1,4 @@
+import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
 import dynamic from 'next/dynamic';
@@ -14,6 +15,7 @@ const roles: Record<string, string> = {
 type Member = { id: string; fullName: string; email: string; role: string; status: string };
 type Event = {
   actorId: string; actorRole: string;
+  treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
 
@@ -44,7 +46,8 @@ function Directory({ members }: { members: boolean }) {
       rows.map(row => 'email' in row ? <div key={row.id} className="record">
         <div><b>{row.fullName}</b><small>{row.email}</small></div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
-      </div> : <div key={row._id} className="record">
+      </div> : row.treasury ? <TreasuryAudit key={row._id} change={row.treasury} id={row._id}
+        actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
         <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
           {row.report && <>
             <small>{[row.report.reportingPeriod, row.report.filters?.mappedCategory, row.report.filters?.vendorKey,
@@ -63,6 +66,7 @@ function Directory({ members }: { members: boolean }) {
 
 type Props = { identity: Identity; signOut: () => Promise<void>; error: string };
 
+const Treasury = dynamic(() => import('./Treasury'), { loading: () => <p role="status">Loading treasury…</p> });
 const Reports = dynamic(() => import('./Reports'), { loading: () => <p role="status">Loading reports…</p> });
 const Comparison = dynamic(() => import('./Comparison'), { loading: () => <p role="status">Loading comparison…</p> });
 
@@ -70,7 +74,8 @@ export default function Workspace({ identity, signOut, error }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []), ...(allowed('reports.export') ? ['Reports'] : []), ...(allowed('users.manage') ? ['Team'] : []),
+  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []),
+    ...(allowed('treasury.read') ? ['Treasury'] : []), ...(allowed('reports.export') ? ['Reports'] : []), ...(allowed('users.manage') ? ['Team'] : []),
     ...(allowed('audit.read') ? ['Audit history'] : []), 'My account'];
   const [tab, setTab] = useState('Overview');
   const [uploadVersion, setUploadVersion] = useState(0);
@@ -93,7 +98,9 @@ export default function Workspace({ identity, signOut, error }: Props) {
       <div className="top"><b>{organization.name}</b><span>{roles[user.role]}</span></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <h1>{tab}</h1>
-      {tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
+      {tab === 'Treasury' && allowed('treasury.read') ? <Treasury period={period} selectPeriod={selectPeriod}
+        canEdit={allowed('treasury.budget')} canQuote={allowed('treasury.quote')}
+        canRetire={allowed('treasury.retire')} organization={organization.name}/> : tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
         tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={scope => { setReportPeriod(scope); setTab('Reports'); }} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger

@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D has not started. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. The owner verified all four corrections and the post-review refresh fix and approved [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) for squash merge. Phase 1E awaits approval. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -384,3 +384,212 @@ The command builds an isolated production copy and opens one practice window at 
 3. **Review** — Sign in and open Review. All 50 fictional Juniper Works invoices have been verified for Packaging for this exercise. Open one row and select Categorize, Packaging and Invoice verified. Preview impact and confirm. Select the remaining 25 checkboxes on page 1 and 24 on page 2 without changing filters. Choose Review selected and apply the same category and reason. Preview and confirm 49 decisions. Expect **No transactions need review.** Target under ten minutes. After the timer prints, check Overview for **12.5 tCO₂e**.
 
 The first two timers start at the login request and end when the expected Gross estimate appears. The review timer runs from the loaded 50-row queue through its empty state. Send all three HUMAN lines and any issues. If a window was closed early, rerun for fresh tasks. For the visual check, try Tab, Enter and Escape, grayscale or high contrast, and native 200% browser zoom after recording the timings. Check that status labels, dialog focus, controls and report warnings are clear. Return zoom to 100% with Ctrl+0.
+## Phase 1D Step 1 manual verification
+
+The budget API uses the existing session. For the Treasury screen see Step 2 below. Use a disposable test organization. Successful changes persist and create audit history. To avoid any demo writes, run the isolated HTTP scenarios from the project root with `node --test backend/integration/access.test.js`.
+
+1. Sign in as an organization administrator at http://127.0.0.1:3000/login. Inspect `/api/v1/org/current` first. In the application tab's developer console define this helper.
+
+```js
+async function testBudget(allocatedAmount) {
+  const response = await fetch('/api/v1/org/treasury-budget', {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({allocatedAmount, currency: 'INR', fiscalYear: 'FY2026-27'})
+  });
+  console.log(response.status, await response.json());
+}
+```
+
+2. In a fresh test organization run `await testBudget(500000)`, then `await testBudget(600000.25)`. Expect 200, zero spent and remaining equal to allocation. Repeat the second call. No extra audit event should appear.
+3. Run `await testBudget(-1)` and `await testBudget(1.001)`. Expect 400. Verify unchanged greenTreasuryBudget via `/api/v1/org/current` and greenTreasury via `/api/v1/analytics/overview`. Refresh Overview.
+4. As admin inspect `/api/v1/admin/audit-logs?actionType=BUDGET_UPDATED` for two new events. The list exposes metadata only. The isolated tests check stored before and after values, spending locks and rollback.
+5. Sign in as an analyst or auditor, redefine the helper and repeat the negative amount request. Expect 403 before validation. No credentials need to be copied.
+
+The PATCH body requires all three fields. Use INR, USD or EUR and consecutive FYyyyy-yy years. Send a nonnegative plain JSON number below 2^46 with at most two decimal places. Spending is server-controlled. After spending begins a lower allocation than spent or a currency or fiscal year change returns 422.
+
+## Phase 1D Step 2 manual verification
+
+Use a disposable organization for successful edits. Changes persist and create budget audit entries. To preserve your existing allocation, cancel the editor before saving.
+
+1. Sign in as an organization administrator or treasury manager. Choose a populated period in Overview and open Treasury. Check the simulation notice, fiscal year, currency, allocation, simulated spend and available amount. Compare all three emissions figures with Overview.
+2. Change the reporting period. The organization budget stays fixed. Return to Overview to check the same selection. Check the empty-period message using an empty month from Overview.
+3. Select Set budget or Edit budget. Try a negative allocation, 100.123 and a nonconsecutive year such as FY2026-29. Verify errors. Cancel and check the previous values remain.
+4. In a fresh test organization save INR 500000.25 for FY2026-27. Reopen Treasury after refresh and verify the available amount. Check Audit history as administrator. With existing spend the year and currency must stay locked and allocation must cover spending.
+5. Confirm analysts and auditors see read-only balances. At 375 px verify navigation, values and editor fit. No catalog, quote or retirement actions ship in this step.
+
+## Phase 1D Step 3 manual verification
+
+Sign in at http://127.0.0.1:3000/login and open http://127.0.0.1:3000/api/v1/treasury/projects in the same browser. All five roles can browse the shared local catalog. Check data.offsetProviderMode equals LOCAL_MOCK, read data.notice and inspect data.projects. Only active VERIFIED seed entries appear. This status has no real registry meaning. Stock is displayed without reservation. No project screen until Step 4.
+
+With the original seed data, append these query strings to the projects URL.
+
+| Query | Expected project codes or result |
+|---|---|
+| No query | PRJ-GS-3089, PRJ-GS-4112, PRJ-VCS-2041 |
+| ?registry=VERRA_VCS | PRJ-VCS-2041 |
+| ?projectType=CLEAN_ENERGY | PRJ-GS-4112 |
+| ?country=india | All three |
+| ?maxPrice=950 | PRJ-GS-3089 and PRJ-GS-4112 |
+| ?registry=GOLD_STANDARD&projectType=CLEAN_COOKSTOVES&country=India&maxPrice=950 | PRJ-GS-3089 |
+| ?country=Canada | Empty array |
+| ?maxPrice=-1 | HTTP 400 VALIDATION_ERROR |
+
+Country is a case-insensitive whole name. Maximum price is inclusive, in each listed currency without FX conversion. Use a nonnegative decimal below 2^46 with at most two fractional digits. Unknown and repeated filters are rejected. Compare availableTonnes and /api/v1/org/current before and after browsing. Both must remain unchanged. A private signed-out session should receive 401.
+
+## Phase 1D Step 4 manual verification
+
+1. Sign in and open Treasury. Scroll to Simulated project catalog below the emissions estimate. Check the simulation disclosure and compare the three original projects with the Step 3 API. The shared catalog is independent of the selected ledger period.
+2. Select Gold Standard and Clean cookstoves, enter India and a maximum price of 950, then Apply filters. Expect PRJ-GS-3089 only. Expand Project details and check vintage 2025. Registry names are illustrative. Inventory and prices are simulated.
+3. Apply 949 for no results. Try -1 and 100.123 for validation errors. Reset filters should restore all three projects and clear the fields. A maximum of 950 alone includes both Gold Standard projects.
+4. On a mobile viewport, check that details, price and stock fit. Analysts and auditors can browse. Check that the budget and inventory remain unchanged. No quotes, payments or retirements are available in this checkpoint.
+
+## Phase 1D Step 5 manual verification
+
+Sign in as an organization administrator, treasury manager or sustainability analyst. Use the application tab console. This helper selects the original mangrove project and the latest populated period once. It sends an explicit month or quarter for each preview. Check that the organization has ledger data and an INR budget.
+
+```js
+const readData = async path => (await (await fetch('/api/v1/' + path)).json()).data;
+const project = (await readData('treasury/projects')).projects.find(p => p.projectCode === 'PRJ-VCS-2041');
+const period = (await readData('analytics/overview?reportingPeriod=latest')).reportingPeriod;
+async function preview(tonnesToRetire, reportingPeriod = period) {
+  const response = await fetch('/api/v1/treasury/quotes', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({projectId: project.projectId, reportingPeriod, tonnesToRetire})
+  });
+  console.log(response.status, await response.json());
+}
+```
+
+1. Run `await preview(50)` twice. At INR 1,150 per tonne totalCost is 57,500. Compare budgetRemainingAfter, availableTonnesAfter and remainingUnoffsetTonnesAfter with Treasury. Reopen Treasury and verify the original balances remain unchanged.
+2. Run `await preview(project.availableTonnes + 1)`. Expect HTTP 200, eligible false and INSUFFICIENT_INVENTORY among blockers. Insufficient funds and excess footprint also produce blockers. An impossible projected balance is null. No reservation or write occurs.
+3. Try `await preview(0.001)` and `await preview(1, 'latest')` for 400. An empty calendar period or mismatched currency returns 422. Unavailable projects return 404. Auditors receive 403.
+4. The API accepts plain positive JSON quantities with at most two decimals, from 0.01 through 1,000,000 tonnes inclusive. Final cost rounds half up to cents. Zero or out-of-range costs return 422. Only LOCAL_MOCK previews are available. See Step 6 for the quote UI.
+
+## Phase 1D Step 6 manual verification
+
+1. Sign in as an organization administrator or treasury manager with a populated ledger period and INR budget. Finish any open budget edit. In Treasury select Preview quote for the Sundarbans project. Latest resolves to a specific period. All time and empty periods default to the latest populated month or quarter inside the dialog. A specific populated selection is preserved.
+2. Enter 50 and select Calculate quote. At INR 1,150 per tonne expect INR 57,500. Compare current and projected balances. Change the quantity or period and verify the old quote disappears. Try 0.001 for validation and 4000 for insufficient stock under the original seed. Review is unavailable for blocked quotes.
+3. Calculate an eligible amount. Choose Review simulation, check the project, quantity, period, cost and simulation notice, then edit beneficiary and optional reason. Since Step 8, confirmation persists a simulated record. Cancel for this check. Back to quote allows edits. Cancel or press Escape and reopen to verify the draft was discarded.
+4. Check the budget, inventory and Overview remain unchanged. At mobile width check the dialog fits. Analysts can calculate only. Auditors can browse without quote controls. Execution is available from Step 8 onward.
+
+## Phase 1D Step 7 manual verification
+
+Step 8 enables browser confirmation. Use the isolated preview below to preserve demo records. Every successful API execution permanently adds a simulated receipt and an audit event, spends the organization's simulated funds and reduces shared project inventory. A different organization in the demo database still shares that inventory.
+
+### Verify without changing demo records
+
+1. In Treasury, calculate an eligible quote and open Review simulation. Cancel without confirming and check balances.
+2. From the project root run `node --test backend/integration/ingestion.test.js`. This uses randomly named ledger_test databases on the local replica set and temporary application sessions. Inspect the TC-06, D45, TC-15, three TC-05/16 and D48 results. Expect no failures. These exercise the real HTTP handler with disposable records.
+3. In the signed-in application console, use the following helper as a treasury manager or administrator with a populated INR period. Check the displayed quote before proceeding. The example sends only a declined confirmation, which must return 400 with no writes.
+
+```js
+const call7 = async (path, body) => {
+  const response = await fetch('/api/v1/' + path, body ? {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  } : {});
+  const json = await response.json();
+  console.log(response.status, json);
+  return json.data;
+};
+const item7 = (await call7('treasury/projects')).projects.find(p => p.projectCode === 'PRJ-VCS-2041');
+const period7 = (await call7('analytics/overview?reportingPeriod=latest')).reportingPeriod;
+const input7 = { projectId: item7.projectId, reportingPeriod: period7, tonnesToRetire: 1 };
+const quote7 = await call7('treasury/quotes', input7);
+const request7 = { ...input7, previewId: quote7.previewId, requestId: crypto.randomUUID(), confirmed: false };
+await call7('treasury/retirements', request7);
+```
+
+### Optional successful execution in a disposable database only
+
+After reviewing an eligible quote, explicitly confirm by sending `await call7('treasury/retirements', {...request7, confirmed: true})`. Repeat that same line with the same UUID. Expect 201 followed by 200 with identical receipt and certificate references. Verify one OFFSET_RETIRED audit event, 1 tonne less stock and remaining footprint, unchanged gross and a single cost deduction. Do not repeat the setup to retry an uncertain result. Preserve the original UUID and payload.
+
+POST /api/v1/treasury/retirements accepts the three quote inputs plus previewId, requestId (UUID), confirmed (true), optional beneficiaryName (2–160 trimmed characters, blank or omitted defaults to organization) and optional retirementReason. A changed payload for an existing actor and request ID returns 409 REQUEST_ID_REUSED. Changed quote terms return 409 STALE_QUOTE when still eligible. Refresh and reconfirm with a fresh request ID. Insufficient funds, inventory, footprint or a currency mismatch return 422. Ineligible local projects return 422 and unknown projects return 404. All receipts are LOCAL_MOCK. There is no external purchase or registry action.
+
+## Phase 1D Step 8 manual verification
+
+**Confirmation persists a simulated retirement and consumes shared inventory.** To avoid changing regular demo records, run this command from the project root with the local MongoDB replica set running.
+
+```powershell
+npm --prefix backend run preview:treasury
+```
+
+The script builds a temporary app and opens a separate Edge window signed in as the owner of Fixture Industries. Use that window only. Leave PowerShell running. Closing the preview tab ends the session and triggers cleanup of its temporary database.
+
+1. In Treasury select the Sundarbans project and preview 50 tonnes for 2026-Q3. Review the confirmation, cancel once and verify history still has only the original fixture.
+2. Preview again. Check INR 57,500, supply an optional reason and confirm once. Inspect the simulated certificate, retirement reference, beneficiary and frozen project details. There is no real purchase, registry retirement or credit ownership.
+3. Close the receipt. Expect INR 11,30,500 available, 3,150 tonnes in project inventory and 686.1695 tCO₂e remaining. Gross remains 836.1695 tCO₂e. Reload, return to Treasury and filter Retirement history by 2026-Q3 and PRJ-VCS-2041. Open the same receipt and compare references. The older fixture uses its project ID when no snapshot exists.
+4. Expand Simulated retirement in Audit history. History readers with audit.read see user and audit IDs where available. Analysts and auditors can view receipts without confirming. Test at mobile width. History has ten rows per page and independent project and period filters.
+5. If confirmation has an uncertain response, use Retry same confirmation while the dialog is open. After closing or reloading, check history before starting another request. Changed terms require recalculation and fresh confirmation.
+
+GET /api/v1/treasury/retirements returns scoped completed simulations newest first in data.records with data.projects and data.periods for historical filter options. Optional query fields are projectId, reportingPeriod, page and limit (1–100). Pagination totals appear in meta.pagination. The API omits internal request identifiers and digests.
+
+## Phase 1D Step 9 manual verification
+
+Use a fresh `npm --prefix backend run preview:treasury` window as described in Step 8. Keep changes in the disposable organization.
+
+1. In 2026-Q3 confirm a 50-tonne Sundarbans simulation. Note the certificate serial. Open Overview. Check gross 836.1695, simulated retired 150, remaining 686.1695 tCO₂e and available budget INR 1,130,500. The fixture already contains 100 simulated tonnes. Vendor and category rankings still use gross emissions.
+2. Use Export reports from Overview. Check the resolved period and balances. Download JSON, Single CSV and CSV package. Match the serial in retirements, first-row retirementCertificates and retirements.csv respectively. Check summary.csv and methodology.csv. Simulated records carry simulated=true and LOCAL_MOCK. New certificates use the project code and registry stored at confirmation.
+3. Filter by a category or vendor. The preview omits organization balances. Exports have null or blank retirement and budget totals and no certificate rows. Clear filters. All time includes completed simulations once, with the current organization budget independent of the ledger period.
+4. Optional correction exercise in the disposable window only. Exclude the original calculated invoices INV-1002 and INV-1001 using a review reason. In 2026-Q3 gross becomes 80.9495, historical simulated retirements stay 150 and remaining is zero. Overview, Treasury and Reports should flag 69.0505 tCO₂e excess. Check the warning in All time and export disclosures. A new quote cannot proceed in this period.
+5. Close the preview window for cleanup. The separate automated TC-07 scenario starts with 420.5 gross and executes 100 tonnes at INR 1,150, leaving 320.5 tCO₂e and INR 1,385,000.
+
+Export schema 1.2.0 introduced current organization budget fields to metrics and summary, excessPeriods to report metadata, and simulation, fiscal year and snapshot details to retirement records. Earlier receipts without snapshots use available catalog references and may have missing metadata. Direct CSV keeps one transaction per row with report context only once.
+
+## Phase 1D Step 10 manual verification
+
+Run `npm --prefix backend run preview:treasury` with the local replica set running. Use the separate Fixture Industries window only. Follow the Step 8 and 9 checks above in one fresh session, confirming just once.
+
+1. Use the keyboard to open the Sundarbans quote. Try 4,000 tonnes for 2026-Q3 and check that all three limits are explained. Cancel a valid 50-tonne preview and check that the budget, stock and history stay unchanged.
+2. Confirm 50 tonnes once. Check the simulated receipt, reopen it after reload and reconcile the reference and totals with the dashboard and report. Expect gross 836.1695, simulated retired 150 and remaining 686.1695 tCO₂e. Stock should be 3,150 tonnes and available funds INR 11,30,500.
+3. At phone width, check that labels, actions and the certificate remain usable. Confirm you can explain why gross stays fixed and why the receipt cannot establish a real offset. Close the preview tab and let PowerShell finish cleanup.
+
+See the [verification record](docs/PHASE_1D_VERIFICATION.md) for automated coverage, limitations and the proposed PR summary.
+
+## Phase 1D correction 1D-R1 manual verification
+
+Run `npm --prefix backend run preview:treasury` from the repository root with the replica set running. Use only the disposable Fixture Industries window.
+
+1. Select All time in Treasury. Open a Sundarbans quote and compare the selected month or quarter with the latest populated period. Cancel, select 2026-Q3 in Treasury and reopen. Expect 2026-Q3.
+2. Try 0.001 and 1000000.01. Both should show a validation message. Try 1000000 without commas. The quantity passes validation but the available stock, funds and footprint block confirmation.
+3. Calculate 50 tonnes for 2026-Q3. Review the project name, code, registry, type, location, vintage, price, quantity and INR 57,500 cost. Check that the confirmation shows the same terms.
+4. Type a single letter surrounded by spaces as beneficiary. Confirmation should be disabled with an explanation. Enter two letters to enable it. Clear the field and confirm once. Verify the receipt names Fixture Industries and matches the reviewed project. Close the preview tab for cleanup.
+
+The browser regression changes the disposable project's name after opening the dialog. A new quote displays the updated identity and a change notice. No manual database edits are needed. Execution still rechecks the quote and rejects later material changes.
+
+## Phase 1D correction 1D-R2 manual verification
+
+Start `npm --prefix backend run preview:treasury` with the local replica set running. Use the temporary Fixture Industries window only.
+
+1. In Treasury change allocation from 1500000 to 1510000. In Audit history expand **Simulated budget update** with Enter. Check the actor, timestamp and audit reference. The fiscal year stays FY2026-27, spend stays INR 312,000 and available funds change from INR 1,188,000 to INR 1,198,000.
+2. Return to Treasury. Confirm one 50-tonne Sundarbans simulation for 2026-Q3. Note the receipt reference and certificate. Open Audit history and expand **Simulated retirement**. Match the references, project code, period and INR 57,500 cost. Check for the simulation notice.
+3. Expect spending to increase from INR 312,000 to INR 369,500 and available funds to decrease from INR 1,198,000 to INR 1,140,500. Inventory drops from 3,200 to 3,150 tonnes. Remaining footprint drops from 736.1695 to 686.1695 tCO₂e.
+4. Reload, reopen Audit history and compare the entries at phone width. Close the disposable tab to trigger cleanup.
+
+Only users with audit.read can access these entries. GET /api/v1/admin/audit-logs retains action codes OFFSET_RETIRED and BUDGET_UPDATED and adds event-specific treasury details. Missing historical balances are shown as “Not recorded”. Private reasons, beneficiary names and raw snapshots are excluded from this audit response.
+
+## Phase 1D correction 1D-R3 manual verification
+
+Start `npm --prefix backend run preview:treasury` with the local replica set running. Use a fresh Fixture Industries preview only.
+
+1. In 2026-Q3 compare Treasury and Overview. Expect INR 1,188,000 available, 836.1695 tCO₂e gross, 100 simulated tonnes and 736.1695 remaining. Overview and the report preview should show 11.96% simulated offset coverage.
+2. In Treasury confirm one 50-tonne Sundarbans simulation. Expect INR 1,130,500 available, 150 simulated tonnes and 686.1695 remaining. Gross stays fixed. Compare Overview and Reports for 2026-Q3. Both should show 17.94% of gross.
+3. Download JSON, Single CSV and CSV package. Check `metrics.offsetCoveragePercent`, the first CSV row and ZIP `summary.csv` for 17.94. Filter by category or vendor. The preview hides simulated offset coverage, JSON uses null and CSV leaves it blank. Spend coverage remains separate.
+4. Clear the filter. Optionally follow the Step 9 correction exercise in this disposable session. With 80.9495 gross and 150 simulated tonnes, expect 185.3% coverage, zero remaining and an excess warning. Close the preview tab for cleanup.
+
+Export schema 1.3.0 adds offsetCoveragePercent. The percentage is 100 × simulated retired tonnes / gross tonnes, rounded to two decimals without a cap. A positive gross with no simulations gives 0%. For zero or missing gross, coverage is unavailable. Treasury now reads the budget and emissions from one Overview snapshot, including after saving a budget. An unconfigured budget uses the snapshot currency and zero amounts.
+
+## Phase 1D correction 1D-R4 manual verification
+
+Use a fresh `npm --prefix backend run preview:treasury` session with the replica set running. Stay in the disposable Fixture Industries window. Keep the original tab open until the end.
+
+1. In the original tab select 2026-Q3, preview 50 Sundarbans tonnes and choose Review simulation. Leave the confirmation open. The quoted cost is INR 57,500.
+2. Open the same dashboard URL in a second tab of that window. In Treasury change the allocation from 1500000 to 1510000. Wait for “Budget saved.”
+3. In the original tab confirm the old quote. Expect a terms-changed message and a request to calculate a fresh quote. The confirmation action should disappear. In the second tab refresh and verify one original receipt, 3,200 tonnes in stock, INR 312,000 spent and INR 1,198,000 available. Audit history should show the budget edit without a new retirement.
+4. Return to the first tab. Recalculate 50 tonnes, check projected funds of INR 1,140,500, review and confirm once. Match the certificate with the new simulated audit entry. Check two receipts total, stock of 3,150 and spend of INR 369,500.
+5. Check 2026-Q3 Overview and Reports for 836.1695 gross, 150 simulated tonnes, 686.1695 remaining and 17.94% coverage. Verify the new serial and coverage in a JSON download. Close the second tab first, then the original tab to let the preview clean up.
+
+The automated browser suite also changes project terms, eligibility and invoice decisions in its temporary database. No manual database edits are needed.
+
+## Phase 1D post-review refresh check
+
+Use a fresh disposable preview and follow steps 1–3 of the 1D-R4 walkthrough above. After the first tab rejects the old quote, click Cancel. Without reloading or switching tabs, verify the first tab now shows INR 1,510,000 allocated, INR 312,000 spent and INR 1,198,000 available. Expect one existing receipt and 3,200 Sundarbans tonnes. No new retirement is needed. Close the second tab first, then the original preview.

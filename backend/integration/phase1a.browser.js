@@ -1,4 +1,4 @@
-import { accessibility } from './phase1c.accessibility.js';
+import { accessibility, treasuryLayout } from './phase1c.accessibility.js';
 import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+test('Phases 1A–1D · Edge → Next.js rewrite → Express → Docker replica set', async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -118,6 +118,55 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    await click('Treasury');
+    const catalog = page.getByRole('region', { name: 'Simulated project catalog' });
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    await catalog.getByRole('combobox', { name: 'Registry' }).selectOption('GOLD_STANDARD');
+    await catalog.getByRole('combobox', { name: 'Project type' }).selectOption('CLEAN_COOKSTOVES');
+    await catalog.getByLabel('Country').fill('india');
+    const maxPrice = catalog.getByLabel('Max price per tonne');
+    await maxPrice.fill('950');
+    await click('Apply filters');
+    await catalog.getByText('1 project', { exact: true }).waitFor();
+    await catalog.getByText('Rural Improved Clean Cookstoves Initiative').waitFor();
+    await catalog.locator('summary').click();
+    await catalog.getByText(/Vintage year 2025/).waitFor();
+    await maxPrice.fill('-1');
+    await click('Apply filters');
+    await catalog.getByRole('alert').waitFor();
+    await maxPrice.fill('949');
+    await click('Apply filters');
+    await catalog.getByText(/No matching projects/).waitFor();
+    await click('Reset filters');
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    assert.equal(await maxPrice.inputValue(), '');
+    await page.route('**/api/v1/treasury/projects', route => route.fulfill({
+      status: 503, json: { success: false, error: { message: 'Catalog unavailable' } },
+    }), { times: 1 });
+    await click('Apply filters');
+    await click('Retry catalog');
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    await treasuryLayout(page, 'Treasury catalog and history');
+    await click('Set budget');
+    await treasuryLayout(page, 'Budget editor');
+    await page.getByLabel('Allocation').fill('100.123');
+    await page.getByLabel('Fiscal year').fill('FY2026-27');
+    await click('Save budget');
+    await page.getByText(/up to two decimals/).waitFor();
+    await click('Cancel');
+    await click('Set budget');
+    await page.getByLabel('Allocation').fill('500000.25');
+    await page.getByLabel('Fiscal year').fill('FY2026-27');
+    await click('Save budget');
+    await page.getByText('Budget saved.').waitFor();
+    await page.getByText(/5,00,000.25/).first().waitFor();
+    await fits();
+    await click('Audit history');
+    const budgetEvent = page.locator('details').filter({ hasText: 'Simulated budget update' }).first();
+    await budgetEvent.locator('summary').press('Enter');
+    await budgetEvent.getByText('INR 5,00,000.25', { exact: true }).first().waitFor();
+    await fits();
+    await click('Overview');
     await click('Load sample ledger');
     await page.getByText(/7 illustrative invoices/).waitFor();
     await click('Overview');
@@ -346,6 +395,87 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
     await page.locator('.recharts-line-curve').waitFor();
     if (process.env.CHECK_OVERVIEW) await page.screenshot({ path: join(frontend, '.local', 'overview.png'), fullPage: true });
     t.diagnostic('Overview period navigation, mixed coverage, retirement and fiscal budget passed');
+    let retirementRequests = 0;
+    let separateBudgetReads = 0;
+    page.on('request', req => {
+      if (req.url().endsWith('/org/current')) separateBudgetReads++;
+    });
+    page.on('request', req => {
+      if (req.method() === 'POST' && req.url().endsWith('/treasury/retirements')) retirementRequests++;
+    });
+    const quoteButton = catalog.getByRole('button', { name: /Preview quote for Sundarbans/ });
+    const modal = page.getByRole('dialog');
+    const quantity = modal.getByLabel('Quantity (tCO₂e)');
+    const quotePeriod = modal.getByLabel('Reporting period');
+    const calculate = async value => {
+      await quantity.fill(value);
+      await modal.getByRole('button', { name: 'Calculate quote' }).click();
+    };
+    await click('Treasury');
+    await quoteButton.press('Enter');
+    await page.getByText('₹11,88,000.00', { exact: true }).waitFor();
+    assert.equal(separateBudgetReads, 0);
+    await modal.waitFor();
+    await page.keyboard.press('Tab');
+    assert.ok(await modal.evaluate(el => el.contains(document.activeElement)));
+    const latestPeriod = await quotePeriod.locator('option').nth(1).textContent();
+    assert.ok(latestPeriod);
+    assert.equal(await quotePeriod.inputValue(), latestPeriod);
+    await calculate('1000000.01');
+    await modal.getByText(/at most 1,000,000/).waitFor();
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('0.001');
+    await modal.getByText(/Enter at least/).waitFor();
+    await calculate('4000');
+    for (const warning of [/exceeds project inventory/, /exceeds the available budget/, /exceeds the remaining footprint/]) {
+      await modal.getByText(warning).waitFor();
+    }
+    assert.equal(await modal.getByText('Review simulation').count(), 0);
+    await treasuryLayout(page, 'Blocked quote');
+    await calculate('50');
+    await modal.getByText(/Simulated cost.*57,500/).waitFor();
+    await modal.getByText(/686.1695/).waitFor();
+    await quotePeriod.selectOption('');
+    assert.equal(await modal.getByText(/Simulated cost/).count(), 0);
+    await quotePeriod.selectOption('2026-Q3');
+    // Simulate a catalog edit after opening the dialog but before requesting a fresh quote.
+    const original = await models.OffsetProject.findOneAndUpdate({ projectCode: 'PRJ-VCS-2041' },
+      { name: 'Updated mangrove project' }, { returnDocument: 'before' });
+    await calculate('50');
+    await modal.getByText(/Project details changed/).waitFor();
+    await click('Review simulation');
+    await modal.getByText('Updated mangrove project · PRJ-VCS-2041').waitFor();
+    await models.OffsetProject.updateOne({ _id: original._id }, { name: original.name });
+    await treasuryLayout(page, 'Confirmation');
+    assert.equal(await modal.getByLabel('Beneficiary').inputValue(), fixtureOrg.name);
+    await modal.getByLabel('Beneficiary').fill(' X ');
+    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isDisabled());
+    await modal.getByLabel('Beneficiary').fill('XY');
+    await modal.getByLabel('Reason (optional)').fill('Preview only');
+    assert.ok(await modal.getByRole('button', { name: 'Confirm simulated retirement' }).isEnabled());
+    await click('Back to quote');
+    await quantity.fill('20');
+    assert.equal(await modal.getByText('Review simulation').count(), 0);
+    await click('Cancel');
+    await modal.waitFor({ state: 'hidden' });
+    // Use a separate browser context on the temporary server. No production/demo session is reused.
+    const manualTreasury = process.argv.includes('--preview-treasury');
+    const walkthrough = await chromium.launch({ channel: 'msedge', headless: !manualTreasury });
+    try {
+      const view = await walkthrough.newPage({ baseURL: origin, viewport: null,
+        storageState: await page.context().storageState() });
+      await view.goto('/dashboard');
+      await view.getByRole('button', { name: 'Treasury', exact: true }).click();
+      await view.getByLabel('Reporting period').selectOption('2026-Q3');
+      await view.getByText('736.1695 tCO₂e', { exact: true }).waitFor();
+      await view.getByRole('button', { name: /Preview quote for Sundarbans/ }).waitFor();
+      if (manualTreasury) {
+        await view.waitForEvent('close', { timeout: 0 });
+        return;
+      }
+    } finally {
+      await walkthrough.close();
+    }
     await click('Team');
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
@@ -409,6 +539,45 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
       const nav = await page.locator('nav').innerText();
       assert.ok(!nav.includes('Team'));
       assert.equal(nav.includes('Audit history'), role === 'AUDITOR_VIEWER');
+      await click('Treasury');
+      await heading('Green treasury budget');
+      await catalog.getByText('3 projects', { exact: true }).waitFor();
+      await catalog.locator('summary').first().click();
+      await catalog.getByText(/Vintage year/).first().waitFor();
+      await fits();
+      if (role === 'AUDITOR_VIEWER') {
+        assert.equal(await catalog.getByRole('button', { name: /Preview quote/ }).count(), 0);
+      } else {
+        await quoteButton.click();
+        await quotePeriod.selectOption('2026-Q3');
+        await calculate('50');
+        await modal.getByText(/Simulated cost.*57,500/).waitFor();
+        if (role === 'TREASURY_MANAGER') {
+          await click('Review simulation');
+          await modal.getByLabel('Beneficiary').fill('Illustrative beneficiary');
+        } else {
+          await modal.getByText(/quote previews only/).waitFor();
+          assert.equal(await modal.getByText('Review simulation').count(), 0);
+        }
+        assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await page.keyboard.press('Escape');
+        await modal.waitFor({ state: 'hidden' });
+        assert.equal(retirementRequests, 0);
+        assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 1);
+      }
+      if (role === 'TREASURY_MANAGER') {
+        await click('Edit budget');
+        assert.ok(await page.getByRole('combobox', { name: 'Currency' }).isDisabled());
+        assert.ok(await page.getByLabel('Fiscal year').isDisabled());
+        await page.getByLabel('Allocation').fill('1');
+        await click('Save budget');
+        await page.getByText(/cannot be less than spending/).waitFor();
+        await fits();
+        await click('Cancel');
+      } else {
+        await page.getByText(/read-only access to this budget/).waitFor();
+        assert.equal(await page.getByRole('button', { name: /Edit budget|Set budget/ }).count(), 0);
+      }
       assert.ok(nav.includes('Ledger'));
       assert.ok(nav.includes('Review'));
       await page.locator('nav button').filter({ hasText: /^Review/ }).click();
@@ -561,6 +730,7 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
     await page.getByText(/Offsets are not allocated/).waitFor();
+    assert.equal(await page.getByText(/Simulated offset coverage/).count(), 0);
     await fits();
     await saveReport(standard, 'CSV package (.zip)', 'carbon-standard-2026-Q3.zip');
     await saveReport(standard, 'Single CSV', 'carbon-standard-2026-Q3.csv');
@@ -645,6 +815,183 @@ test('Phases 1A–1C · Edge → Next.js rewrite → Express → Docker replica 
         await preview.close();
       }
     }
+    // Exercise execution only after the fixed Phase 1C and preview fixtures have been verified.
+    await signOut();
+    await signIn('treasury_manager@example.org', password);
+    await heading('Overview');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await click('Treasury');
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    await calculate('50');
+    await click('Review simulation');
+    await modal.getByLabel('Reason (optional)').fill('Mobile simulation');
+    // Lose the first successful response. The same request must recover the original receipt.
+    await page.route('**/api/v1/treasury/retirements', async route => {
+      const actual = await route.fetch();
+      assert.equal(actual.status(), 201);
+      await route.fulfill({ status: 503, json: { success: false, error: { message: 'Response unavailable' } } });
+    }, { times: 1 });
+    await click('Confirm simulated retirement');
+    await modal.getByText(/result is unknown/).waitFor();
+    assert.ok(await modal.getByLabel('Beneficiary').isDisabled());
+    await click('Retry same confirmation');
+    await heading('Simulated retirement receipt');
+    await modal.getByText('Mobile simulation').waitFor();
+    await treasuryLayout(page, 'Receipt');
+    t.diagnostic('Treasury keyboard entry and five views at 360, 390, 768, 1366 and 1920 px passed');
+    const serial = await modal.getByText(/^CERT-VERRA_VCS-/).innerText();
+    assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await click('Close receipt');
+    assert.equal(retirementRequests, 2);
+    assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 2);
+    await catalog.getByText('3,150 tCO₂e').waitFor();
+    await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
+    await fits();
+    assert.equal(await page.getByRole('button', { name: 'Audit history' }).count(), 0);
+    await click('Overview');
+    // The analyst added 0.75 tCO2e in bulk review after the manual preview fixture.
+    const balance = page.getByRole('region', { name: 'Emissions balance' });
+    await balance.waitFor();
+    assert.match(await balance.innerText(), /686[.]9195/);
+    await balance.getByText('836.9195', { exact: true }).waitFor();
+    await balance.getByText('150', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Reporting period').inputValue(), '2026-Q3');
+    await click('Export reports →');
+    await heading('Report preview · 2026-Q3');
+    await page.getByText('686.9195 tCO₂e', { exact: true }).waitFor();
+    await page.getByText('17.92% of gross', { exact: true }).waitFor();
+    await page.getByText('₹11,30,500.00', { exact: true }).waitFor();
+    await fits();
+    await page.getByLabel('Category', { exact: true }).selectOption('RAW_MATERIALS_METALS');
+    await page.getByText(/Offsets are not allocated/).waitFor();
+    assert.equal(await page.getByText(/Simulated offset coverage/).count(), 0);
+    assert.equal(await page.getByText(/Current organization budget remaining/).count(), 0);
+    await page.reload();
+    await click('Treasury');
+    const history = page.getByRole('region', { name: 'Retirement history' });
+    await history.getByLabel('History period').selectOption('2026-Q3');
+    const projectOption = history.locator('option').filter({ hasText: 'PRJ-VCS-2041' });
+    await history.getByLabel('History project').selectOption(await projectOption.getAttribute('value'));
+    await history.getByRole('button', { name: /View receipt/ }).click();
+    await modal.getByText(serial).waitFor();
+    await click('Close receipt');
+    assert.deepEqual(errors, []);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    // Mutate only the disposable fixture after review, then exercise the real confirmation endpoint.
+    const projectKey = { projectCode: 'PRJ-VCS-2041' };
+    const retirementState = async () => ({
+      budget: (await models.Organization.findById(fixtureOrg.id).lean()).greenTreasuryBudget,
+      inventory: (await models.OffsetProject.findOne(projectKey).lean()).availableTonnes,
+      receipts: await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }),
+      audits: await models.AuditLog.countDocuments({ organizationId: fixtureOrg.id, actionType: 'OFFSET_RETIRED' }),
+    });
+    const reviewQuote = async tonnes => {
+      await calculate(tonnes);
+      await click('Review simulation');
+      await heading('Confirm simulated retirement');
+    };
+    const rejectChangedTerms = async (status, code, explanation) => {
+      const before = await retirementState();
+      const response = page.waitForResponse(r => r.request().method() === 'POST' &&
+        r.url().endsWith('/treasury/retirements'));
+      await click('Confirm simulated retirement');
+      const rejected = await response;
+      assert.equal(rejected.status(), status);
+      assert.equal((await rejected.json()).error.code, code);
+      await heading('Preview quote');
+      const alert = modal.getByRole('alert');
+      await alert.filter({ hasText: /Calculate a fresh quote/ }).waitFor();
+      assert.match(await alert.innerText(), explanation);
+      assert.equal(await modal.getByRole('button', { name: /Review simulation|Confirm simulated retirement|Retry same confirmation/ }).count(), 0);
+      assert.deepEqual(await retirementState(), before);
+    };
+    const staleTerms = () => rejectChangedTerms(409, 'STALE_QUOTE', /Terms changed/);
+    const updateBudget = async allocatedAmount => {
+      const response = await page.request.patch('/api/v1/org/treasury-budget', {
+        headers: { origin }, data: { allocatedAmount, fiscalYear: 'FY2026-27', currency: 'INR' },
+      });
+      assert.equal(response.status(), 200);
+    };
+    await reviewQuote('0.01');
+    await models.OffsetProject.updateOne(projectKey, { pricePerTonne: 1200 });
+    await staleTerms();
+    await reviewQuote('0.01');
+    await modal.getByText(/Simulated cost.*12[.]00/).waitFor();
+    await models.OffsetProject.updateOne(projectKey, { isActive: false });
+    await rejectChangedTerms(422, 'PROJECT_UNAVAILABLE', /no longer eligible/);
+    await models.OffsetProject.updateOne(projectKey, { isActive: true, pricePerTonne: 1150 });
+    await reviewQuote('0.01');
+    await updateBudget(1510000);
+    await staleTerms();
+    const rejectedState = await retirementState();
+    await click('Cancel');
+    await modal.waitFor({ state: 'hidden' });
+    await page.getByText('₹11,40,500.00', { exact: true }).waitFor();
+    assert.deepEqual(await retirementState(), rejectedState);
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    await reviewQuote('0.01');
+    await updateBudget(369500);
+    await rejectChangedTerms(422, 'INSUFFICIENT_BUDGET', /Insufficient treasury budget/);
+    await updateBudget(1500000);
+    await reviewQuote('0.01');
+    await click('Confirm simulated retirement');
+    await heading('Simulated retirement receipt');
+    await modal.getByText(/INR.*11[.]50/).waitFor();
+    await click('Close receipt');
+    assert.equal(await models.OffsetRetirement.countDocuments({ organizationId: fixtureOrg.id }), 3);
+    assert.deepEqual(errors, []);
+    // Both corrections occur between preview and confirmation. The second exhausts the footprint.
+    await quoteButton.click();
+    await quotePeriod.selectOption('2026-Q3');
+    for (const externalTxnId of ['INV-1002', 'INV-1001']) {
+      await reviewQuote('1');
+      const txn = await models.LedgerTransaction.findOne({ organizationId: fixtureOrg.id, reportingPeriod: '2026-Q3',
+        externalTxnId, calculationStatus: 'CALCULATED', isExcluded: false });
+      const path = '/api/v1/ledger/transactions/' + txn.id + '/review';
+      const decision = { action: 'EXCLUDE', updatedAt: txn.updatedAt.toISOString(), decisionReason: 'ACCOUNTING_CORRECTION' };
+      const impact = await page.request.post(path + '/preview', { headers: { origin }, data: decision });
+      assert.equal(impact.status(), 200);
+      const corrected = await page.request.patch(path, { headers: { origin },
+        data: { ...decision, previewId: (await impact.json()).data.previewId } });
+      assert.equal(corrected.status(), 200);
+      if (externalTxnId === 'INV-1002') await staleTerms();
+      else await rejectChangedTerms(422, 'OFFSET_EXCEEDS_FOOTPRINT', /exceeds the remaining footprint/);
+    }
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'hidden' });
+    t.diagnostic('1D-R4 changed price, availability, budget and footprint blocked six confirmations without deductions, receipts or retirement audits');
+    const warning = page.getByText(/2026-Q3 · 68.3105 tCO₂e above gross/);
+    await warning.waitFor();
+    t.diagnostic('Treasury refreshed after Cancel on budget rejection and Escape on footprint rejection');
+    await click('Overview');
+    await warning.waitFor();
+    await balance.getByText('0', { exact: true }).waitFor();
+    await click('Export reports →');
+    await warning.waitFor();
+    await page.getByText('183.61% of gross', { exact: true }).waitFor();
+    t.diagnostic('1D-R3 Treasury snapshot and normal, filtered and excess coverage passed');
+    await click('Treasury');
+    await warning.waitFor();
+    await fits();
+    assert.deepEqual(errors, []);
+    await signOut();
+    await signIn('auditor_viewer@example.org', password);
+    await heading('Overview');
+    await click('Audit history');
+    const auditEvent = page.locator('details').filter({ hasText: serial });
+    await auditEvent.locator('summary').click();
+    await auditEvent.getByText(serial, { exact: true }).waitFor();
+    await auditEvent.getByText('INR 11,30,500.00', { exact: true }).waitFor();
+    await auditEvent.getByText('686.9195 tCO₂e', { exact: true }).waitFor();
+    await treasuryLayout(page, 'Simulated retirement audit');
+    await fits();
+    t.diagnostic('1D-R2 budget and retirement audit disclosure, permissions and historical balances passed');
+    t.diagnostic('Step 9 period handoff, preview, filtered budgets and D48 correction warnings passed');
+    t.diagnostic('Step 8 mobile confirmation, lost-response retry, refreshed balances and filtered receipt after reload passed');
   } finally {
     await browser?.close();
     web.close();

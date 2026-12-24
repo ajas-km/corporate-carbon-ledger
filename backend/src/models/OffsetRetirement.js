@@ -6,6 +6,15 @@ const schema = new Schema({
   organizationId: reference('Organization'),
   projectId: reference('OffsetProject'),
   executedBy: reference('User'),
+  // Optional on historical fixtures created before D46 and D47.
+  requestId: String,
+  requestDigest: String,
+  fiscalYear: String,
+  offsetProviderMode: { type: String, enum: ['LOCAL_MOCK'] },
+  projectSnapshot: {
+    projectCode: String, name: String, registry: String, projectType: String,
+    country: String, region: String, vintageYear: Number,
+  },
   retirementCode: uniqueCode,
   certificateSerial: uniqueCode,
   reportingPeriod: period,
@@ -20,6 +29,9 @@ const schema = new Schema({
 }, { timestamps: true, collection: 'offset_retirements' });
 schema.index({ organizationId: 1, reportingPeriod: 1 });
 schema.index({ organizationId: 1, retiredAt: -1 });
+schema.index({ organizationId: 1, executedBy: 1, requestId: 1 }, {
+  unique: true, partialFilterExpression: { requestId: { $type: 'string' } },
+});
 schema.plugin(appendOnly);
 
 export const OffsetRetirement = model('OffsetRetirement', schema);

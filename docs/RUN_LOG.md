@@ -279,7 +279,7 @@ Owner verified Step 3 and authorized its commit and push followed by Step 4 only
 - Applied S13, E10, E12, E22, D23 and D24. Reuse original tax policy, active rules and period-end factors. Preserve previous exclusions and duplicate decisions. Refresh manual factors without replacing manual categories by default. Forced mode requires reason, preview and confirmation. Recheck impact at save. Record every confirmed run, including unchanged runs, and link changed-row evidence to the audit event in the same MongoDB transaction.
 - npm --prefix backend test passed 45/45. npm --prefix backend run test:db passed 40/40, then 41/41 after adding retired exclusion rule, manual exclusion and credit regression coverage. Confirmed 852.4055 tCO₂e on repeated standard runs, changed rule and factor behavior, preserved old factor evidence, stale preview rejection, scoped access and injected history failure rollback. Final 10,000-row import regression took 958.4, 866.6 and 810.2 ms. Those timings measure ingestion only.
 - npm --prefix frontend run typecheck passed. npm --prefix backend run test:browser passed 1/1 including the isolated production build, standard and forced changes, mandatory reason, Review History, mobile auditor view and bulk regression. node scripts/check-health.mjs connected directly and through Next.js. Isolated test data only.
-- Await owner verification before committing or pushing Step 4. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
+- Owner verified Step 4 and approved commit, push and Step 5 only. No analytics implementation. TC-18 export and TC-14 rule creation remain outstanding.
 
 Owner verified Step 4 and authorized its commit and push followed by Step 5 only.
 
@@ -348,3 +348,89 @@ Owner verified Step 6 and authorized its commit and push followed by Step 7 only
 - GitHub confirmed the merge. Local and remote main advanced from fc9b94f to 60a17b3. The feature branch remains at 3420357 locally and remotely. The squash commit 60a17b3 and feature tip 3420357 share tree ecf15db942e269acce6ced8faa05d45e725cdab2.
 - Backend and frontend health endpoints connected. The pre-merge results in PHASE_1C_VERIFICATION.md apply to this identical tree. No new full test run was performed after merge.
 - Phase 1D has not started. Repeat TC-07 with its simulation and complete TC-14 via the Phase 1E rule creation API.
+
+## Phase 1D Step 1 — simulated budget API
+
+Branched from verified main d5f6d57. Approved D42–D49. Implemented S13 FR-TRS-01 and S17 US-501 backend using E13 and E22. Organization-scoped updates and BUDGET_UPDATED snapshots commit together. Unchanged submissions skip the write. The dashboard and current organization share the remaining balance calculation.
+
+Backend unit suite passed 48/48. After sandbox loopback timeouts the isolated replica set suite passed 51/51 with local access, including role and tenant restrictions, numeric validation, spending locks, audit rollback and overview reconciliation. Both health endpoints connected. No demo changes. README contains manual checks. Owner manually verified Step 1. Pushed 90e43d9 with approval. Step 2 only is authorized.
+
+## Phase 1D Step 2 — Treasury navigation and budget UI
+
+Step 1 verification record pushed at 44a1716. Added a permission-aware Treasury tab, simulation notice, organization balances, budget editor and emissions context shared with Overview (S13, S17, S36 and E22). No catalog or retirement operations. No new production decisions.
+
+TypeScript passed. The first Edge test timed out finding the currency field by exact label. Switched the test to its accessible combobox role. Full production Next.js build and Edge suite passed on an isolated replica-set database, including desktop setup, validation, cancellation, mobile spending locks and read-only roles. Both health endpoints connected. Owner manually verified Step 2 and authorized commit, push and Step 3 only.
+
+## Phase 1D Step 3 — simulated provider and catalog API
+
+Step 2 pushed at c1c1d86. Implemented S13, S14 and E23 catalog reads through OffsetProviderService and MockCatalogProvider. Active VERIFIED local seed projects only. Filters combine by intersection. See README for manual checks. No changes to demo data, provider credentials or frontend.
+
+Backend tests passed 48/48 unit and 52/52 isolated database checks. Verified role access, forbidden tenant overrides, hidden projects, filter validation, empty matches and unchanged project and organization records and retirement and audit counts. Both health endpoints connected. Owner manually verified Step 3 and approved commit, push and Step 4 only.
+
+## Phase 1D Step 4 — simulated project catalog UI
+
+Step 3 pushed at 4c37539. Treasury now lists simulated projects below emissions with price, inventory, registry, type, location and expandable vintage details (S13, S36, E14). No new API, dependency or production decision. Step 5 remains pending.
+
+TypeScript, production Next.js build and full Edge integration passed with a temporary database. Covered combined filters, inclusive price, invalid price, empty results, reset, recovery from a simulated 503 and mobile detail expansion for auditor, manager and analyst. Both health checks connected. README contains manual checks. Owner verified Step 4 and approved commit, push and Step 5 only.
+
+## Phase 1D Step 5 — simulated quote API
+
+Step 4 verified and pushed at b3e1437. Implemented S13 FR-TRS-02 and E23/E27 with D43–D44 explicit period and hundredth-tonne validation. Read the local provider project, organization budget and shared Overview period totals in one snapshot. Round final cost half up in cents. Valid but constrained previews return 200 with blockers and null for infeasible balances. No reservations, execution or UI changes.
+
+49/49 backend unit tests and 53/53 isolated database tests passed. Checked repeat previews, unchanged budget, stock, retirements and audit count, access restrictions, exact footprint boundary, cost rounding, currency mismatch and empty periods. Both health endpoints connected. Owner verified Step 5 and approved commit, push and Step 6 only.
+
+## Phase 1D Step 6 — simulated quote preview and cancellation
+
+Step 5 verified and pushed at b8bf2c5. Added catalog preview and a disabled confirmation screen per S13, S37, S40, E14, E23 and D43–D44. Draft beneficiary and reason stay in memory. No retirement execution or backend changes.
+
+TypeScript, production Next.js build and Edge integration passed on an isolated database. Verified explicit period selection, invalid quantities, three simultaneous blockers, INR 57,500 preview, changed inputs clearing projections, disabled confirmation, Back, Cancel, Escape, mobile layout and role restrictions. No retirement POST was observed and the fixture retirement count stayed unchanged. Both health endpoints connected. Owner verified Step 6 and authorized commit, push and Step 7 only.
+
+## Phase 1D Step 7 — atomic simulated retirement
+
+Step 6 pushed at 5037dcb. Implemented S13–14, S17 and E28/E42–43 with D43–D47. The confirmation binds a quote previewId to current terms and a UUID to the organization, actor and normalized request. One transaction updates budget and local inventory, stores immutable simulated evidence and appends OFFSET_RETIRED. A partial unique index preserves older receipts. Review and recalculation commits now coordinate with retirement through the organization document. Preview operations remain read-only.
+
+49/49 units, 60/60 isolated database tests and production Edge integration passed. Both health endpoints connected. TC-05, TC-06, TC-15 and TC-16 covered rollback, duplicate retries, stale terms, last stock, funds and footprint races. D48 concurrent exclusion preserved the correction. Gross stayed 420.5 and remaining fell to 370.5 after a 50 tonne simulation. Repeat full TC-07 with 100 tonnes in Step 9. No demo retirement executed. UI execution stays disabled. Owner verified Step 7 and approved commit, push and Step 8 only.
+
+## Phase 1D Step 8 — simulation execution, receipts and history
+
+Step 7 verified and pushed at 59155c1. Implemented S37, S39 and E23/E28 with D45–D49. Confirmation uses a stable UUID for uncertain retries while the dialog is open. Treasury reloads balances, inventory and completed simulations. Scoped history has pagination and historical period/project filters. Actor and audit IDs require audit.read. Legacy records show their project ID if snapshot details are unavailable.
+
+TypeScript, 49/49 backend units, 60/60 isolated database tests, production build and Edge integration passed. Verified cancellation, mobile recovery after a lost 201 response, a single deduction, reload and filtered receipt retrieval, desktop 0.01 tonne execution, tenant isolation, snapshot preservation, access limits and pagination. Both health endpoints connected. No regular demo retirement executed. The preview:treasury fixture setup was exercised headlessly. Owner manually verified Step 8 and authorized commit, push and Step 9 only.
+
+## Phase 1D Step 9 — dashboard and report reconciliation
+
+Step 8 owner verified and pushed at ef520d3. Implemented S24/S27, E50 TC-07 and E56–57. Shared the period calculation across quotes, Overview and reports. The completed retirement selects its specific period. Export schema 1.2.0 adds explicit simulation labels, historical certificate details, current organization budget and excess periods. D33 excludes organization metrics from filtered scopes. D48 preserves corrected ledgers and warns per affected period even in All time.
+
+49/49 unit and 61/61 isolated database tests passed. TC-07 executed 100 simulated tonnes against 420.5 gross at INR 1,150, leaving 320.5 and INR 1,385,000. Verified JSON, ZIP, direct CSV, audit evidence, immutable pricing, gross hotspots and post-correction disclosures. TypeScript passed. Initial Edge expectation used the manual fixture balance before a separate 0.75-tonne bulk review. Updated the test to reflect the added ledger rows. Full production build and Edge rerun passed, including mobile report preview, scope and warnings across three views. Both health endpoints connected. No regular demo data changed. Owner verified Step 9 and authorized commit, push and Step 10 only.
+
+## Phase 1D Step 10 — regression and PR preparation
+
+Owner verified Step 9. Pushed 9f1335b and confirmed the remote branch tip. Extended the isolated benchmark and Edge checks. All 49 unit and 61 database tests passed, including contention, rollback, stale terms, corrections and export reconciliation. All 13 API paths measured below 500 ms p95 on 30,000 transactions. TypeScript, production build, Edge and both health checks passed. See [verification and proposed PR text](PHASE_1D_VERIFICATION.md) for measurements and limits. The owner manually verified Step 10 and authorized commit, push and a draft PR only. Merge and further work require separate approval.
+
+## Phase 1D correction 1D-R1 — quote review and validation
+
+PR #6 remains a draft at c0ae989. The owner approved the four correction checkpoints and authorized 1D-R1 only. Quotes now return the project snapshot used for review and revalidated at confirmation. A change from the loaded catalog is disclosed. Preserved specific populated periods and defaulted other selections to the latest populated period. Applied the engineering PRD page 30 quantity and beneficiary limits.
+
+50/50 unit tests, 61/61 isolated database tests and TypeScript passed. The first Edge assertion expected an explicit option value attribute. Updated the assertion to compare the selected value with the latest option text. The full production build and Edge rerun passed, including a temporary project rename between catalog load and quote, the period fallback, oversized quantity, beneficiary controls and five responsive widths. No regular demo data changed. Owner verified 1D-R1 and authorized commit, push and 1D-R2 only.
+
+## Phase 1D correction 1D-R2 — Treasury audit history
+
+Owner verified 1D-R1 and the remote branch matched 1ad9119. Added expandable simulated retirement and budget entries behind audit.read, with actor, time, references, and recorded before and after balances. New retirement events capture available funds. Missing historical values remain unavailable. The audit response excludes unrestricted snapshots and personal free text.
+
+52/52 unit tests and 61/61 disposable database tests passed. TypeScript passed. The first browser test tried to access Audit history as a treasury manager. Corrected the test to assert that restriction and sign in as an auditor. The full production Edge rerun passed, including keyboard expansion of budget changes, the original receipt and recorded balances after corrections, and five viewport widths. No regular demo data changed. Owner verified 1D-R2 and authorized commit, push and 1D-R3 only.
+
+## Phase 1D correction 1D-R3 — coverage and Treasury snapshot
+
+Owner verified 1D-R2 and the remote feature branch matched aa8ea16. Added offsetCoveragePercent to export schema 1.3.0 and Reports using the shared Overview calculation. Missing or zero gross and contributor filters give null. Positive gross with no retirements gives zero. Excess remains visible above 100%. Treasury uses the Overview snapshot for both balances and refreshes it after a budget edit.
+
+53/53 unit and 61/61 isolated database tests passed. TypeScript and production Edge passed, including Treasury without a separate organization budget read, filtered report suppression, normal and excess coverage. API checks cover JSON, direct CSV and ZIP. Regular demo data unchanged. Owner verified 1D-R3 and authorized commit, push and 1D-R4 only.
+
+## Phase 1D correction 1D-R4 — changed terms and full regression
+
+Owner verified 1D-R3. The remote feature branch matched 363338b. Added six production Edge confirmation cases for changes to price, eligibility, allocation and remaining footprint. Each rejected attempt left retirement accounting unchanged and required a fresh quote. The subsequent valid retry flow and historical audit checks passed. See [verification evidence](PHASE_1D_VERIFICATION.md) for the cases and measurements.
+
+53/53 unit, 61/61 isolated database, TypeScript, production build and Edge passed. All 13 measured paths stayed below 500 ms p95 on the 30,000-row benchmark. Both health endpoints connected. No regular demo data changed. Owner verified 1D-R4 and authorized commit, push and review only.
+
+## Phase 1D post-review refresh
+
+Owner verified R4 at 0ace2e0. Updated draft PR #6 description and verified its head and draft status. Closing a rejected confirmation now refreshes Treasury, including after recalculation. TypeScript and the production Edge suite passed. Tested Cancel after an allocation change and Escape after a footprint correction. The owner verified the refresh fix and authorized commit, push and squash merge of PR #6. Phase 1E awaits separate approval.

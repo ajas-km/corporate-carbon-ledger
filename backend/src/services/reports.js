@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { AuditLog, LedgerBatch, LedgerTransaction, OffsetRetirement, Organization, TransactionHistory } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
-import { ledgerPeriods, ledgerTotals, spend, hotspots } from './analytics.js';
+import { ledgerPeriods, offsetCoverage, periodTotals, treasury, spend, hotspots } from './analytics.js';
 import { evidence } from './evidence.js';
 
 const fields = 'reportingPeriod externalTxnId txnDate vendorName description accountCode rawAmount taxAmount cleanedAmount currency calculationStatus exclusionReason reviewReason mappedCategory mappingSource mappingConfidence estimatedEmissionsKgCo2e estimatedEmissionsTonnesCo2e dataQualityTier';
@@ -36,7 +36,7 @@ export async function report(scope, user, query, audit, preview = false) {
   return mongoose.connection.transaction(async session => {
     const organizationId = new mongoose.Types.ObjectId(scope.organizationId);
     const org = await Organization.findOne({ _id: organizationId, status: 'ACTIVE' })
-      .select('name baseCurrency country reportingFrameworkHint').session(session).lean();
+      .select('name baseCurrency country reportingFrameworkHint greenTreasuryBudget').session(session).lean();
     if (!org) throw forbidden();
     const periods = await ledgerPeriods(organizationId, session);
     const latest = query.reportingPeriod === 'latest';
@@ -46,27 +46,37 @@ export async function report(scope, user, query, audit, preview = false) {
     if (query.category) filters.mappedCategory = query.category;
     if (query.vendorKey) filters.vendorKey = query.vendorKey;
     const filtered = Object.keys(filters).length > 0;
-    const groups = await ledgerTotals({ ...match, ...filters }, session);
+    const { groups, gross, retired: tonnes, remaining, excessPeriods } =
+      await periodTotals({ ...match, ...filters }, session, filtered);
     const sum = key => groups.reduce((n, g) => n + g[key], 0);
-    const gross = groups.length ? sum('kg') / 1000 : null;
-    const retired = filtered ? [] : await OffsetRetirement.find({ ...match, status: 'RETIRED' })
-      .select(certificates + ' projectId').populate('projectId', 'projectCode').session(session).lean();
-    const tonnes = filtered ? null : retired.reduce((n, r) => n + r.tonnesRetired, 0);
+    const budget = filtered ? null : treasury(org.greenTreasuryBudget);
     const metrics = {
       grossEstimatedEmissionsTonnesCo2e: gross, retiredOffsetsTonnesCo2e: tonnes,
-      remainingUnoffsetFootprintTonnesCo2e: gross === null || filtered ? null : Math.max(0, gross - tonnes),
+      remainingUnoffsetFootprintTonnesCo2e: remaining, offsetCoveragePercent: offsetCoverage(gross, tonnes),
+      greenTreasuryBudgetAllocated: budget?.allocatedBudget ?? null,
+      greenTreasuryBudgetSpent: budget?.spentBudget ?? null,
+      greenTreasuryBudgetRemaining: budget?.remainingBudget ?? null,
+      budgetCurrency: budget?.currency ?? null, budgetFiscalYear: budget?.fiscalYear ?? null,
       totalTransactions: sum('total'), calculatedTransactions: sum('calculated'), pendingReview: sum('pending'),
       excludedTransactions: sum('excluded'), calculationErrors: sum('errors'),
     };
     const summary = {
       organization: { id: organizationId, ...pick(org, 'name baseCurrency country reportingFrameworkHint') },
-      reportingPeriod: period ?? (latest ? 'LATEST_UNAVAILABLE' : 'ALL_TIME'), filters, metrics,
+      reportingPeriod: period ?? (latest ? 'LATEST_UNAVAILABLE' : 'ALL_TIME'), filters, metrics, excessPeriods,
       spendByCurrency: groups.map(spend),
     };
     if (preview) return { ...summary, periods,
       categories: await LedgerTransaction.distinct('mappedCategory', match).session(session),
       vendors: await LedgerTransaction.distinct('vendorKey', match).session(session) };
 
+    const retired = filtered ? [] : await OffsetRetirement.find({ ...match, status: 'RETIRED' })
+      .select(certificates + ' projectId projectSnapshot fiscalYear').sort({ retiredAt: 1, _id: 1 })
+      .session(session).lean();
+    // Resolve only legacy records from the current catalog. New receipts keep their original terms.
+    const legacy = retired.filter(r => !r.projectSnapshot?.projectCode);
+    if (legacy.length) await OffsetRetirement.populate(legacy, {
+      path: 'projectId', select: 'projectCode registry', options: { session, lean: true },
+    });
     const rows = await LedgerTransaction.find({ ...match, ...filters }).select(fields + ' batchId rowNumber emissionFactorSnapshot')
       .sort({ batchId: 1, rowNumber: 1 }).session(session).lean();
     const batchDocs = await LedgerBatch.find({ organizationId, _id: { $in: [...new Set(rows.map(r => String(r.batchId)))] } })
@@ -81,16 +91,24 @@ export async function report(scope, user, query, audit, preview = false) {
           'factorCode version valueKgCo2ePerUnit unit sourceName') : null };
     });
     const rank = group => latest && !period ? [] : hotspots(scope, group, { reportingPeriod: period }, session, filters);
-    return { exportSchemaVersion: '1.1.0', generatedAt: new Date(), generatedBy: { userId: user.id, role: user.role },
+    return { exportSchemaVersion: '1.3.0', generatedAt: new Date(), generatedBy: { userId: user.id, role: user.role },
       reportType: audit ? 'AUDIT' : 'STANDARD', ...summary, offsetProviderMode: 'LOCAL_MOCK',
       categoryHotspots: await rank('categories'), vendorHotspots: await rank('vendors'),
-      retirements: retired.map(r => ({ ...pick(r, certificates), projectCode: r.projectId?.projectCode ?? null })),
+      retirements: retired.map(r => ({
+        ...pick(r, certificates), projectCode: r.projectSnapshot?.projectCode ?? r.projectId?.projectCode ?? null,
+        registry: r.projectSnapshot?.registry ?? r.projectId?.registry ?? null,
+        projectName: r.projectSnapshot?.name ?? null, fiscalYear: r.fiscalYear ?? null,
+        simulated: true, offsetProviderMode: 'LOCAL_MOCK',
+      })),
       transactions, ...(audit && await governance(organizationId, rows, batches, filtered, session)),
       methodology: { basis: 'SPEND_BASED', formula: 'Cleaned spend × historical kg CO2e per currency unit',
         taxTreatment: 'Tax deduction follows each batch setting. Excluded and unresolved rows do not contribute.',
         factorSources: [...new Set(transactions.map(t => t.emissionFactor?.sourceName).filter(Boolean))] },
       disclosures: ['Internal estimates only. Replace illustrative factors before external use. No assurance or certification.',
         'Gross emissions and retirements are shown separately. Simulated certificates are not registry verified. Prices can affect estimates. Currencies are kept separate.',
+        ...excessPeriods.map(p => p.reportingPeriod + ' simulated retirements exceed current gross by ' +
+          p.excessTonnes + ' tCO2e. Historical receipts are preserved. No further retirement is available for this period.'),
+        ...(budget ? ['Budget is the current organization balance, independent of the ledger period.'] : []),
         ...(filtered ? ['Organization offsets are not allocated to individual contributors.'] : []),
         ...(!rows.length ? ['No transactions in this scope.'] : []),
         ...(metrics.pendingReview || metrics.calculationErrors ? ['Incomplete coverage. Unresolved rows remain.'] : []),

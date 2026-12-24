@@ -1,0 +1,35 @@
+const report = ['reportingPeriod', 'format', 'recordCount', 'filters'];
+const budget = ['allocatedAmount', 'spentAmount', 'remainingAmount', 'currency', 'fiscalYear'];
+const retirement = ['spentAmount', 'remainingAmount', 'availableTonnes', 'remainingFootprint'];
+const receipt = ['retirementCode', 'certificateSerial', 'reportingPeriod', 'tonnesRetired',
+  'totalCost', 'currency', 'pricePerTonneSnapshot', 'fiscalYear'];
+const balances = [...new Set([...budget, ...retirement])];
+
+export const auditFields = [
+  'organizationId actorId actorRole actionType targetCollection targetId createdAt',
+  ...balances.map(key => 'beforeSnapshot.' + key),
+  ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
+  'afterSnapshot.projectSnapshot.projectCode',
+].join(' ');
+
+// Audit snapshots are mixed data. Only return the fields appropriate to this event.
+function pick(snapshot, fields) {
+  return Object.fromEntries(fields.filter(key => snapshot?.[key] != null).map(key => [key, snapshot[key]]));
+}
+
+export function auditView(event) {
+  const { beforeSnapshot: before, afterSnapshot: after, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'reports') return { ...entry, report: pick(after, report) };
+  if (entry.actionType === 'OFFSET_RETIRED' && entry.targetCollection === 'offset_retirements') {
+    return { ...entry, treasury: {
+      kind: 'retirement', simulated: true, projectCode: after?.projectSnapshot?.projectCode,
+      ...pick(after, receipt), before: pick(before, retirement), after: pick(after, retirement),
+    } };
+  }
+  if (entry.actionType === 'BUDGET_UPDATED' && entry.targetCollection === 'organizations') {
+    return { ...entry, treasury: {
+      kind: 'budget', simulated: true, before: pick(before, budget), after: pick(after, budget),
+    } };
+  }
+  return entry;
+}
