@@ -2,7 +2,7 @@
 
 ## Phase 1E · Draft PR #7 review
 
-The owner verified [Corrections 1–3](PHASE_1E_VERIFICATION.md#correction-3). After publishing Correction 3 and verifying its remote commit, proceed with Correction 4 only (acceptance coverage). Stop for manual verification and keep PR #7 in draft.
+The owner verified [all four review corrections](PHASE_1E_VERIFICATION.md#correction-4). After publishing Correction 4 and verifying the remote commit, re-review PR #7 against both original PRDs and D1–D64. Keep the PR in draft. No merge is authorized.
 
 ## Phase 1E · All 14 checkpoints owner verified
 

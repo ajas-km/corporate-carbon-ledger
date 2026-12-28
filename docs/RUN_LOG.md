@@ -562,3 +562,7 @@ Owner verified the [queue summary and age](PHASE_1E_VERIFICATION.md#correction-2
 ## Phase 1E PR #7 · Correction 3
 
 Owner verified [audit detail and UTC timestamps](PHASE_1E_VERIFICATION.md#correction-3). Unit 54/54, isolated database 88/88, typecheck, production Edge audit and full regression (1/1 each), manual preview exit and diff checks passed. The three 10,000-row uploads took 1922.5, 1314.2 and 1263.3 ms. No skips.
+
+## Phase 1E PR #7 · Correction 4
+
+Owner verified the five-role preview. Runner self-tests 4/4. Clean acceptance passed both installs, typecheck, unit 54/54, isolated database 88/88, all 13 benchmark paths, eight focused Edge suites, full browser regression and five-role rehearsal with zero skips. TC-01–TC-25 passed. Queue p95 was 28.8 ms and comparison was slowest at 262.0 ms. Both audits reported zero critical issues. Backend tar high and re2 moderate remain open. No dependency changes.

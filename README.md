@@ -814,6 +814,8 @@ Keep Docker running. Use `npm --prefix backend run preview:audit` at the reposit
 
 ## Phase 1E Step 14 — Local acceptance
 
+Run `node --test scripts/acceptance-coverage.test.mjs` separately to check that missing scenarios, incomplete results and wrong browser modes fail verification. The [case map](scripts/acceptance-coverage.mjs) links 25 cases to 31 distinct tests.
+
 Open the [five-role demonstration and acceptance guide](docs/LOCAL_ACCEPTANCE.md) for setup, expected values, control checks, and the evidence map. Keep Docker running and run these commands separately at the repository root.
 
 ```sh

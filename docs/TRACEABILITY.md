@@ -387,3 +387,7 @@ S43 §27.3, D59 and D63. [Correction 2](PHASE_1E_VERIFICATION.md#correction-2) c
 ## Phase 1E review · Audit detail
 
 S38 FR-AUD-01/02, D6, D40 and D61. [Correction 3](PHASE_1E_VERIFICATION.md#correction-3) covers scoped, on-demand historical explanations and UTC event timestamps. access.test.js and ingestion.test.js check roles, tenant isolation, bulk membership, absent notes and later decisions. phase1e.audit.js exercises both scopes in Edge.
+
+## Phase 1E review · Acceptance coverage
+
+E50–51 TC-01–TC-25 and D64. The [executable map](../scripts/acceptance-coverage.mjs) requires 31 distinct passing tests. [Correction 4](PHASE_1E_VERIFICATION.md#correction-4) adds structured results and eight focused administration rehearsals. The owner walkthrough remains separate.

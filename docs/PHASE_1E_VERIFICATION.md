@@ -125,7 +125,7 @@ Owner [walkthrough](../README.md#phase-1e-step-13--audit-inspector-and-combined-
 
 Owner verification passed. Reproduce the [five-role demonstration](LOCAL_ACCEPTANCE.md). D64-B governs this local checkpoint. Source review covered all 49 standalone and 60 engineering pages by comparing whitespace-normalized original PDF text with the private page extracts. The [traceability matrix](TRACEABILITY.md) links individual requirements and the [run log](RUN_LOG.md#phase-1e-step-14--local-acceptance) records results.
 
-- `npm --prefix backend run acceptance` uses a clean source copy, fresh dependencies, repeatable isolated seed tests, scoped API tests, a separate benchmark and browser rehearsals. It checks the individual TC identifiers from passing integration or combined audit tests. TC-10 verifies two distinct fingerprints. TC-25 checks rejection before account lookup.
+- `npm --prefix backend run acceptance` uses a clean source copy, fresh dependencies, repeatable isolated seed tests, scoped API tests, a separate benchmark and browser rehearsals. [Correction 4](#correction-4) requires exact scenario evidence. TC-10 verifies two distinct fingerprints. TC-25 checks rejection before account lookup.
 - AC-04 and AC-05 use effective dates recorded at calculation time for new snapshots. Existing data stays untouched. Historical records without dates expose that limitation. The export version remains 1.3.0 and a regression check guards the audit export shape.
 - PR-SEC-03 checks sign-out, cookie removal and a visible confirmation after the login page verifies the session is absent. Role controls, keyboard navigation, grayscale labels, errors and recovery are exercised through the isolated Edge build. Record human screen-reader results separately.
 - This checkpoint does not authorize release, a pull request, a merge, hosting or live Treasury activity.
@@ -141,3 +141,7 @@ Owner verified the filtered review queue and UTC calendar age with `npm --prefix
 ## Correction 3
 
 Owner verified the isolated `npm --prefix backend run preview:audit` walkthrough. Inspect the deferred transaction in Fixture Industries, show its private explanation, hide it and collapse the event. Check UTC timestamps for standard and Treasury entries against the date filters. Platform administrators must select the tenant to inspect its decision. Returning to platform clears the tenant view.
+
+## Correction 4
+
+Owner verified the [five-role walkthrough](LOCAL_ACCEPTANCE.md). The preview exited successfully. All 25 cases passed the explicit scenario checks, including quote denial and export for TC-18 and both immutable models for TC-23. Four runner self-tests cover missing and mismatched evidence. The automated result does not certify screen-reader accessibility.

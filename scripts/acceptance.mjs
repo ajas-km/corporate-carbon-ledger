@@ -1,6 +1,7 @@
 // Invoke via npm so the clean copy uses the same npm CLI on Windows and Unix.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cases, suites, verifySuite, verifyComplete } from './acceptance-coverage.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,12 +11,19 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const npm = process.env.npm_execpath;
 assert.ok(npm, 'Use npm --prefix backend run acceptance');
 const scratch = mkdtempSync(join(tmpdir(), 'ledger-acceptance-'));
-const cases = new Set();
+const completed = new Set();
+const reporter = new URL('./acceptance-reporter.mjs', import.meta.url).href;
 function run(folder, ...args) {
   console.log('Starting', folder, ...args);
+  const suite = folder === 'backend' && (args[0] === 'test' || args[0] === 'run') ? args.at(-1) : undefined;
+  const env = { ...process.env, NO_COLOR: '1', NEXT_TELEMETRY_DISABLED: '1' };
+  if (suite) {
+    env.LEDGER_TEST_RESULT = join(scratch, suite.replace(':', '-') + '.json');
+    env.NODE_OPTIONS = ((env.NODE_OPTIONS ?? '') + ' --test-reporter=' + reporter).trim();
+  }
   const result = spawnSync(process.execPath, [npm, ...args], {
     cwd: join(scratch, folder), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, NO_COLOR: '1', NEXT_TELEMETRY_DISABLED: '1' },
+    env,
   });
   if (result.error) throw result.error;
   const output = result.stdout + result.stderr;
@@ -28,18 +36,12 @@ function run(folder, ...args) {
       console.log(name, issue.severity, issue.range);
     }
     assert.equal(totals.critical, 0);
-  } else if (folder === 'backend' && args[0] !== 'ci') {
-    for (const name of ['skipped', 'fail', 'cancelled', 'todo']) {
-      assert.match(output, new RegExp('^ℹ ' + name + ' 0\\s*$', 'm'));
-    }
-    assert.match(output, /^ℹ pass [1-9]/m);
-    if (['test:db', 'test:audit'].includes(args[1])) for (const line of lines.filter(line => line.trimStart().startsWith('✔'))) {
-      for (const match of line.matchAll(/TC-(\d\d)(?:\/(\d\d))?/g)) {
-        cases.add(match[1]);
-        if (match[2]) cases.add(match[2]);
-      }
-    }
-    console.log(lines.filter(line => /ℹ (pass |STEP10 |10,000 rows|TC-14 |Overview p95)|✔ .*TC-/.test(line)).join('\n'));
+  } else if (suite) {
+    const evidence = JSON.parse(readFileSync(env.LEDGER_TEST_RESULT, 'utf8'));
+    verifySuite(suite, evidence);
+    completed.add(suite);
+    console.log(lines.filter(line => line.startsWith('ℹ ')).join('\n'));
+    console.log(suite, evidence.passed.length, 'passed, zero skipped');
   }
 }
 
@@ -58,9 +60,9 @@ try {
     run(folder, 'audit', '--audit-level=critical', '--json');
   }
   run('frontend', 'run', 'typecheck');
-  run('backend', 'test');
-  for (const suite of ['test:db', 'benchmark:1d', 'test:audit', 'test:browser', 'test:acceptance']) run('backend', 'run', suite);
-  for (let n = 1; n <= 25; n++) assert.ok(cases.has(String(n).padStart(2, '0')), 'Missing TC-' + n);
+  for (const suite of suites) run('backend', ...(suite === 'test' ? ['test'] : ['run', suite]));
+  verifyComplete(completed);
+  for (const id of Object.keys(cases).sort()) console.log('TC-' + id, cases[id].length, 'required scenario(s) passed');
   console.log('All 25 engineering cases passed. Owner walkthrough remains separate.');
 } finally {
   rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
