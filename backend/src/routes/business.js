@@ -2,7 +2,7 @@ import { platformView, policyChange, savePolicy } from '../services/platformSett
 import { adminProjectFilters, createProject, editProject } from '../services/projectAdmin.js';
 import { createRule, listRules, patchRule, ruleFilters, saveRule } from '../services/mappingRules.js';
 import { editFactor, listFactors, publishFactor, saveFactor } from '../services/factors.js';
-import { auditFields, auditView } from '../services/auditView.js';
+import { auditFields, auditView, decisionNote } from '../services/auditView.js';
 import { reportingInput, reportingSettings } from '../services/reportingSettings.js';
 import { organizations, organizationDetail, setOrganizationStatus } from '../services/organizations.js';
 import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
@@ -109,6 +109,11 @@ business.patch('/admin/users/:userId', authorize('users.manage'), async (req, re
 });
 business.get('/admin/audit-logs', authorize('audit.read'), async (req, res) => {
   await list(req, res, AuditLog, auditQuery, auditFields, auditView);
+});
+business.get('/admin/audit-logs/:auditId/decisions/:transactionId', authorize('audit.read'), async (req, res) => {
+  validate(z.strictObject({ organizationId: id.optional() }), req.query);
+  res.set('Cache-Control', 'private, no-store');
+  success(req, res, await decisionNote(req.scope, objectId(req.params.auditId), objectId(req.params.transactionId)));
 });
 
 business.post('/ledger/batches/upload', authorize('ledger.upload'), receiveLedger, upload);

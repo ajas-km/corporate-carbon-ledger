@@ -20,6 +20,16 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
     await tenant.getByLabel('Source').selectOption('sample');
     await buy('Upload ledger');
     await tenant.getByText('836.1695 tCO₂e', { exact: true }).waitFor();
+    const pending = await tenant.request.get('/api/v1/ledger/transactions?calculationStatus=NEEDS_REVIEW');
+    const [invoice] = (await pending.json()).data;
+    const review = '/api/v1/ledger/transactions/' + invoice._id + '/review';
+    const explanation = 'Awaiting itemized invoice from Apex';
+    const decision = { action: 'DEFER', decisionReason: 'OTHER', reviewNote: explanation, updatedAt: invoice.updatedAt };
+    const preview = await tenant.request.post(review + '/preview', { headers: { origin }, data: decision });
+    assert.equal(preview.status(), 200);
+    const deferred = await tenant.request.patch(review, { headers: { origin },
+      data: { ...decision, previewId: (await preview.json()).data.previewId } });
+    assert.equal(deferred.status(), 200);
     await buy('Treasury');
     await buy('Set budget');
     await tenant.getByLabel('Allocation', { exact: true }).fill('10000');
@@ -68,6 +78,15 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
     const retirementQuery = 'actionType=OFFSET_RETIRED';
     const [factor] = await get(admin, factorQuery);
     const [retired] = await get(admin, scope + '&' + retirementQuery);
+    const [defer] = await get(tenant, 'actionType=TRANSACTION_DEFERRED');
+    assert.doesNotMatch(JSON.stringify(defer), /reviewNote|Awaiting itemized/);
+    const checkTime = async (page, event) => {
+      const stamp = page.locator('time[datetime="' + event.createdAt + '"]').first();
+      assert.equal(await stamp.innerText(), event.createdAt.slice(0, 19).replace('T', ' ') + ' UTC');
+    };
+    await checkTime(tenant, retired);
+    await checkTime(tenant, defer);
+    await checkTime(admin, factor);
     for (const [event, who, area] of [[factor, system, 'emission_factors'], [retired, owner, 'offset_retirements']]) {
       assert.equal(event.actorId, who.user.id);
       assert.equal(event.actorRole, who.user.role);
@@ -100,6 +119,22 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
       return;
     }
     await admin.setViewportSize({ width: 375, height: 812 });
+    async function inspect(page) {
+      const summary = page.getByText('Inspect event · 1 affected', { exact: true });
+      await summary.click();
+      await page.getByText('Decision reason · Other').waitFor();
+      assert.equal(await page.getByText(explanation).count(), 0);
+      await button(page, 'View private explanation').click();
+      await page.getByText(explanation).waitFor();
+      await summary.click();
+      await page.getByText(explanation).waitFor({ state: 'detached' });
+      await summary.click();
+      await button(page, 'View private explanation').click();
+      await page.getByText(explanation).waitFor();
+      await button(page, 'Hide explanation').click();
+      await page.getByText(explanation).waitFor({ state: 'detached' });
+    }
+    await inspect(tenant);
     await admin.getByLabel('From (UTC)').fill(date);
     await admin.getByLabel('Through (UTC)').fill(date);
     await admin.getByLabel('Actor ID').fill(factor.actorId);
@@ -121,6 +156,8 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
     await admin.getByText('Simulated retirement', { exact: true }).click();
     await admin.getByText(retired.targetId, { exact: true }).waitFor();
     await admin.getByText('INR 7,700.00', { exact: true }).waitFor();
+    await inspect(admin);
+    assert.ok(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await click('Return to platform');
     await admin.getByText('Reason · Review freight baseline').waitFor();
   } finally {

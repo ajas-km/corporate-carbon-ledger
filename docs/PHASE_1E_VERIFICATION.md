@@ -137,3 +137,7 @@ Owner verified historical rule evidence in the isolated mapping preview. Run `np
 ## Correction 2
 
 Owner verified the filtered review queue and UTC calendar age with `npm --prefix backend run preview:governance`. INV-1006 shows seven days in the list and detail, one pending category match issue and one overdue item. An unmatched search clears counts and groups. Reset restores them. Increasing the warning threshold to eight days and reopening Needs Review clears only the overdue flag.
+
+## Correction 3
+
+Owner verified the isolated `npm --prefix backend run preview:audit` walkthrough. Inspect the deferred transaction in Fixture Industries, show its private explanation, hide it and collapse the event. Check UTC timestamps for standard and Treasury entries against the date filters. Platform administrators must select the tenant to inspect its decision. Returning to platform clears the tenant view.

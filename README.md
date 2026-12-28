@@ -802,6 +802,8 @@ The organization administrator follows up with the sustainability reviewer on ov
 
 ## Phase 1E Step 13 — Audit inspector and combined TC-08
 
+Audit event times and date filters use UTC. For individual or bulk review decisions, expand **Inspect event** and choose **View private explanation**. This fetches only the selected decision's original note with `audit.read` in the current organization scope. Routine listings omit private notes. Hide the explanation or collapse the event to clear it. See [Correction 3](docs/PHASE_1E_VERIFICATION.md#correction-3).
+
 Keep Docker running. Use `npm --prefix backend run preview:audit` at the repository root. Allow setup to finish before interacting with the two Edge windows. The isolated scenario imports the sample, disables the freight factor, then simulates a two-tonne retirement in Fixture Industries. Both windows open Audit history. No additional changes are needed.
 
 1. In the platform window, find FACTOR UPDATED. Expect governed configuration, EF-IN-FREIGHT-2026-V1, Enabled → Disabled and “Review freight baseline”. Expand **Inspect event**. Check the administrator role and ID, event time, affected factor ID and audit reference.

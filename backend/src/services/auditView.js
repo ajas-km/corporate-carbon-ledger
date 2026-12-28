@@ -3,6 +3,29 @@ import { projectKeys } from './projectAdmin.js';
 import { ruleKeys } from './mappingRules.js';
 import { factorKeys } from './factors.js';
 import { preferenceKeys } from './reportingSettings.js';
+import { AuditLog } from '../models/index.js';
+import { notFound } from '../middleware/access.js';
+
+const bulkActions = ['BULK_CATEGORIZE', 'BULK_EXCLUDE'];
+const singleActions = ['TRANSACTION_RECLASSIFIED', 'TRANSACTION_EXCLUDED', 'TRANSACTION_DEFERRED'];
+
+// Read the decision as recorded, even if the transaction has since been reviewed again.
+export async function decisionNote(scope, auditId, transactionId) {
+  const event = await AuditLog.findOne({
+    ...scope, _id: auditId,
+    $or: [
+      { targetCollection: 'ledger_transactions', actionType: { $in: singleActions }, targetId: transactionId },
+      { targetCollection: 'ledger_batches', actionType: { $in: bulkActions }, 'afterSnapshot.transactionId': transactionId },
+    ],
+  }).select('targetCollection afterSnapshot.transactionId afterSnapshot.reviewNote').lean();
+  if (!event) throw notFound();
+  const after = event.afterSnapshot;
+  const item = event.targetCollection === 'ledger_batches'
+    ? Array.isArray(after) && after.find(row => row?.transactionId === transactionId)
+    : after;
+  const note = item?.reviewNote;
+  return { reviewNote: typeof note === 'string' && note.trim() ? note : null };
+}
 
 const decisionKeys = ['transactionId', 'mappedCategory', 'calculationStatus', 'decisionReason'];
 const batchKeys = ['batchCode', 'reportingPeriod', 'status', 'changedRows', 'forceReclassify', 'reason'];
@@ -70,9 +93,9 @@ export function auditView(event) {
     const summary = state => ({ ...pick(state, batchKeys), ...pick(state?.summary, ['totalRows', 'needsReviewRows']) });
     return { ...entry, batch: { before: before ? summary(before) : null, after: summary(after) } };
   }
-  const bulk = entry.targetCollection === 'ledger_batches' && ['BULK_CATEGORIZE', 'BULK_EXCLUDE'].includes(entry.actionType);
+  const bulk = entry.targetCollection === 'ledger_batches' && bulkActions.includes(entry.actionType);
   const individual = entry.targetCollection === 'ledger_transactions' &&
-    ['TRANSACTION_RECLASSIFIED', 'TRANSACTION_EXCLUDED', 'TRANSACTION_DEFERRED'].includes(entry.actionType);
+    singleActions.includes(entry.actionType);
   if (bulk || individual) {
     const previous = bulk ? (Array.isArray(before) ? before : []) : [before];
     const next = bulk ? (Array.isArray(after) ? after : []) : [after];

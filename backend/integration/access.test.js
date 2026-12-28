@@ -594,12 +594,34 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.deepEqual(first.data[0].decisions, [{ before, after }]);
     // The concurrent last-admin test may have suspended either existing Beta administrator.
     const foreignViewer = await account(b, 'AUDITOR_VIEWER');
+    const detail = '/admin/audit-logs/' + first.data[0]._id + '/decisions/' + before.transactionId;
+    const scoped = detail + '?organizationId=' + org.id;
+    for (const user of [viewer, reviewer]) {
+      assert.deepEqual((await request(user, detail, 200)).data, { reviewNote: 'private' });
+    }
+    await request(foreignViewer, detail, 404);
+    await request(viewer, scoped, 403);
+    await request(system, detail, 404);
+    assert.deepEqual((await request(system, scoped, 200)).data, { reviewNote: 'private' });
+    await request(viewer, detail + '?include=beforeSnapshot', 400);
+    for (const role of ['SUSTAINABILITY_ANALYST', 'TREASURY_MANAGER']) {
+      await request(await account(org, role), detail, 403);
+    }
+    const single = await AuditLog.create({ ...meta, targetCollection: 'ledger_transactions',
+      actionType: 'TRANSACTION_DEFERRED', targetId: before.transactionId,
+      beforeSnapshot: { reviewNote: 'old' }, afterSnapshot: { reviewNote: 'original' } });
+    const later = await AuditLog.create({ ...meta, targetCollection: 'ledger_transactions',
+      actionType: 'TRANSACTION_EXCLUDED', targetId: before.transactionId, afterSnapshot: { reviewNote: '' } });
+    const notePath = event => '/admin/audit-logs/' + event.id + '/decisions/' + before.transactionId;
+    assert.deepEqual((await request(viewer, notePath(single), 200)).data, { reviewNote: 'original' });
+    assert.deepEqual((await request(viewer, notePath(later), 200)).data, { reviewNote: null });
     assert.deepEqual((await request(foreignViewer, query, 200)).data, []);
     await request(viewer, path + 'organizationId=' + a.id, 403);
     const [run] = (await request(system, path + 'organizationId=' + org.id + '&actionType=BATCH_RECALCULATED', 200)).data;
     assert.equal(run.batch.before.needsReviewRows, 1);
     assert.equal(run.batch.after.needsReviewRows, 0);
     assert.equal(run.batch.after.reason, 'Refresh estimates');
+    await request(viewer, notePath({ id: run._id }), 404);
     assert.doesNotMatch(JSON.stringify([run, first.data, second.data]), /private|reviewNote|beforeSnapshot|afterSnapshot/);
   });
   await t.test('factor publication and lifecycle fail atomically when audit fails', async t => {

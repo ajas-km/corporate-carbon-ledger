@@ -461,6 +461,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     restricted(saved);
     const audit = await AuditLog.findOne(auditFilter);
     assert.equal(audit.afterSnapshot.length, 15);
+    const detail = '/admin/audit-logs/' + audit.id + '/decisions/';
+    assert.deepEqual((await request(auditor, detail + rows[14].id, 200)).data, { reviewNote: input.reviewNote });
+    await request(auditor, detail + rows[15].id, 404);
+    await request(analyst, detail + rows[0].id, 403);
     assert.equal((await request(auditor, '/ledger/review-history', 200)).data[0].after.reviewNote, input.reviewNote);
     assert.equal(await models.TransactionHistory.countDocuments({ ...filter, auditId: audit._id,
       actorId: analyst.id, 'after.reviewNote': input.reviewNote }), 15);

@@ -383,3 +383,7 @@ FR-CLS-01/06/07 (S34), E40–41, D56–D57 and D62. [Correction 1](PHASE_1E_VERI
 ## Phase 1E review · Queue summary
 
 S43 §27.3, D59 and D63. [Correction 2](PHASE_1E_VERIFICATION.md#correction-2) covers filtered reason groups across pages, tenant isolation and UTC age. See ingestion.test.js for adjacent cutoff timestamps and phase1e.governance.js for mobile filtering and threshold changes.
+
+## Phase 1E review · Audit detail
+
+S38 FR-AUD-01/02, D6, D40 and D61. [Correction 3](PHASE_1E_VERIFICATION.md#correction-3) covers scoped, on-demand historical explanations and UTC event timestamps. access.test.js and ingestion.test.js check roles, tenant isolation, bulk membership, absent notes and later decisions. phase1e.audit.js exercises both scopes in Edge.

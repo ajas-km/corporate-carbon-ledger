@@ -558,3 +558,7 @@ Owner verified the [historical rule evidence walkthrough](PHASE_1E_VERIFICATION.
 ## Phase 1E PR #7 · Correction 2
 
 Owner verified the [queue summary and age](PHASE_1E_VERIFICATION.md#correction-2). Unit 54/54, isolated database 88/88, typecheck, production Edge governance and full regression (1/1 each), manual preview exit and diff checks passed. The 30,000-row benchmark passed all 13 paths with queue p95 26.5 ms. Uploads of 10,000 rows took 2074.8, 1350.6 and 1501.0 ms.
+
+## Phase 1E PR #7 · Correction 3
+
+Owner verified [audit detail and UTC timestamps](PHASE_1E_VERIFICATION.md#correction-3). Unit 54/54, isolated database 88/88, typecheck, production Edge audit and full regression (1/1 each), manual preview exit and diff checks passed. The three 10,000-row uploads took 1922.5, 1314.2 and 1263.3 ms. No skips.

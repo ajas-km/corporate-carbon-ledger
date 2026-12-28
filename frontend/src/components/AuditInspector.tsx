@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api, ApiError, message } from '../lib/api';
 import styles from './Factors.module.css';
 
 const areas: Record<string, string> = {
@@ -22,6 +23,37 @@ export function provenance(action: string) {
   return Object.keys(groups).find(key => groups[key].includes(action)) ?? 'Unclassified event';
 }
 
+export function AuditTime({ date }: { date: string }) {
+  return <time dateTime={date}>{new Date(date).toISOString().slice(0, 19).replace('T', ' ')} UTC</time>;
+}
+
+function DecisionNote({ path }: { path: string }) {
+  const [visible, setVisible] = useState(false);
+  const [note, setNote] = useState<string>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!visible) return;
+    const controller = new AbortController();
+    api<{ reviewNote: string | null }>(path, undefined, controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setNote(data.reviewNote ?? 'No explanation recorded.');
+    }).catch(err => {
+      if (controller.signal.aborted) return;
+      if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
+      else setError(message(err));
+    });
+    return () => controller.abort();
+  }, [visible, path]);
+  return <>
+    <div className={styles.actions}>
+      <button aria-expanded={visible} onClick={() => { setError(''); setNote(undefined); setVisible(!visible); }}>
+        {visible ? 'Hide explanation' : 'View private explanation'}
+      </button>
+    </div>
+    {visible && (error ? <small role="alert">{error}</small> :
+      <small role="status" style={{ whiteSpace: 'pre-wrap' }}>{note ?? 'Loading explanation…'}</small>)}
+  </>;
+}
+
 export function AuditFilters({ scope, apply }: { scope: string; apply: (query: string) => void }) {
   const [error, setError] = useState('');
   const [summary, setSummary] = useState('All events');
@@ -37,7 +69,7 @@ export function AuditFilters({ scope, apply }: { scope: string; apply: (query: s
       const from = query.get('from'), to = query.get('to');
       if (from && to && from > to) return setError('Start date must not follow end date.');
       setError('');
-      setSummary([from && 'From ' + from, to && 'Through ' + to, query.get('actorId'),
+      setSummary([from && 'From ' + from + ' UTC', to && 'Through ' + to + ' UTC', query.get('actorId'),
         query.has('actionType') && label(query.get('actionType')!), areas[query.get('targetCollection') ?? '']]
         .filter(Boolean).join(' · ') || 'All events');
       apply(query.toString());
@@ -71,7 +103,8 @@ export type AuditEvidence = {
   batch?: { before: Batch | null; after: Batch };
   decisions?: { before: Decision; after: Decision }[];
 };
-export function AuditEvidenceView({ event, role }: { event: AuditEvidence; role: string }) {
+export function AuditEvidenceView({ event, role, tenant }: { event: AuditEvidence; role: string; tenant: string }) {
+  const [expanded, setExpanded] = useState(false);
   const { batch, decisions, actorId, actionType, targetId, targetCollection } = event;
   const state = (item: Decision) => label(item.mappedCategory) + ' · ' + label(item.calculationStatus);
   return <div className={styles.summary}>
@@ -82,7 +115,7 @@ export function AuditEvidenceView({ event, role }: { event: AuditEvidence; role:
       {batch.after.changedRows != null && <small>{batch.after.changedRows} changed · {batch.after.forceReclassify ? 'Forced reclassification' : 'Standard recalculation'}</small>}
       {batch.after.reason && <small>Reason · {batch.after.reason}</small>}
     </>}
-    <details>
+    <details onToggle={e => setExpanded(e.currentTarget.open)}>
       <summary>Inspect event{decisions && ' · ' + decisions.length + ' affected'}</summary>
       <small>Actor · {role} · {actorId}</small>
       <small>Target · {targetId}</small>
@@ -90,6 +123,9 @@ export function AuditEvidenceView({ event, role }: { event: AuditEvidence; role:
       {decisions?.map(({ before, after }, index) => <div key={index}>
         <small>{after.transactionId ?? targetId} · {state(before)} → {state(after)}</small>
         <small>Decision reason · {label(after.decisionReason)}</small>
+        {expanded && (after.transactionId || targetCollection === 'ledger_transactions') &&
+          <DecisionNote path={'admin/audit-logs/' + event._id + '/decisions/' + (after.transactionId ?? targetId)
+            + (tenant ? '?organizationId=' + tenant : '')}/>}
       </div>)}
     </details>
   </div>;

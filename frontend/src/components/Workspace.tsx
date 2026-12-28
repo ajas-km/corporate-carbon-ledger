@@ -1,4 +1,4 @@
-import { AuditFilters, AuditEvidenceView, type AuditEvidence } from './AuditInspector';
+import { AuditFilters, AuditEvidenceView, AuditTime, type AuditEvidence } from './AuditInspector';
 import PlatformSettings, { PolicyChanges, type PolicyEvidence } from './PlatformSettings';
 import ProjectAdmin, { ProjectChanges, type ProjectEvidence } from './ProjectAdmin';
 import MappingRules, { RuleChanges, type RuleEvidence } from './MappingRules';
@@ -149,7 +149,7 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
             }}/>}
       </div> : row.treasury ? <TreasuryAudit target={row.targetId} key={row._id} change={row.treasury} id={row._id}
         actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
-        <div><b>{row.actionType.replaceAll('_', ' ')}</b><AuditEvidenceView event={row} role={roles[row.actorRole] ?? row.actorRole}/>
+        <div><b>{row.actionType.replaceAll('_', ' ')}</b><AuditEvidenceView event={row} tenant={tenant} role={roles[row.actorRole] ?? row.actorRole}/>
           {row.provisioning && <>
             <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
@@ -195,7 +195,7 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
               row.report.format.toUpperCase(), row.report.recordCount + ' transactions'].filter(Boolean).join(' · ')}</small>
             <small>{row.actorRole} · {row.actorId}</small>
           </>}</div>
-        <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString()}</time>
+        <AuditTime date={row.createdAt}/>
       </div>)}
     {rows && pages > 1 && <div className="record">
       <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>

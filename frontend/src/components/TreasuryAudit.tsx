@@ -1,4 +1,4 @@
-import { provenance } from './AuditInspector';
+import { AuditTime, provenance } from './AuditInspector';
 import { formatTonnes } from './emissions';
 import styles from './TreasuryAudit.module.css';
 
@@ -37,7 +37,7 @@ export default function TreasuryAudit({ change, id, actor, role, date, target }:
     <summary>
       <strong>{retired ? 'Simulated retirement' : 'Simulated budget update'}</strong>
       <small>{retired ? change.retirementCode : after.fiscalYear} · {role}</small>
-      <time dateTime={date}>{new Date(date).toLocaleString()}</time>
+      <AuditTime date={date}/>
     </summary>
     <div className={styles.body}>
       <p>Simulation only. No real payment or registry retirement.</p>
