@@ -151,3 +151,9 @@ Owner verified the [five-role walkthrough](LOCAL_ACCEPTANCE.md). The preview exi
 The owner confirmed all four windows passed the [platform access walkthrough](../README.md#phase-1e-correction-5--platform-access). The platform organization administrator retained authorized settings, factors and rules. Both restricted sessions showed only the standard report. The system administrator retained platform administration and could inspect the deferred explanation after selecting Fixture Industries. Its organization administrator retained user management, audit history, private explanations and audit reporting.
 
 D65-B applies only to the reserved organization. The isolated API checks cover all four non-system roles, denied user changes and audit requests (403), unchanged user and audit counts, and redaction of private review data. Standard reporting remains available.
+
+## Correction 6
+
+The owner manually verified mapping-rule effective times and confirmed that `npm --prefix backend run test:mapping` and all 25 engineering cases in `npm --prefix backend run acceptance` passed.
+
+Rule summaries share the audit UTC formatter across listings, change previews and historical snapshots. The original instant remains in the datetime attribute. The Edge regression uses Asia/Kolkata and compares the API value with the saved rule, its creation event and revision 0 in the Before snapshot of the update. Reproduce manually with `npm --prefix backend run preview:mapping`.

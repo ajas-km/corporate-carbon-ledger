@@ -395,3 +395,7 @@ E50–51 TC-01–TC-25 and D64. The [executable map](../scripts/acceptance-cover
 ## Phase 1E review · Reserved platform organization
 
 S37 FR-SAD-01, S38 FR-OAD-04 and E5 §3.4 inform D52-B, D61-B and D65-B. [Correction 5](PHASE_1E_VERIFICATION.md#correction-5) ties platform grants to authenticated membership. `backend/test/access.test.js` checks grants, `backend/integration/access.test.js` checks API enforcement and private evidence, and `backend/integration/phase1e.audit.js` checks navigation, reports and scoped access in Edge.
+
+## Phase 1E review · Mapping-rule effective times
+
+S38 FR-OAD-03 and FR-AUD-01/02. [Correction 6](PHASE_1E_VERIFICATION.md#correction-6) uses `AuditTime` in `MappingRules.tsx`. The [mapping regression](../backend/integration/phase1e.mapping.js) verifies UTC display and preservation of the original effective instant across revisions in a non-UTC browser.

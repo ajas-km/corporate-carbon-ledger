@@ -6,7 +6,7 @@ export async function ruleWalkthrough(origin, storageState, rehearsal) {
   const browser = await chromium.launch({ channel: 'msedge', headless: rehearsal });
   try {
     const admin = await browser.newPage({ baseURL: origin, storageState, viewport: null });
-    const context = await browser.newContext({ baseURL: origin, viewport: null });
+    const context = await browser.newContext({ baseURL: origin, viewport: null, timezoneId: 'Asia/Kolkata' });
     const tenant = await context.newPage();
     const button = (page, name) => page.getByRole('button', { name, exact: true });
     const click = name => button(tenant, name).click();
@@ -85,6 +85,12 @@ export async function ruleWalkthrough(origin, storageState, rehearsal) {
     await click('Review changes');
     await click('Confirm changes');
     await row(tenant, local).waitFor();
+    const response = await tenant.request.get('/api/v1/admin/mapping-rules?scope=ORGANIZATION');
+    assert.equal(response.status(), 200);
+    const { effectiveAt } = (await response.json()).data.find(rule => rule.ruleName === local);
+    const stamp = 'time[datetime="' + effectiveAt + '"]';
+    const utc = effectiveAt.slice(0, 19).replace('T', ' ') + ' UTC';
+    assert.equal(await row(tenant, local).locator(stamp).innerText(), utc);
     await fits();
     await admin.reload();
     await visit(admin);
@@ -120,6 +126,9 @@ export async function ruleWalkthrough(origin, storageState, rehearsal) {
     await tenant.getByText('RULE CREATED', { exact: true }).waitFor();
     await tenant.getByText('RULE UPDATED', { exact: true }).waitFor();
     await tenant.getByText('Reason · Disable Apex mapping').waitFor();
+    // Revision zero appears in both the creation event and the update's before snapshot.
+    const original = tenant.locator('small').filter({ hasText: 'Effective ' + utc + ' · Revision 0' });
+    assert.deepEqual(await original.locator(stamp).allInnerTexts(), [utc, utc]);
     assert.equal(await tenant.getByText(/Outdated edit|Test invalid pattern|Demo global exclusion/).count(), 0);
     await fits();
     await click('Mapping rules');

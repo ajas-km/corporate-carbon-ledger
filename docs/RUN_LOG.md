@@ -572,3 +572,9 @@ Owner verified the five-role preview. Runner self-tests 4/4. Clean acceptance pa
 - Recorded approved D65-B. Session permissions govern platform user administration, audit access and private review and recalculation evidence. Tenant grants remain unchanged.
 - Earlier Correction 5 checks passed with 55/55 unit tests, 89/89 isolated database tests, frontend typecheck and separate Edge suites `test:audit`, `test:browser` and `test:acceptance` (1/1 each, no skips). The full clean acceptance command and 13-path benchmark last ran for Correction 4.
 - The sandboxed Edge launch failed during startup. The owner subsequently confirmed all four preview windows passed and authorized documentation, commit and push. Correction 6 and merge remain pending separate approval.
+
+## Phase 1E PR #7 · Correction 6
+
+- Reused the UTC audit formatter for mapping-rule summaries. Targeted rule checks passed 5/5. Rendering checks passed in UTC, Asia/Kolkata and America/Los_Angeles.
+- The sandbox run passed typecheck, 55 unit tests, 89 database tests and the 13-path benchmark before Edge startup failed. All four acceptance runner checks passed separately. Dependency audits reported one moderate and one high backend finding, no critical findings and no frontend findings. Dependencies were unchanged.
+- The owner confirmed the successful Edge mapping regression, all 25 engineering cases in clean acceptance and manual verification. Commit and push authorized. No merge authorized.

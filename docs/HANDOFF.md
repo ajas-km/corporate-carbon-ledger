@@ -2,7 +2,7 @@
 
 ## Phase 1E · Draft PR #7 review
 
-The owner verified Corrections 1–5, including [all four Edge windows](PHASE_1E_VERIFICATION.md#correction-5) for D65-B, and authorized the Correction 5 commit and push. Keep PR #7 in draft. Stop after remote verification. Correction 6 (mapping-rule effective timestamps, regression checks and final clean acceptance) has not started and requires separate authorization. No merge is authorized. Earlier checkpoint instructions are historical.
+The owner verified Corrections 1–6 and confirmed that `test:mapping` and all 25 engineering cases passed in clean acceptance. See [Correction 6](PHASE_1E_VERIFICATION.md#correction-6). Authorization covers the Correction 6 commit and push only. Verify the feature branch and PR head, then stop. Keep PR #7 in draft and unmerged. Earlier checkpoint instructions are historical.
 
 ## Phase 1E · All 14 checkpoints owner verified
 

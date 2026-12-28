@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import { decimalKey } from '../lib/decimalKey';
+import { AuditTime } from './AuditInspector';
 import { categories, label } from './Ledger';
 import styles from './Factors.module.css';
 import rules from './MappingRules.module.css';
@@ -32,7 +33,7 @@ function Summary({ rule }: { rule: Snapshot }) {
     <small>{fields[rule.matchField]} · {patterns[rule.patternType]}
       {rule.ruleKind === 'CATEGORY' && ' · Confidence ' + rule.confidenceScore}</small>
     <div className={rules.terms}>{rule.keywordsOrPattern.map((value, i) => <code key={i}>{value}</code>)}</div>
-    {rule.effectiveAt && <small>Effective {new Date(rule.effectiveAt).toLocaleString()} · Revision {rule.ruleVersion}</small>}
+    {rule.effectiveAt && <small>Effective <AuditTime date={rule.effectiveAt}/> · Revision {rule.ruleVersion}</small>}
   </div>;
 }
 
