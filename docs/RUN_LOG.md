@@ -550,3 +550,7 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Both npm audits reported zero critical findings. Backend tar high and re2 moderate are documented in PRODUCTION_UPGRADES.md. Frontend zero findings. No dependency or lockfile changes.
 - Final clean acceptance command exited 0. TC-01–TC-25 all passed with zero skips. Full Edge regression and five-role rehearsal each passed 1/1. Eight views at five widths, keyboard and grayscale checks passed.
 - Owner confirmed Step 14 manual verification. The isolated five-window preview exited successfully with zero skips. All 14 checkpoints are owner verified. Draft PR review is next.
+
+## Phase 1E PR #7 · Correction 1
+
+Owner verified the [historical rule evidence walkthrough](PHASE_1E_VERIFICATION.md#correction-1). Unit 54/54, isolated database 88/88, frontend typecheck, production Edge mapping and full browser suites (1/1 each) and diff checks passed. Final 10,000-row uploads took 1786.7, 1436.2 and 1546.8 ms. No skips. Audit export 1.3.0 retains its existing shape.

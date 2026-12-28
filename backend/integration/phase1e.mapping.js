@@ -130,6 +130,11 @@ export async function ruleWalkthrough(origin, storageState, rehearsal) {
     await click('Preview recalculation');
     await dialog.getByText(/852.4055 → 836.1695/).waitFor();
     await click('Close');
+    await click('6 calculated');
+    await tenant.locator('.ledgerRow').filter({ hasText: 'INV-1006' }).click();
+    await dialog.getByText(/Apex services · Priority 5/).waitFor();
+    await dialog.getByText('Organization · Revision 0').first().waitFor();
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
   } finally {
     await browser.close();
   }

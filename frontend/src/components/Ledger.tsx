@@ -2,7 +2,7 @@ import type { ReviewWarning } from '../lib/api';
 import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
-import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
+import { ReviewActions, HistoryEntry, RuleBasis, type RuleMatch, type Decision } from './ReviewActions';
 import Recalculate from './Recalculate';
 import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 
@@ -13,7 +13,7 @@ type Transaction = {
   cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
-  classification?: { ruleName?: string; priority?: number; score?: number; outcome: string };
+  classification?: RuleMatch;
   emissionFactorSnapshot?: { effectiveFrom?: string; effectiveTo?: string | null; factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
 };
 export const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
@@ -354,8 +354,11 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
         <dt>Cleaned spend</dt><dd>{money(row.cleanedAmount, row.currency)}</dd>
         <dt>Category</dt><dd>{label(row.mappedCategory)}</dd>
         {rule?.ruleName && <>
-          <dt>Matched rule</dt><dd>{rule.ruleName} · Priority {rule.priority}</dd>
-          <dt>Rule confidence</dt><dd>{Number(((rule.score ?? 0) * 100).toFixed(2))}%</dd>
+          <dt>{rule.outcome === 'EXCLUDED' ? 'Exclusion rule' : 'Matched rule'}</dt><dd><RuleBasis rule={rule}/></dd>
+          {rule.score !== undefined && <><dt>Rule confidence</dt><dd>{Number((rule.score * 100).toFixed(2))}%</dd></>}
+        </>}
+        {!rule && ['TAX_OR_DUTY', 'NON_EMISSION_TRANSFER'].includes(row.exclusionReason) && <>
+          <dt>Exclusion rule</dt><dd>Rule details not recorded</dd>
         </>}
         {factor && <>
           <dt>Factor</dt><dd>{factor.factorCode} · {factor.version}</dd>

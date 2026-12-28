@@ -129,3 +129,7 @@ Owner verification passed. Reproduce the [five-role demonstration](LOCAL_ACCEPTA
 - AC-04 and AC-05 use effective dates recorded at calculation time for new snapshots. Existing data stays untouched. Historical records without dates expose that limitation. The export version remains 1.3.0 and a regression check guards the audit export shape.
 - PR-SEC-03 checks sign-out, cookie removal and a visible confirmation after the login page verifies the session is absent. Role controls, keyboard navigation, grayscale labels, errors and recovery are exercised through the isolated Edge build. Record human screen-reader results separately.
 - This checkpoint does not authorize release, a pull request, a merge, hosting or live Treasury activity.
+
+## Correction 1
+
+Owner verified historical rule evidence in the isolated mapping preview. Run `npm --prefix backend run preview:mapping`. In Fixture Industries inspect INV-1001 (global freight), INV-1005 (automatic GST exclusion without confidence) and INV-1006 (no match). Map code 5990 to Professional services at priority 5. Recalculate and check 852.4055 tCO₂e. Disable the rule and confirm INV-1006 retains organization revision 0 until explicit reprocessing. Legacy gaps remain visible and no historical records are backfilled.

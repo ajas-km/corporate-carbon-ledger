@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 
+export type RuleMatch = {
+  outcome: string; ruleId?: string; ruleName?: string; priority?: number; score?: number;
+  ruleVersion?: number; scope?: string; field?: string; patternType?: string; targetCategory?: string;
+};
 type Evidence = {
+  classification?: RuleMatch;
   mappedCategory: string; calculationStatus: string; estimatedEmissionsTonnesCo2e: number;
   decisionReason?: string; reviewNote?: string; mappingSource: string;
   emissionFactorSnapshot?: { factorCode: string; version: string; valueKgCo2ePerUnit: number };
@@ -19,10 +24,22 @@ const reasons = ['INVOICE_VERIFIED', 'FINANCE_CONFIRMED', 'INCORRECT_CLASSIFICAT
   'VENDOR_SERVICE_VERIFIED', 'ACCOUNTING_CORRECTION', 'OTHER'];
 const title = (s: string) => s[0] + s.slice(1).toLowerCase().replaceAll('_', ' ');
 
+export function RuleBasis({ rule }: { rule: RuleMatch }) {
+  return <>
+    {rule.ruleName} · Priority {rule.priority}
+    <small>{rule.scope ? title(rule.scope) : 'Scope not recorded'} · {rule.ruleVersion === undefined
+      ? 'Revision not recorded' : 'Revision ' + rule.ruleVersion}</small>
+    {rule.field && rule.patternType && <small>{title(rule.field)} · {title(rule.patternType)}</small>}
+    {rule.targetCategory && <small>Rule target · {title(rule.targetCategory)}</small>}
+    {rule.ruleId && <small>Rule ID · {rule.ruleId}</small>}
+  </>;
+}
+
 function Outcome({ value }: { value: Evidence }) {
   const factor = value.emissionFactorSnapshot;
   return <span>{title(value.calculationStatus)} · {title(value.mappedCategory)} · {value.estimatedEmissionsTonnesCo2e} tCO₂e
     <small>{title(value.mappingSource)} · {value.mappingSource === 'NONE' ? 'No category assigned' : 'Classification source'}</small>
+    {value.classification?.ruleName && <small>{value.classification.outcome === 'EXCLUDED' ? 'Exclusion' : 'Category'} rule · <RuleBasis rule={value.classification}/></small>}
     {factor && <small> {factor.factorCode} · {factor.version} · {factor.valueKgCo2ePerUnit} kg CO₂e per currency unit</small>}
   </span>;
 }

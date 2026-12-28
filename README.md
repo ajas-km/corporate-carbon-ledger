@@ -737,6 +737,8 @@ Expect 403 for denied roles and organization overrides, 404 for edits outside th
 
 ## Phase 1E Step 9 — Mapping rules and explicit recalculation
 
+Transaction details and decision history show the rule evidence saved at processing time. New category and automatic exclusion matches include the rule ID, scope, revision, name, priority, field and pattern type. Category matches also record the proposed target and confidence. Older records may lack details. Editing or disabling a rule does not backfill them. See [Correction 1](docs/PHASE_1E_VERIFICATION.md#correction-1).
+
 Keep Docker running. From the repository root run `npm --prefix backend run preview:mapping`. Allow the isolated production build to finish. Two Edge windows open on Administration → Mapping rules. The preview creates a temporary platform session, a Fixture Industries administrator and one Fixture Industries Q3 sample batch. No regular accounts or demo uploads are needed. Close both original windows at the end to allow cleanup.
 
 1. Compare the platform and Fixture Industries windows. The system administrator can edit global rules. Fixture Industries sees those rules as read-only. Check that exclusions appear before categories and lower priority numbers come first in each group.

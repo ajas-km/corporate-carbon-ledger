@@ -468,6 +468,9 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const check = await post(admin, url + '/preview', body, 200);
     await request(admin, url, 200, 'PATCH', { ...body, previewId: check.data.previewId });
     const original = await stored();
+    assert.equal(original[0].classification.outcome, 'EXCLUDED');
+    assert.equal(String(original[0].classification.ruleId), rule.id);
+    assert.equal(original[1].classification, undefined);
     rule.isActive = false;
     await rule.save();
     const path = '/ledger/batches/' + data.batchId + '/recalculate';
@@ -531,6 +534,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(audit.exportSchemaVersion, '1.3.0');
     assert.ok(reviewed.emissionFactorSnapshot);
     assert.equal('effectiveFrom' in reviewed.emissionFactorSnapshot, false);
+    assert.doesNotMatch(JSON.stringify(audit.decisions), /"ruleVersion"|"targetCategory"|"outcome":"EXCLUDED"/);
     assert.equal('effectiveTo' in reviewed.emissionFactorSnapshot, false);
     assert.equal(audit.recalculations.length, 2);
     const standard = JSON.parse(await download(viewer, exportPath + 'json'));

@@ -375,3 +375,7 @@ Engineering page 56 and TC-07, D33, D42, D48 and D49. Overview and export metric
 ## Phase 1D correction 1D-R4
 
 D45–D48 and standalone FR-TRS-03/04. The production Edge harness verifies six mid-confirmation changes with real local API responses, fresh review and unchanged retirement state after rejection. See [correction review](PHASE_1D_VERIFICATION.md#correction-review). Owner verified the walkthrough.
+
+## Phase 1E review · Rule history
+
+FR-CLS-01/06/07 (S34), E40–41, D56–D57 and D62. [Correction 1](PHASE_1E_VERIFICATION.md#correction-1) covers historical category and exclusion matches, revision changes, preserved exclusions on forced runs and stable export schema 1.3.0. See phase1e.rules.js, ingestion.test.js, importRow.test.js and phase1e.mapping.js.

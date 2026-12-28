@@ -428,10 +428,18 @@ test(scenario, async t => {
     await dialog.getByText(/86100 kg CO₂e/).waitFor();
     await dialog.getByText('2026-01-01 to open end').waitFor();
     await dialog.getByText(/Freight & Cargo Carriers/).waitFor();
+    await dialog.getByText('Global · Revision 0').waitFor();
+    await dialog.getByText(/^Rule ID · [a-f0-9]{24}$/).waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await page.getByLabel('Vendor', { exact: true }).inputValue(), 'FastTrack');
     await click('Reset');
+    await page.locator('.ledgerRow').filter({ hasText: 'INV-1005' }).click();
+    await dialog.getByText('Exclusion rule', { exact: true }).waitFor();
+    await dialog.getByText(/GST\/VAT Liability/).waitFor();
+    await dialog.getByText('Global · Revision 0').waitFor();
+    assert.equal(await dialog.getByText('Rule confidence').count(), 0);
+    await click('Close');
     await page.locator('.ledgerRow').filter({ hasText: 'INV-1006' }).click();
     await dialog.getByText(/No category rule matched/).waitFor();
     await click('Close');

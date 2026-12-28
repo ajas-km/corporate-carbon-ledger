@@ -9,9 +9,14 @@ const fields = 'reportingPeriod externalTxnId txnDate vendorName description acc
 const certificates = 'reportingPeriod retirementCode certificateSerial tonnesRetired retiredAt pricePerTonneSnapshot totalCost currency beneficiaryName';
 const pick = (row, keys) => Object.fromEntries(keys.split(' ').map(key => [key, row[key] ?? null]));
 
-// Keep audit export 1.3.0 stable when internal snapshots acquire lifecycle dates.
+// Keep audit export 1.3.0 stable when internal factor and rule snapshots evolve.
 function reportEvidence(row) {
   const result = evidence(row);
+  if (result.classification?.outcome === 'EXCLUDED') delete result.classification;
+  else if (result.classification) {
+    const { ruleVersion, scope, targetCategory, ...original } = result.classification;
+    result.classification = original;
+  }
   if (result.emissionFactorSnapshot) {
     const { effectiveFrom, effectiveTo, ...basis } = result.emissionFactorSnapshot;
     result.emissionFactorSnapshot = basis;

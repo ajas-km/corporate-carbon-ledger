@@ -99,11 +99,13 @@ export async function verifyRules(t, { request, admin, other, system, finance, a
     }
     const first = await upload(admin, 'local-tie', 'BUSINESS_TRAVEL');
     assert.equal(String(first.classification.ruleId), local.id);
-    await upload(other, 'other-organization', 'PACKAGING');
+    assert.equal(first.classification.scope, 'ORGANIZATION');
+    assert.equal(first.classification.ruleVersion, 0);
+    assert.equal((await upload(other, 'other-organization', 'PACKAGING')).classification.scope, 'GLOBAL');
     await patch(admin, local.id, { ruleVersion: 0, priority: 6 });
     await upload(admin, 'lower-precedence', 'PACKAGING');
     await patch(admin, local.id, { ruleVersion: 1, priority: 4 });
-    await upload(admin, 'higher-precedence', 'BUSINESS_TRAVEL');
+    assert.equal((await upload(admin, 'higher-precedence', 'BUSINESS_TRAVEL')).classification.ruleVersion, 2);
     await patch(admin, local.id, { ruleVersion: 2, isActive: false });
     await upload(admin, 'disabled', 'PACKAGING');
     await patch(admin, local.id, { ruleVersion: 3, isActive: false });
@@ -115,7 +117,11 @@ export async function verifyRules(t, { request, admin, other, system, finance, a
       exclusionReason: 'TAX_OR_DUTY' })).data;
     assert.equal(converted.targetCategory, undefined);
     await patch(admin, local.id, { ruleVersion: 4, matchField: 'DESCRIPTION' }, 400);
-    await upload(admin, 'exact-code', 'TAX_OR_DUTY', 'demo-8');
+    const excluded = await upload(admin, 'exact-code', 'TAX_OR_DUTY', 'demo-8');
+    assert.deepEqual(excluded.classification, {
+      outcome: 'EXCLUDED', ruleId: first.classification.ruleId, ruleName: converted.ruleName,
+      ruleVersion: 4, scope: 'ORGANIZATION', priority: 4, field: 'ACCOUNT_CODE', patternType: 'EXACT_CODE',
+    });
     await upload(other, 'other-with-code', 'PACKAGING', 'demo-8');
     await patch(system, global.id, { ruleVersion: 0, priority: 1 });
     await upload(admin, 'exclusion-before-category', 'TAX_OR_DUTY', 'DEMO-8');

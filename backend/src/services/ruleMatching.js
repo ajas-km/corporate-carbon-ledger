@@ -41,6 +41,16 @@ export function prepareRules(rules, kind) {
     });
 }
 
+// Capture the selected revision at decision time. Legacy rules predate versioning.
+export function ruleEvidence(rule, outcome) {
+  return {
+    outcome, ruleId: String(rule._id), ruleName: rule.ruleName, priority: rule.priority,
+    ruleVersion: rule.ruleVersion ?? 0, scope: rule.organizationId ? 'ORGANIZATION' : 'GLOBAL',
+    field: rule.matchField, patternType: rule.patternType,
+    ...(outcome === 'EXCLUDED' ? {} : { score: rule.confidenceScore, targetCategory: rule.targetCategory }),
+  };
+}
+
 export function firstMatch(row, prepared) {
   const raw = {
     VENDOR_NAME: row.vendorName, DESCRIPTION: row.description,

@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Draft PR #7 review
+
+The owner verified [Correction 1](PHASE_1E_VERIFICATION.md#correction-1) and authorized its commit, push and remote verification. Next is Correction 2 only, covering review queue reason groups and UTC age. Stop for manual verification before committing it. Keep PR #7 in draft.
+
 ## Phase 1E · All 14 checkpoints owner verified
 
 The owner confirmed [Step 14 local acceptance](LOCAL_ACCEPTANCE.md) and authorized the final checkpoint commit, push, remote verification and draft PR against main. Stop for review. No merge or deployment authorized. See the [run log](RUN_LOG.md#phase-1e-step-14--local-acceptance) and [remaining production work](PRODUCTION_UPGRADES.md). Earlier notes are historical.

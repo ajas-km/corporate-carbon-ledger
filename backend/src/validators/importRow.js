@@ -9,12 +9,16 @@ const id = z.instanceof(Types.ObjectId);
 const text = z.string().trim().min(1);
 const amount = z.number().nonnegative();
 const score = z.number().min(0).max(1);
-const rule = z.strictObject({
-  outcome: z.enum(['MATCHED', 'BELOW_THRESHOLD', 'NO_MATCH']),
-  ruleId: z.string().regex(/^[a-f0-9]{24}$/i).transform(s => new Types.ObjectId(s)).optional(),
-  ruleName: text.optional(), priority: z.int().positive().optional(), score: score.optional(),
-  field: text.optional(), patternType: text.optional(),
-});
+const match = {
+  ruleId: z.string().regex(/^[a-f0-9]{24}$/i).transform(s => new Types.ObjectId(s)),
+  ruleName: text, priority: z.int().positive(), ruleVersion: z.int().nonnegative(),
+  scope: z.enum(['GLOBAL', 'ORGANIZATION']), field: text, patternType: text,
+};
+const rule = z.discriminatedUnion('outcome', [
+  z.strictObject({ outcome: z.literal('NO_MATCH') }),
+  z.strictObject({ ...match, outcome: z.literal('EXCLUDED') }),
+  z.strictObject({ ...match, outcome: z.enum(['MATCHED', 'BELOW_THRESHOLD']), score, targetCategory: z.enum(categories) }),
+]);
 const factor = z.strictObject({
   effectiveFrom: z.date().optional(), effectiveTo: z.date().nullable().optional(),
   factorId: id, factorCode: text, version: text, valueKgCo2ePerUnit: amount, unit: text, sourceName: text,
@@ -33,6 +37,8 @@ const imported = z.strictObject({
   emissionFactorSnapshot: factor.optional(), estimatedEmissionsKgCo2e: amount, estimatedEmissionsTonnesCo2e: amount,
 }).refine(row => {
   const excluded = row.calculationStatus === 'EXCLUDED';
+  if (exclusions.includes(row.exclusionReason) !== (row.classification?.outcome === 'EXCLUDED')) return false;
+  if (row.exclusionReason === 'DUPLICATE_ROW' && row.classification) return false;
   if (row.isExcluded !== excluded || excluded !== (row.exclusionReason !== 'NONE')) return false;
   if ((row.calculationStatus === 'NEEDS_REVIEW') !== (row.reviewReason !== 'NONE')) return false;
   if (row.calculationStatus === 'CALCULATED') {
