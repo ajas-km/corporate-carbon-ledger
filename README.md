@@ -781,3 +781,15 @@ Keep Docker running and use `npm --prefix backend run preview:catalog` at the re
 7. In the platform window try an unknown exact project code and clear filters. Open **Audit history** and check the simulated project, actor, changed values and reasons. For this sequence expect one PROJECT CREATED and six PROJECT UPDATED events. Cancelled, invalid and stale attempts add none. Close both original windows and allow terminal cleanup.
 
 The form starts pending to make listing an explicit choice. Only active, verified simulations appear in Treasury. Zero stock prevents checkout. Catalog changes do not rewrite historical receipts or reserve stock. No external verification or payment occurs.
+
+## Phase 1E Step 12 — Platform settings and governance
+
+Keep Docker running. Run `npm --prefix backend run preview:governance` at the repository root and wait for both isolated Edge windows. Use the temporary accounts only.
+
+1. In **Platform settings**, check 7 review days and 30 factor days. NOTICE-DEMO starts in 10 days and ends in 30. Both dates should appear. NOTICE-INACTIVE should be absent. Check the scope, source and approval limits of disclosure v1.0.0.
+2. In Fixture Industries, **Review** shows one pending row and one overdue. Check the reporting impact and manual follow-up instructions. **Administration** should have no Platform settings button. Return to Review.
+3. Change review days to 8. With an empty reason, review stays disabled. Enter “Check warnings”. Try 0, 366 and 1.5 separately in factor days. Each should prevent confirmation. Restore factor days to 10. Review at phone width, cancel and check the draft remains. Review and confirm once.
+4. Expect only the start notice for NOTICE-DEMO. Reload settings and check 8 and 10 persist. In Fixture Industries switch to **Review History** and back to **Needs Review**. Expect zero overdue and one pending. Check **Overview** for the disclosure and approvals required before external use.
+5. Platform **Audit history** should show one PLATFORM SETTINGS UPDATED event, actor, reason and changes from 7 to 8 and 30 to 10. Close both windows to clean up.
+
+The organization administrator follows up with the sustainability reviewer on overdue rows, then escalates unresolved work to the product lead. Warnings do not change classification or send messages. The preview uses a row imported seven UTC calendar days ago. Restart the preview if the UTC date changes during the walkthrough.

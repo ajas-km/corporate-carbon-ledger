@@ -104,3 +104,11 @@ Step 10 was owner verified and pushed at 063596f. [Step 11 owner verification](.
 - The focused production Edge run used two isolated roles. It checked a 375px form and confirmation, cancellation, invalid precision and stock, publication, pending, suspended, inactive and reactivated listings, filter reset, stale stock rejection and seven successful project events.
 - Fixture Industries began with INR 10,000 and one Q3 batch. The price change invalidated an INR 200 quote. A fresh confirmation at INR 120 for two tonnes recorded INR 240 and left INR 9,760. Stock fell from 10 to 8. The stale editor could not restore stock. The current editor rejected 9 and accepted 5. The original receipt retained INR 120 and INR 240 after reactivation at INR 150.
 - All projects, statuses, stock and charges are simulated. No changes to the backend API, Treasury calculation, receipt or export schema. Combined TC-08 remains Step 13 work.
+
+## Step 12 · Platform configuration and governance indicators
+
+Owner verification [walkthrough](../README.md#phase-1e-step-12--platform-settings-and-governance) passed. Covers standalone pp. 34, 37, 40, 45–46 and D59–D63.
+
+- GET and PATCH `/api/v1/admin/platform-settings` require platformSettings.manage. PATCH accepts only reviewDays, factorDays, policyVersion, confirmed true and a nonblank reason up to 500 characters. Positive whole days up to 365 are supported. Defaults 7 and 30 require no migration. Stale versions return 409. A real change commits with platform audit evidence in one transaction.
+- Active start and end dates include today and both window boundaries in UTC. Review counts use the authenticated organization and current filters across all pages. The warning begins on the import date plus the configured days, measured at UTC midnight. Reopen the queue to refresh. No automatic delivery.
+- Disclosure v1.0.0 centralizes the existing two unconditional report statements. Context-specific warnings remain conditional. Overview and platform settings show the external approval dependency. Export schema 1.3.0 is unchanged.

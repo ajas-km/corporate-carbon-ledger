@@ -1,3 +1,4 @@
+import { disclosure } from '../config/disclosures.js';
 import mongoose from 'mongoose';
 import { budgetView } from './budget.js';
 import { LedgerTransaction, OffsetRetirement, Organization } from '../models/index.js';
@@ -130,6 +131,7 @@ export async function overview(scope, requested) {
       greenTreasury: treasury(org.greenTreasuryBudget),
       budgetCurrency: org.greenTreasuryBudget?.currency ?? org.baseCurrency,
       methodology: { type: 'SPEND_BASED', illustrativeFactors: true, simulatedRetirements: true,
+        disclosureVersion: disclosure.version, approval: disclosure.approval,
         limitation: 'Prices and incomplete coverage can affect estimates. These illustrative figures are for decision support only.' },
     };
   }, { readConcern: { level: 'snapshot' } });

@@ -524,3 +524,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Frontend typecheck passed. Focused production Edge test:catalog passed 1/1 with zero skips. The two-window test exercised project administration at 375px, Treasury visibility, stale checkout, the INR 240 receipt, INR 9,760 balance, retirement-aware inventory limit, stale editor protection and scoped project evidence.
 - Full production test:browser passed 1/1 with zero skips, including the five-role checks and existing Treasury regressions. Both suites used disposable databases. Direct and proxied health connected. No backend API changes. Backend unit and database suites were last run at Step 10.
 - The project form starts pending review and defaults to the simulated registry. Owner verified Step 11. The isolated preview exited successfully. Owner authorized commit, push, remote verification and Step 12 only.
+
+## Phase 1E Step 12 — Platform settings and governance
+
+- Owner verified Step 11. Pushed 0df8fdf6164d0d3c520aa09b75d2f9025be7d26c and matched local HEAD, tracking and live GitHub with a clean tree before Step 12.
+- Added platform warning settings, scoped overdue indicators, active factor date notices, platform audit evidence and controlled internal disclosure v1.0.0. Owner verified Step 12 and the isolated preview exited successfully.
+- First focused run rejected test PATCH requests missing Origin. Supplied the isolated web origin in the harness. Application origin checks unchanged. Final production test:governance and test:browser passed 1/1 each with zero skips. Focused checks include two roles, 375px, stale and invalid writes, one audit entry, inclusive dates and Overview disclosure.
+- Frontend typecheck and backend unit tests passed (53/53). Standalone test:db passed 86/86 with zero skips. Three 10,000-row uploads took 1716.6, 1436.6 and 1225.6 ms. Overview p95 was 109.3 ms for 30,022 rows. No performance threshold changes.

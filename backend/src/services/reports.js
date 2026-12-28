@@ -1,3 +1,4 @@
+import { disclosure } from '../config/disclosures.js';
 import mongoose from 'mongoose';
 import { AuditLog, LedgerBatch, LedgerTransaction, OffsetRetirement, Organization, TransactionHistory } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
@@ -104,8 +105,7 @@ export async function report(scope, user, query, audit, preview = false) {
       methodology: { basis: 'SPEND_BASED', formula: 'Cleaned spend × historical kg CO2e per currency unit',
         taxTreatment: 'Tax deduction follows each batch setting. Excluded and unresolved rows do not contribute.',
         factorSources: [...new Set(transactions.map(t => t.emissionFactor?.sourceName).filter(Boolean))] },
-      disclosures: ['Internal estimates only. Replace illustrative factors before external use. No assurance or certification.',
-        'Gross emissions and retirements are shown separately. Simulated certificates are not registry verified. Prices can affect estimates. Currencies are kept separate.',
+      disclosures: [...disclosure.text,
         ...excessPeriods.map(p => p.reportingPeriod + ' simulated retirements exceed current gross by ' +
           p.excessTonnes + ' tCO2e. Historical receipts are preserved. No further retirement is available for this period.'),
         ...(budget ? ['Budget is the current organization balance, independent of the ledger period.'] : []),

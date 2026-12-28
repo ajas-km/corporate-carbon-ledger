@@ -1,3 +1,4 @@
+import type { ReviewWarning } from '../lib/api';
 import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
@@ -42,12 +43,12 @@ type Filters = Record<string, string>;
 type View = 'Upload' | 'Batches' | 'Transactions';
 
 function useLedger<T>(path: string) {
-  const [result, setResult] = useState<{ path: string; data?: T; total?: number; pages?: number; error?: string }>();
+  const [result, setResult] = useState<{ path: string; warning?: ReviewWarning; data?: T; total?: number; pages?: number; error?: string }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     api<T>('ledger/' + path, undefined, controller.signal).then(({ data, meta }) => {
-      if (!controller.signal.aborted) setResult({ path, data, total: meta.pagination?.total, pages: meta.pagination?.totalPages });
+      if (!controller.signal.aborted) setResult({ path, data, warning: meta.reviewWarning, total: meta.pagination?.total, pages: meta.pagination?.totalPages });
     }).catch(err => {
       if (controller.signal.aborted) return;
       if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
@@ -170,13 +171,19 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
   const params = new URLSearchParams(filters);
   if (review) params.set('calculationStatus', 'NEEDS_REVIEW');
   if (batch) params.set('batchId', batch.batchId);
-  const { data, feedback, refresh, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
+  const { data, feedback, refresh, total, pages, warning } = useLedger<(Transaction | HistoryItem)[]>(
     (history ? 'batches?' : 'transactions?') + params);
   const status = history ? 'status' : 'calculationStatus';
   const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
     <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {review && warning && <div className="record">
+      <div><b>{warning.overdue} overdue · {total} pending</b>
+        <small>Current filters · Warning after {warning.reviewDays} calendar days from import (UTC). Pending rows do not contribute to reported emissions.</small>
+        {warning.overdue > 0 && <small>The organization administrator follows up with the sustainability reviewer, then the product lead if unresolved. No automatic notification is sent.</small>}
+      </div>
+    </div>}
     {recalculate && <Recalculate batch={recalculate} close={() => setRecalculate(undefined)}
       saved={onRecalculated && (text => {
         setRecalculate(undefined);
@@ -269,7 +276,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
             <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
             {!batch && <small>{item.batch?.batchCode}</small>}</span>
           <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
-            {review && <small>{queueAge(item.createdAt)}</small>}</span>
+            {review && <small>{warning && item.createdAt < warning.cutoff && <strong>Overdue · </strong>}{queueAge(item.createdAt)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
           <span>{formatTonnes(item.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e <b aria-hidden="true">›</b></span>
         </button></div>)}

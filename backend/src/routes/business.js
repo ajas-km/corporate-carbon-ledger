@@ -1,3 +1,4 @@
+import { platformView, policyChange, savePolicy } from '../services/platformSettings.js';
 import { adminProjectFilters, createProject, editProject } from '../services/projectAdmin.js';
 import { createRule, listRules, patchRule, ruleFilters, saveRule } from '../services/mappingRules.js';
 import { editFactor, listFactors, publishFactor, saveFactor } from '../services/factors.js';
@@ -188,6 +189,15 @@ business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'),
   success(req, res, await saveFactor(req.identity.user, req.sessionVersion,
     validate(editFactor, req.body), objectId(req.params.factorId)));
 });
+business.get('/admin/platform-settings', authorize('platformSettings.manage'), async (req, res) => {
+  validate(z.strictObject({}), req.query);
+  success(req, res, await platformView());
+});
+business.patch('/admin/platform-settings', authorize('platformSettings.manage'), async (req, res) => {
+  validate(z.strictObject({}), req.query);
+  success(req, res, await savePolicy(req.identity.user, req.sessionVersion, validate(policyChange, req.body)));
+});
+
 const projectPage = organizationPage.extend(adminProjectFilters)
   .refine(({ page, limit }) => Number.isSafeInteger(page * limit), 'Invalid page.');
 business.get('/admin/projects', authorize('projects.manage'), async (req, res) => {

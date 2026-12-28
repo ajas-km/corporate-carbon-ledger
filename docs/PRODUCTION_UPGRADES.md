@@ -115,3 +115,7 @@ Step 8 uses the current rule set and records revisions in scoped audit events. B
 ## Simulated project administration
 
 The Step 10 administrative API and retirement service share a MongoDB project revision. The catalog uses a project/status index for completed retirement totals. Before live supply, reconcile issuance and serial ranges with authorized provider records, review legacy precision and stock discrepancies, and plan index rollout and reconciliation monitoring. Validate external reservation, settlement, reversal and retry semantics before enabling any real transactions. Local verification statuses are illustrative only.
+
+## Platform warnings and disclosure governance
+
+Step 12 uses import age and UTC dates. Before production, validate organizational time zones, escalation windows, re-entry rules, notice volume and query performance. Document actual review ownership and delivery controls before automation. Disclosure v1.0.0 records internal demo wording only. Obtain documented source, methodology, data coverage, legal, wording and applicable registry approvals before external use. Establish approval history, effective dates and archival linkage to report versions before publishing new templates.

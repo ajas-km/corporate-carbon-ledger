@@ -40,8 +40,8 @@ function meta(req) {
   return { requestId: req.id, timestamp: new Date().toISOString() };
 }
 
-export function success(req, res, data, status = 200, pagination) {
-  res.status(status).json({ success: true, data, meta: { ...meta(req), pagination } });
+export function success(req, res, data, status = 200, pagination, reviewWarning) {
+  res.status(status).json({ success: true, data, meta: { ...meta(req), pagination, reviewWarning } });
 }
 
 export function errorHandler(err, req, res, next) {

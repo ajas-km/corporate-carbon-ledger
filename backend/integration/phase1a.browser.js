@@ -1,3 +1,4 @@
+import { governanceWalkthrough } from './phase1e.governance.js';
 import { projectWalkthrough } from './phase1e.catalog.js';
 import { ruleWalkthrough } from './phase1e.mapping.js';
 import { factorWalkthrough } from './phase1e.registry.js';
@@ -133,7 +134,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const registry = process.argv.includes('--preview-registry');
     const mapping = process.argv.includes('--preview-mapping');
     const catalogPreview = process.argv.includes('--preview-catalog');
-    if (catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
+    const governance = process.argv.includes('--preview-governance');
+    if (governance || catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
       await signIn(adminEmail, password);
       await heading('Change your password');
       const replacement = 'New9' + randomUUID();
@@ -142,7 +144,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
       await fill('confirm', replacement);
       await click('Update password');
       await heading('Overview');
-      const walkthrough = catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
+      const walkthrough = governance ? governanceWalkthrough : catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
       await walkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
       return;
     }

@@ -1,3 +1,4 @@
+export type ReviewWarning = { reviewDays: number; overdue: number; cutoff: string };
 export type Identity = {
   user: { id: string; fullName: string; email: string; role: string; mustChangePassword: boolean };
   organization: { id: string; name: string; baseCurrency: string; country: string };
@@ -21,7 +22,7 @@ export async function api<T>(path: string, body?: Record<string, string | string
     const error = json.error;
     throw new ApiError(response.status, error?.details?.[0]?.message || error?.message || 'Request failed.', error?.details);
   }
-  return json as { data: T; meta: { pagination?: { totalPages: number; total: number } } };
+  return json as { data: T; meta: { reviewWarning?: ReviewWarning; pagination?: { totalPages: number; total: number } } };
 }
 
 export function message(error: unknown) {

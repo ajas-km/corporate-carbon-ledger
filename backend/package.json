@@ -25,6 +25,8 @@
     "preview:rules": "node integration/ingestion.test.js --preview-rules",
     "preview:factors": "node integration/ingestion.test.js --preview-factors",
     "preview:settings": "node integration/phase1a.browser.js --preview-settings",
+    "test:governance": "node integration/phase1a.browser.js --preview-governance --rehearse",
+    "preview:governance": "node integration/phase1a.browser.js --preview-governance",
     "test:catalog": "node integration/phase1a.browser.js --preview-catalog --rehearse",
     "preview:catalog": "node integration/phase1a.browser.js --preview-catalog",
     "test:mapping": "node integration/phase1a.browser.js --preview-mapping --rehearse",

@@ -210,7 +210,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S34 | FR-CLS-05 | P0 | 1C | Open queue → explain why each item needs attention | Step 1 inspection owner verified |
 | S34 | FR-CLS-06 | P1 | 1E | Manage tenant rules → administrator scope enforced | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
 | S34 | FR-CLS-07 | P1 | 1E | Deactivate rule → history remains available | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
-| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Step 1 import age and pending count owner verified |
+| S34 | FR-CLS-08 | P1 | 1C | Age pending items → visible queue age and volume | Step 1 import age and pending count owner verified. Step 12 filtered overdue warnings owner verified |
 | S34 | FR-CLS-09 | P2 | Later | Related rule suggestions | Deferred |
 | S34 | FR-FAC-01 | P0 | 1B | Remove amount, mapping or factor → no unsupported estimate | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S34 | FR-FAC-02 | P0 | 1B | Inspect calculation → factor basis traceable | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
@@ -248,9 +248,9 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, [Step 10 project API](PHASE_1E_VERIFICATION.md) owner verified, [Step 11 UI and checkout](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
-| S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
+| S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
-| S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | Pending |
+| S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 | S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | [Step 5 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
@@ -299,7 +299,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Step 6 owner verified. |
 | S40 | US-10 | - | 1C | Open download → estimation limits understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |
-| S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | Pending |
+| S40 | US-12 | - | 1E | Review methodology → unresolved approval questions visible | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 
 ## Security and claims
 
@@ -318,7 +318,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S46 | PR-CMP-03 | P0 | 1B | Trace estimate → source and decision basis preserved | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S46 | PR-CMP-04 | P0 | 1D | Read simulation text → no verified impact claim | Step 8 owner verified. |
 | S46 | PR-CMP-05 | P0 | 1C | Download results → identify decision-support purpose | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
-| S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | Pending |
+| S46 | PR-CMP-06 | P1 | 1E | Apply approved disclosure copy → controlled consistent wording | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 | S46 | PR-CMP-07 | P2 | Later | Jurisdiction-specific guidance | Deferred |
 
 ## Engineering regression suite

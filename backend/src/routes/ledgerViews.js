@@ -1,3 +1,4 @@
+import { reviewWarning } from '../services/platformSettings.js';
 import { reviewView } from '../services/reviewVisibility.js';
 import { z } from 'zod';
 import { categories, currencies, period } from '../models/fields.js';
@@ -27,12 +28,13 @@ const transactions = page.extend({
 
 async function sendPage(req, res, Model, filter, sort, page, limit, enrich) {
   const query = { ...filter, ...req.scope };
-  const [records, total] = await Promise.all([
+  const [records, total, warning] = await Promise.all([
     Model.find(query).select('-__v').sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Model.countDocuments(query),
+    query.calculationStatus === 'NEEDS_REVIEW' ? reviewWarning(query) : undefined,
   ]);
   success(req, res, reviewView(req.identity.user, await enrich(records, req.scope)), 200,
-    { page, limit, total, totalPages: Math.ceil(total / limit) });
+    { page, limit, total, totalPages: Math.ceil(total / limit) }, warning);
 }
 
 async function withUploader(records, scope) {
