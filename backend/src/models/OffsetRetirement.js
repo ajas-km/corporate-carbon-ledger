@@ -27,6 +27,7 @@ const schema = new Schema({
   retirementReason: { ...optionalText, maxLength: 300 },
   retiredAt: { type: Date, required: true },
 }, { timestamps: true, collection: 'offset_retirements' });
+schema.index({ projectId: 1, status: 1 });
 schema.index({ organizationId: 1, reportingPeriod: 1 });
 schema.index({ organizationId: 1, retiredAt: -1 });
 schema.index({ organizationId: 1, executedBy: 1, requestId: 1 }, {

@@ -86,3 +86,12 @@ Step 8 was owner verified and pushed at ee51ba0. [Step 9 owner verification](../
 - The focused Edge run created a global exclusion, checked a tenant's read-only view, rejected a backreference and exercised a local exact account mapping at 375px. Blank reasons, cancellation, stale edits, inactive filtering and scoped evidence were checked.
 - Fixture Industries started with one Q3 sample at 836.1695 tCO₂e. Saving the 5990 rule left it unchanged. Closing the preview preserved the total. Confirming standard recalculation changed INV-1006 to Professional services, bringing the total to 852.4055 tCO₂e and pending count to zero. Disabling the rule preserved the saved result. A new preview showed 836.1695 tCO₂e and the prior run remained visible.
 - The link opens existing batch controls in the authenticated organization. No recalculation service, matching logic, Treasury behaviour or business export schema changes. Catalog work and combined TC-08 remain open.
+
+## Step 10 · Simulated offset project API
+
+Step 9 was owner verified and pushed at f402fa8. [Step 10 owner verification](../README.md#phase-1e-step-10--simulated-offset-project-api) passed. S14, S18, S37, E5, E11, E13, E21, E23 and E32 apply with D7, D43, D45–D47, D58, D60 and D61.
+
+- The system-only administrative list includes inactive and unverified local projects for later reactivation. Treasury still exposes only active verified local entries. The local provider handles all administration operations. No live provider calls, payments or ownership claims.
+- Code, identity, currency and issuance cannot change. Both writes require a reason and confirmation. Changes and scoped platform events commit together. The project revision advances on successful retirement as well as administrative changes. A stale stock edit cannot undo a retirement.
+- D58 caps availability at issuance less RETIRED quantities across all organizations. The preview includes a two-organization ceiling, precision near the D43 boundary, failed records, stock exhaustion, concurrent writes, stale quotes, replay after suspension, audit scope and rollback. Prior receipts preserve their original terms.
+- Step 11 owns the project administration UI and its checkout walkthrough. Combined TC-08 remains Step 13 work. No change to export schema 1.3.0.

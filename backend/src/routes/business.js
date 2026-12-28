@@ -1,3 +1,4 @@
+import { adminProjectFilters, createProject, editProject } from '../services/projectAdmin.js';
 import { createRule, listRules, patchRule, ruleFilters, saveRule } from '../services/mappingRules.js';
 import { editFactor, listFactors, publishFactor, saveFactor } from '../services/factors.js';
 import { auditFields, auditView } from '../services/auditView.js';
@@ -187,8 +188,20 @@ business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'),
   success(req, res, await saveFactor(req.identity.user, req.sessionVersion,
     validate(editFactor, req.body), objectId(req.params.factorId)));
 });
-business.post('/admin/projects', authorize('projects.manage'));
-business.patch('/admin/projects/:projectId', authorize('projects.manage'));
+const projectPage = organizationPage.extend(adminProjectFilters)
+  .refine(({ page, limit }) => Number.isSafeInteger(page * limit), 'Invalid page.');
+business.get('/admin/projects', authorize('projects.manage'), async (req, res) => {
+  const result = await offsetProvider.listAdminProjects(validate(projectPage, req.query));
+  success(req, res, result.data, 200, result.pagination);
+});
+business.post('/admin/projects', authorize('projects.manage'), async (req, res) => {
+  success(req, res, await offsetProvider.saveProject(req.identity.user, req.sessionVersion,
+    validate(createProject, req.body)), 201);
+});
+business.patch('/admin/projects/:projectId', authorize('projects.manage'), async (req, res) => {
+  success(req, res, await offsetProvider.saveProject(req.identity.user, req.sessionVersion,
+    validate(editProject, req.body), objectId(req.params.projectId)));
+});
 const ruleQuery = organizationPage.extend(ruleFilters);
 business.get('/admin/mapping-rules', authorize('rules.manage'), async (req, res) => {
   const result = await listRules(req.identity.user, validate(ruleQuery, req.query));

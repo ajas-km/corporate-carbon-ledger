@@ -18,6 +18,7 @@ const schema = new Schema({
   providerSource: choice(['SEED_CATALOG', 'PATCH_API', 'CLOVERLY_API'], 'SEED_CATALOG'),
   description: { ...optionalText, maxLength: 1000 },
   isActive: active,
+  projectVersion: { type: Number, default: 0 },
 }, { timestamps: true, collection: 'offset_projects' });
 
 schema.pre('validate', function () {

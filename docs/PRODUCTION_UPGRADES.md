@@ -111,3 +111,7 @@ D54-B keeps the reporting basis fixed once dependent records exist. Before produ
 ## Mapping rule administration
 
 Step 8 uses the current rule set and records revisions in scoped audit events. Before production, benchmark active rule counts and aggregate RE2 compilation cost at expected tenant volumes. Evaluate change approvals, scheduled releases and point-in-time rule-set reconstruction if customers require them. Keep scope enforcement and save-time pattern validation on the server.
+
+## Simulated project administration
+
+The Step 10 administrative API and retirement service share a MongoDB project revision. The catalog uses a project/status index for completed retirement totals. Before live supply, reconcile issuance and serial ranges with authorized provider records, review legacy precision and stock discrepancies, and plan index rollout and reconciliation monitoring. Validate external reservation, settlement, reversal and retry semantics before enabling any real transactions. Local verification statuses are illustrative only.

@@ -21,7 +21,7 @@ test('local Docker replica set · model integration', async t => {
     }
   });
 
-  await t.test('all ten collections and 35 secondary indexes exist', async () => {
+  await t.test('all ten collections and 36 secondary indexes exist', async () => {
     const primary = await mongoose.connection.db.admin().command({ hello: 1 });
     assert.equal(primary.isWritablePrimary, true);
     assert.equal(primary.setName, 'rs0');
@@ -39,7 +39,7 @@ test('local Docker replica set · model integration', async t => {
         count++;
       }
     }
-    assert.equal(count, 35);
+    assert.equal(count, 36);
   });
 
   const org = await Organization.create({ name: 'Demo' });

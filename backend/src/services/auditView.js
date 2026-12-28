@@ -1,3 +1,4 @@
+import { projectKeys } from './projectAdmin.js';
 import { ruleKeys } from './mappingRules.js';
 import { factorKeys } from './factors.js';
 import { preferenceKeys } from './reportingSettings.js';
@@ -9,15 +10,15 @@ const receipt = ['retirementCode', 'certificateSerial', 'reportingPeriod', 'tonn
   'totalCost', 'currency', 'pricePerTonneSnapshot', 'fiscalYear'];
 const balances = [...new Set([...budget, ...retirement])];
 
-export const auditFields = [
+export const auditFields = [...new Set([
   'organizationId actorId actorRole actionType targetCollection targetId createdAt',
   'reason beforeSnapshot.role beforeSnapshot.status afterSnapshot.role afterSnapshot.status',
   'beforeSnapshot.mustChangePassword afterSnapshot.mustChangePassword',
-  ...Array.from(new Set([...preferenceKeys, ...factorKeys, ...ruleKeys])).flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
+  ...[...preferenceKeys, ...factorKeys, ...ruleKeys, ...projectKeys].flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
   ...balances.map(key => 'beforeSnapshot.' + key),
   ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
   'afterSnapshot.projectSnapshot.projectCode',
-].join(' ');
+])].join(' ');
 
 // Audit snapshots are mixed data. Only return the fields appropriate to this event.
 function pick(snapshot, fields) {
@@ -26,6 +27,10 @@ function pick(snapshot, fields) {
 
 export function auditView(event) {
   const { beforeSnapshot: before, afterSnapshot: after, reason, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'offset_projects' && ['PROJECT_CREATED', 'PROJECT_UPDATED'].includes(entry.actionType)) {
+    return { ...entry, project: { simulated: true, before: before ? pick(before, projectKeys) : null,
+      after: pick(after, projectKeys), reason } };
+  }
   if (entry.targetCollection === 'category_mapping_rules' && ['RULE_CREATED', 'RULE_UPDATED'].includes(entry.actionType)) {
     return { ...entry, rule: { before: before ? pick(before, ruleKeys) : null, after: pick(after, ruleKeys), reason } };
   }

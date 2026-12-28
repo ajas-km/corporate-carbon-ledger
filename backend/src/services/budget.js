@@ -5,9 +5,12 @@ import { AuditLog, Organization, User } from '../models/index.js';
 import { forbidden, notFound } from '../middleware/access.js';
 import { ApiError } from '../middleware/http.js';
 
+const treasuryNumbers = new Set(['allocatedAmount', 'tonnesToRetire', 'pricePerTonne', 'availableTonnes',
+  'totalIssuedTonnes', 'vintageYear', 'projectVersion']);
+
 // Compare the original JSON token before accepting a rounded JavaScript number.
 export function treasuryReviver(key, value, context) {
-  if (!['allocatedAmount', 'tonnesToRetire'].includes(key) || typeof value !== 'number') return value;
+  if (!treasuryNumbers.has(key) || typeof value !== 'number') return value;
   const token = context?.source;
   if (!token || !/^\d{1,14}(?:\.\d{1,2})?$/.test(token)) return null;
   return minorUnits(token) === minorUnits(value) ? value : null;

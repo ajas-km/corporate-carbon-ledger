@@ -746,3 +746,24 @@ Keep Docker running. From the repository root run `npm --prefix backend run prev
 7. Reopen the batch through Mapping rules. Confirm 852.4055 tCO₂e remains saved and the prior run appears in recalculation history. Preview the inactive rule's effect (852.4055 → 836.1695 tCO₂e) and close without confirming. Close extra tabs and both original windows.
 
 The example classifies invoice INV-1006 with a cleaned spend of INR 180,400 at 0.09 kg CO₂e per INR, adding 16.236 tCO₂e. Explicit recalculation uses current rules and period-end factors in the signed-in workspace only. Manual categories are preserved by default. The advanced replacement option still requires a separate reason and confirmation. Excluded rows remain excluded.
+
+## Phase 1E Step 10 — Simulated offset project API
+
+Keep Docker running. From the repository root run `npm --prefix backend run preview:projects`. This terminal walkthrough uses a local HTTP API, generated sessions, illustrative data and a temporary replica-set database. No account credentials are required. Let the command finish so the database is removed. The administration screen is Step 11.
+
+Read the **Projects |** lines and check these outcomes.
+
+1. Non-system roles and organization overrides receive 403. A nonlocal provider record is inaccessible (404). Invalid prices, quantities and precision receive 400.
+2. DEMO-10 starts pending and hidden from Treasury. Verification makes it visible. Changing INR 100 to INR 120 per tonne invalidates the first quote (409).
+3. Two organizations retire 2.25 and 0.75 simulated tonnes out of 10 issued. The shared ceiling is 7 tonnes. A request for 7.01 fails with 422. Reducing availability to 4.50 and restoring it to 7 succeeds.
+4. Suspended and inactive projects disappear from Treasury. Reactivation lists the project at INR 150. Retrying the original confirmation returns its INR 270 receipt at the original rate without deducting again. Expect eight project events for DEMO-10 in platform history and zero in tenant history.
+5. A 0.01-tonne deduction near the maximum supported inventory preserves hundredths. A failed retirement does not count against the ceiling. Zero stock blocks checkout.
+6. A simultaneous stock edit and retirement produce one commit and one conflict. Two deliberately failed audit writes return 500 and roll back the attempted creation and edit. Expect six passes, zero failures and zero skips.
+
+### Simulated project contract
+
+- SYSTEM_ADMIN only. GET `/api/v1/admin/projects` lists local projects including pending, suspended and inactive records. Optional filters include exact projectCode, verificationStatus, isActive, page and limit (1–100). Each result includes projectVersion, maximumAvailableTonnes and offsetProviderMode LOCAL_MOCK. No tenant receipt details are exposed.
+- POST to that path with projectCode, name, registry, projectType, country, vintageYear (2015–2035), pricePerTonne, totalIssuedTonnes and availableTonnes. Optional fields are region, description, currency (INR by default), verificationStatus (VERIFIED by default) and isActive (true by default). The provider is fixed to the local simulator. Opening availability cannot exceed issuance. Prices start at 0.01. Quantities are nonnegative. Use ordinary decimal tokens below 2^46 with at most two decimal places.
+- PATCH `/api/v1/admin/projects/{projectId}` requires the current projectVersion and one or more of pricePerTonne, availableTonnes, verificationStatus or isActive. Verification statuses are VERIFIED, PENDING_REVIEW and SUSPENDED. Identity, currency and issuance are fixed. Explicit stock increases may restore withheld supply only up to issuance less completed retirements across all organizations.
+- Both writes require confirmed=true and a trimmed reason of 1–500 characters. Changes and PROJECT_CREATED or PROJECT_UPDATED audit evidence commit together. Unchanged saves add no event. Each changed save or successful retirement advances the project revision. Reload on 409 STALE_PROJECT. Excess availability returns 422 PROJECT_STOCK_LIMIT.
+- Treasury continues to list active verified local projects. Availability is checked at quote and execution. No checkout reserves inventory. All registry labels, charges, receipts and verification statuses are simulated.

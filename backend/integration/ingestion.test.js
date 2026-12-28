@@ -1,3 +1,4 @@
+import { verifyProjects } from './phase1e.projects.js';
 import { verifyRules } from './phase1e.rules.js';
 import { verifyRetirements } from './retirement.js';
 import projects from '../src/seed/offsetProjects.json' with { type: 'json' };
@@ -90,6 +91,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   }
 
   const ruleFixture = { request, admin, other, system, finance, analyst, auditor, meta };
+  const projectFixture = { account, request, post, upload, meta, row, system, admin, finance, analyst, auditor };
+  if (process.argv.includes('--preview-projects')) return verifyProjects(t, { ...projectFixture, show: true });
   if (process.argv.includes('--preview-rules')) return verifyRules(t, { ...ruleFixture, show: true });
 
   if (process.argv.includes('--preview-factors')) {
@@ -959,4 +962,5 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(historic.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
   });
   await verifyRules(t, ruleFixture);
+  await verifyProjects(t, projectFixture);
 });

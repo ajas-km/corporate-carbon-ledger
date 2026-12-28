@@ -92,7 +92,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Step 7 execution adapter owner verified. |
 | S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
-| S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | Pending |
+| S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | [Step 10 project API](PHASE_1E_VERIFICATION.md), owner verified, Step 11 UI pending |
 | S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S14 | FR-ADM-05 | P1 | 1E | Inspect change history → scoped immutable events show before and after | Pending |
 
@@ -125,7 +125,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Step 7 isolated API tests passed. Owner verified. |
 | S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Step 7 isolated API tests passed. Owner verified. |
 | S18 | US-601 | P0 | 1E | Publish next factor version → historical rows retain original basis | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
-| S18 | US-602 | P1 | 1E | Edit rules and project catalog → enforce scope and log changes | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, catalog pending |
+| S18 | US-602 | P1 | 1E | Edit rules and project catalog → enforce scope and log changes | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, [Step 10 project API](PHASE_1E_VERIFICATION.md) owner verified, Step 11 UI pending |
 | S18 | US-603 | P1 | 1E | Submit backreference or pattern over 120 characters → 400 without saving | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
 
 ## Product catalogue
@@ -246,7 +246,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-TRS-08 | P2 | Later | Verified provider integration | Deferred |
 | S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
-| S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, catalog pending |
+| S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, [Step 10 project API](PHASE_1E_VERIFICATION.md) owner verified, Step 11 UI pending |
 | S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
 | S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
 | S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |

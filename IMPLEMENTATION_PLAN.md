@@ -177,7 +177,7 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 7. Factor administration UI — owner verified.
 8. Mapping rule API and TC-14 — owner verified.
 9. Rule UI and explicit recalculation integration — owner verified.
-10. Offset project administration API.
+10. Offset project administration API — owner verified.
 11. Offset project UI and checkout regression.
 12. Platform configuration and governance indicators.
 13. Audit inspector and combined TC-08 evidence.

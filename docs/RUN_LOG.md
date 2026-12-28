@@ -509,3 +509,11 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Frontend typecheck passed. Production Edge test:mapping passed 1/1 with zero skips on isolated data. Two roles, 375px layout, global exclusion, read-only global access, invalid regex, draft cancellation, exact account mapping, explicit preview/close/confirm, stale edit, inactive filtering and history passed. The sample moved from 836.1695 to 852.4055 tCO₂e only after confirmation. Deactivation left the revised total intact and the reverse preview showed 836.1695.
 - Shared decimal input validation was extracted from the factor screen. Production test:registry and test:browser both passed 1/1 with zero skips. Both health endpoints connected. Backend unit and database suites were last run in Step 8. No backend API changes.
 - Owner verified Step 9 and authorized commit, push, remote verification and Step 10 only.
+
+## Phase 1E Step 10 — Simulated offset project API
+
+- Owner verified Step 9. Committed and pushed f402fa8ac6835c53193028018a5073242005d705. Live GitHub and local HEAD matched before Step 10. S14/18/37 and E5/10/11/13/21/23/32 matched the original PDFs after whitespace normalization.
+- Backend unit tests passed 53/53. The isolated project preview passed 6/6. It exercised shared inventory, the D43 numeric boundary, failed retirements, checkout conflicts, price changes, receipt replay and audit rollback. Production Edge test:browser passed 1/1 including five roles and Treasury regression. Direct and proxied health connected.
+- The initial schema count still expected 35 secondary indexes. Added the project/status index to the expected total of 36 and retained per-index checks. A subsequent run overlapping the Edge regression recorded 5632.2, 1566.5 and 1895.1 ms for 10,000 rows, failing the first upload's five-second target. The threshold was unchanged.
+- Final standalone test:db passed 86/86, zero skips. All three 10,000-row runs passed at 1643.6, 1515.3 and 1246.1 ms. Median 1515.3 ms. Overview p95 was 107.6 ms on 30,022 rows. The sample remained 836.1695 tCO₂e.
+- Owner verified Step 10 and authorized commit, push, remote verification and Step 11 only.
