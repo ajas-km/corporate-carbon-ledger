@@ -379,3 +379,7 @@ D45–D48 and standalone FR-TRS-03/04. The production Edge harness verifies six 
 ## Phase 1E review · Rule history
 
 FR-CLS-01/06/07 (S34), E40–41, D56–D57 and D62. [Correction 1](PHASE_1E_VERIFICATION.md#correction-1) covers historical category and exclusion matches, revision changes, preserved exclusions on forced runs and stable export schema 1.3.0. See phase1e.rules.js, ingestion.test.js, importRow.test.js and phase1e.mapping.js.
+
+## Phase 1E review · Queue summary
+
+S43 §27.3, D59 and D63. [Correction 2](PHASE_1E_VERIFICATION.md#correction-2) covers filtered reason groups across pages, tenant isolation and UTC age. See ingestion.test.js for adjacent cutoff timestamps and phase1e.governance.js for mobile filtering and threshold changes.

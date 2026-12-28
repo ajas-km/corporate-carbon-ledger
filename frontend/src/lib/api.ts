@@ -1,4 +1,7 @@
-export type ReviewWarning = { reviewDays: number; overdue: number; cutoff: string };
+export type ReviewWarning = {
+  reviewDays: number; overdue: number; cutoff: string; asOf: string;
+  reasons: { reason: string; count: number }[];
+};
 export type Identity = {
   user: { id: string; fullName: string; email: string; role: string; mustChangePassword: boolean };
   organization: { id: string; name: string; baseCurrency: string; country: string };

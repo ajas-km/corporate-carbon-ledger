@@ -788,6 +788,8 @@ The form starts pending to make listing an explicit choice. Only active, verifie
 
 ## Phase 1E Step 12 — Platform settings and governance
 
+The review queue summarizes pending reasons across all pages matching the applied filters. Age and warnings use UTC calendar days from import and the server time at retrieval. Same-day rows show elapsed minutes or hours. [Correction 2](docs/PHASE_1E_VERIFICATION.md#correction-2) covers the cutoff walkthrough.
+
 Keep Docker running. Run `npm --prefix backend run preview:governance` at the repository root and wait for both isolated Edge windows. Use the temporary accounts only.
 
 1. In **Platform settings**, check 7 review days and 30 factor days. NOTICE-DEMO starts in 10 days and ends in 30. Both dates should appear. NOTICE-INACTIVE should be absent. Check the scope, source and approval limits of disclosure v1.0.0.

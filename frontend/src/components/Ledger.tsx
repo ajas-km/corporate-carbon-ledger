@@ -97,14 +97,38 @@ export function PendingCount() {
   return total == null ? null : <span className="queueCount" title="Pending across all periods"> {total}</span>;
 }
 
-function queueAge(createdAt: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 60000));
+function queueAge(createdAt: string, asOf?: string) {
+  const now = asOf ? Date.parse(asOf) : Date.now();
+  const start = Date.parse(createdAt);
+  const days = Math.floor(now / 86400000) - Math.floor(start / 86400000);
+  if (days > 0) return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
   if (!Number.isFinite(minutes)) return 'Queue age unavailable';
   if (minutes < 1) return 'Queued just now';
   if (minutes < 60) return 'Pending for ' + minutes + ' min';
-  if (minutes < 1440) return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
-  const days = Math.floor(minutes / 1440);
-  return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+  return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
+}
+
+const filterLabels: Record<string, string> = {
+  reportingPeriod: 'Period', batchCode: 'Batch', mappedCategory: 'Category',
+  currency: 'Currency', vendor: 'Vendor', search: 'Search',
+};
+
+function QueueSummary({ warning, filters, total }: { warning: ReviewWarning; filters: Filters; total?: number }) {
+  const applied = Object.entries(filters).filter(([key]) => key in filterLabels)
+    .map(([key, value]) => filterLabels[key] + ' · ' + (key === 'mappedCategory' ? label(value) : value));
+  return <div className="record queueSummary">
+    <div><b>{warning.overdue} overdue · {total} pending</b>
+      <small>{applied.join(' / ') || 'All pending transactions'}</small>
+      {warning.reasons.length > 0 && <ul aria-label="Pending by review reason">
+        {warning.reasons.map(({ reason, count }) => <li key={reason}>
+          <b>{count}</b> {reason === 'NONE' ? 'Reason not recorded' : label(reason)}
+        </li>)}
+      </ul>}
+      <small>Warning after {warning.reviewDays} calendar days from import (UTC). Pending rows do not contribute to reported emissions.</small>
+      {warning.overdue > 0 && <small>The organization administrator follows up with the sustainability reviewer, then the product lead if unresolved. No automatic notification is sent.</small>}
+    </div>
+  </div>;
 }
 
 function ReviewHistory() {
@@ -178,12 +202,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
     <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
-    {review && warning && <div className="record">
-      <div><b>{warning.overdue} overdue · {total} pending</b>
-        <small>Current filters · Warning after {warning.reviewDays} calendar days from import (UTC). Pending rows do not contribute to reported emissions.</small>
-        {warning.overdue > 0 && <small>The organization administrator follows up with the sustainability reviewer, then the product lead if unresolved. No automatic notification is sent.</small>}
-      </div>
-    </div>}
+    {review && warning && <QueueSummary warning={warning} filters={filters} total={total}/>}
     {recalculate && <Recalculate batch={recalculate} close={() => setRecalculate(undefined)}
       saved={onRecalculated && (text => {
         setRecalculate(undefined);
@@ -276,7 +295,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
             <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
             {!batch && <small>{item.batch?.batchCode}</small>}</span>
           <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
-            {review && <small>{warning && item.createdAt < warning.cutoff && <strong>Overdue · </strong>}{queueAge(item.createdAt)}</small>}</span>
+            {review && <small>{warning && item.createdAt < warning.cutoff && <strong>Overdue · </strong>}{queueAge(item.createdAt, warning?.asOf)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
           <span>{formatTonnes(item.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e <b aria-hidden="true">›</b></span>
         </button></div>)}
@@ -286,7 +305,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
         <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
       </div>}
     </>}
-    {selected && <Detail review={review} saved={onSaved && (text => {
+    {selected && <Detail review={review} asOf={warning?.asOf} saved={onSaved && (text => {
       setSelected(undefined);
       setSelection([]);
       setNotice(text);
@@ -321,7 +340,7 @@ function BulkDialog({ selection, close, saved }: {
   </dialog>;
 }
 
-function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text: string) => void; id: string; close: () => void }) {
+function Detail({ id, close, review, asOf, saved }: { review?: boolean; asOf?: string; saved?: (text: string) => void; id: string; close: () => void }) {
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
@@ -342,7 +361,7 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
       <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
       </div>
-      {review && <p>{queueAge(row.createdAt)} · Imported {new Date(row.createdAt).toLocaleString()}</p>}
+      {review && <p>{queueAge(row.createdAt, asOf)} · Imported {new Date(row.createdAt).toUTCString()}</p>}
       {row.decisionReason && <p>Last decision reason · {label(row.decisionReason)}</p>}
       <dl>
         <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>

@@ -40,6 +40,8 @@ export async function governanceWalkthrough(origin, storageState, rehearsal) {
     assert.equal(await button(tenant, 'Platform settings').count(), 0);
     await review();
     await tenant.getByText('1 overdue · 1 pending').waitFor();
+    await tenant.getByText('1 No qualifying category rule').waitFor();
+    await tenant.getByText('Overdue · Pending for 7 days').waitFor();
     await admin.goto('/dashboard');
     await click('Administration');
     await click('Platform settings');
@@ -49,6 +51,18 @@ export async function governanceWalkthrough(origin, storageState, rehearsal) {
       await Promise.all([admin, tenant].map(page => page.waitForEvent('close', { timeout: 0 })));
       return;
     }
+    await tenant.setViewportSize({ width: 375, height: 812 });
+    await tenant.locator('.ledgerRow').filter({ hasText: 'INV-1006' }).click();
+    await tenant.getByRole('dialog').getByText(/Pending for 7 days · Imported/).waitFor();
+    await tenant.keyboard.press('Escape');
+    await tenant.getByLabel('Search', { exact: true }).fill('missing-invoice');
+    await button(tenant, 'Apply filters').click();
+    await tenant.getByText('0 overdue · 0 pending').waitFor();
+    await tenant.getByText('Search · missing-invoice').waitFor();
+    assert.equal(await tenant.getByRole('list', { name: 'Pending by review reason' }).count(), 0);
+    await button(tenant, 'Reset').click();
+    await tenant.getByText('1 overdue · 1 pending').waitFor();
+    assert.ok(await tenant.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const change = { reviewDays: 8, factorDays: 10, confirmed: true, policyVersion: 0, reason: 'Check warnings' };
     assert.equal((await tenant.request.get(policy)).status(), 403);
     assert.equal((await tenant.request.patch(policy, { headers: { origin }, data: change })).status(), 403);
@@ -79,6 +93,7 @@ export async function governanceWalkthrough(origin, storageState, rehearsal) {
     await button(tenant, 'Review History').click();
     await button(tenant, 'Needs Review').click();
     await tenant.getByText('0 overdue · 1 pending').waitFor();
+    await tenant.getByText('Pending for 7 days', { exact: true }).waitFor();
     await button(tenant, 'Overview').click();
     await tenant.getByText(/Disclosure v1\.0\.0 · Internal demo only/).waitFor();
     await click('Audit history');

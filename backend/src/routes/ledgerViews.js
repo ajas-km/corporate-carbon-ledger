@@ -28,11 +28,12 @@ const transactions = page.extend({
 
 async function sendPage(req, res, Model, filter, sort, page, limit, enrich) {
   const query = { ...filter, ...req.scope };
-  const [records, total, warning] = await Promise.all([
+  const [records, summary] = await Promise.all([
     Model.find(query).select('-__v').sort(sort).skip((page - 1) * limit).limit(limit).lean(),
-    Model.countDocuments(query),
-    query.calculationStatus === 'NEEDS_REVIEW' ? reviewWarning(query) : undefined,
+    query.calculationStatus === 'NEEDS_REVIEW' ? reviewWarning(query) : Model.countDocuments(query),
   ]);
+  const warning = typeof summary === 'number' ? undefined : summary;
+  const total = warning ? warning.reasons.reduce((sum, group) => sum + group.count, 0) : summary;
   success(req, res, reviewView(req.identity.user, await enrich(records, req.scope)), 200,
     { page, limit, total, totalPages: Math.ceil(total / limit) }, warning);
 }

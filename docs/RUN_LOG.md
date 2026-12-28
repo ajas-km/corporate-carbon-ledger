@@ -554,3 +554,7 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 ## Phase 1E PR #7 · Correction 1
 
 Owner verified the [historical rule evidence walkthrough](PHASE_1E_VERIFICATION.md#correction-1). Unit 54/54, isolated database 88/88, frontend typecheck, production Edge mapping and full browser suites (1/1 each) and diff checks passed. Final 10,000-row uploads took 1786.7, 1436.2 and 1546.8 ms. No skips. Audit export 1.3.0 retains its existing shape.
+
+## Phase 1E PR #7 · Correction 2
+
+Owner verified the [queue summary and age](PHASE_1E_VERIFICATION.md#correction-2). Unit 54/54, isolated database 88/88, typecheck, production Edge governance and full regression (1/1 each), manual preview exit and diff checks passed. The 30,000-row benchmark passed all 13 paths with queue p95 26.5 ms. Uploads of 10,000 rows took 2074.8, 1350.6 and 1501.0 ms.

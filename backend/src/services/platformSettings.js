@@ -24,9 +24,22 @@ async function current() {
 export async function reviewWarning(query) {
   const { reviewDays } = await current();
   // The entire import date at the threshold is overdue, regardless of time of day.
-  const cutoff = new Date(utcDay() - (reviewDays - 1) * day);
-  const overdue = await LedgerTransaction.countDocuments({ ...query, createdAt: { $lt: cutoff } });
-  return { reviewDays, overdue, cutoff };
+  const asOf = new Date();
+  const cutoff = new Date((Math.floor(asOf.getTime() / day) - reviewDays + 1) * day);
+  // Aggregations do not cast tenant and batch IDs. Match the same typed filters as the page.
+  const match = LedgerTransaction.find(query).cast(LedgerTransaction);
+  const groups = await LedgerTransaction.aggregate([
+    { $match: match },
+    { $group: {
+      _id: '$reviewReason', count: { $sum: 1 },
+      overdue: { $sum: { $cond: [{ $lt: ['$createdAt', cutoff] }, 1, 0] } },
+    } },
+    { $sort: { _id: 1 } },
+  ]);
+  return {
+    asOf, reviewDays, cutoff, overdue: groups.reduce((sum, group) => sum + group.overdue, 0),
+    reasons: groups.map(group => ({ reason: group._id ?? 'NONE', count: group.count })),
+  };
 }
 
 export async function platformView() {

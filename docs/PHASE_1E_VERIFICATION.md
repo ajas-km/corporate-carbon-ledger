@@ -133,3 +133,7 @@ Owner verification passed. Reproduce the [five-role demonstration](LOCAL_ACCEPTA
 ## Correction 1
 
 Owner verified historical rule evidence in the isolated mapping preview. Run `npm --prefix backend run preview:mapping`. In Fixture Industries inspect INV-1001 (global freight), INV-1005 (automatic GST exclusion without confidence) and INV-1006 (no match). Map code 5990 to Professional services at priority 5. Recalculate and check 852.4055 tCO₂e. Disable the rule and confirm INV-1006 retains organization revision 0 until explicit reprocessing. Legacy gaps remain visible and no historical records are backfilled.
+
+## Correction 2
+
+Owner verified the filtered review queue and UTC calendar age with `npm --prefix backend run preview:governance`. INV-1006 shows seven days in the list and detail, one pending category match issue and one overdue item. An unmatched search clears counts and groups. Reset restores them. Increasing the warning threshold to eight days and reopening Needs Review clears only the overdue flag.

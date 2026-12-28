@@ -211,6 +211,23 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(credit.reviewReason, 'ZERO_OR_NEGATIVE_SPEND');
     assert.equal(credit.estimatedEmissionsKgCo2e, 0);
     assert.equal(data.summary.estimatedEmissionsKgCo2e, 25);
+    const queue = '/ledger/transactions?calculationStatus=NEEDS_REVIEW&limit=1&batchId=' + data.batchId;
+    const cutoff = new Date(Math.floor(Date.now() / 86400000) * 86400000 - 6 * 86400000);
+    await LedgerTransaction.collection.updateOne({ _id: fee._id }, { $set: { createdAt: new Date(cutoff - 1) } });
+    await LedgerTransaction.collection.updateOne({ _id: credit._id }, { $set: { createdAt: cutoff } });
+    const summary = async (actor, suffix = '') => (await request(actor, queue + suffix, 200)).meta;
+    const second = await summary(auditor, '&page=2&vendor=Demo');
+    assert.equal(second.pagination.total, 2);
+    assert.equal(second.reviewWarning.cutoff, cutoff.toISOString());
+    assert.equal(second.reviewWarning.overdue, 1);
+    assert.deepEqual(second.reviewWarning.reasons, [
+      { reason: 'LOW_CONFIDENCE', count: 1 }, { reason: 'ZERO_OR_NEGATIVE_SPEND', count: 1 },
+    ]);
+    const filtered = await summary(admin, '&search=courier');
+    assert.equal(filtered.reviewWarning.overdue, 0);
+    assert.deepEqual(filtered.reviewWarning.reasons, [{ reason: 'ZERO_OR_NEGATIVE_SPEND', count: 1 }]);
+    assert.deepEqual((await summary(other)).reviewWarning.reasons, []);
+    assert.deepEqual((await summary(admin, '&batchCode=missing')).reviewWarning.reasons, []);
   });
 
   await t.test('TC-10 simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
