@@ -1,3 +1,4 @@
+import { editFactor, listFactors, publishFactor, saveFactor } from '../services/factors.js';
 import { auditFields, auditView } from '../services/auditView.js';
 import { reportingInput, reportingSettings } from '../services/reportingSettings.js';
 import { organizations, organizationDetail, setOrganizationStatus } from '../services/organizations.js';
@@ -14,7 +15,7 @@ import { z } from 'zod';
 import { exportReport, previewReport } from './reports.js';
 import { comparison } from '../services/comparison.js';
 import { hotspots, overview } from '../services/analytics.js';
-import { roles, period } from '../models/fields.js';
+import { roles, period, categories } from '../models/fields.js';
 import { AuditLog, Organization, User } from '../models/index.js';
 import { authorize, notFound, objectId } from '../middleware/access.js';
 import { success } from '../middleware/http.js';
@@ -169,9 +170,22 @@ business.post('/treasury/retirements', authorize('treasury.retire'), async (req,
   const { receipt, replay } = await executeRetirement(req.identity.user, req.sessionVersion, req.scope, input);
   success(req, res, receipt, replay ? 200 : 201);
 });
-business.get('/admin/emission-factors', authorize('factors.read'));
-business.post('/admin/emission-factors', authorize('factors.manage'));
-business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'));
+const factorQuery = organizationPage.extend({
+  category: z.enum(categories).optional(),
+  isActive: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
+  factorCode: z.string().trim().min(3).max(60).toUpperCase().optional(),
+});
+business.get('/admin/emission-factors', authorize('factors.read'), async (req, res) => {
+  const result = await listFactors(validate(factorQuery, req.query));
+  success(req, res, result.data, 200, result.pagination);
+});
+business.post('/admin/emission-factors', authorize('factors.manage'), async (req, res) => {
+  success(req, res, await saveFactor(req.identity.user, req.sessionVersion, validate(publishFactor, req.body)), 201);
+});
+business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'), async (req, res) => {
+  success(req, res, await saveFactor(req.identity.user, req.sessionVersion,
+    validate(editFactor, req.body), objectId(req.params.factorId)));
+});
 business.post('/admin/projects', authorize('projects.manage'));
 business.patch('/admin/projects/:projectId', authorize('projects.manage'));
 business.get('/admin/mapping-rules', authorize('rules.manage'));

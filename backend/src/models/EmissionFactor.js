@@ -13,11 +13,12 @@ const schema = new Schema({
   effectiveFrom: { type: Date, required: true },
   effectiveTo: { type: Date, default: null },
   isActive: active,
+  lifecycleVersion: { type: Number, default: 0 },
   createdBy: reference('User', false),
 }, { timestamps: true, collection: 'emission_factors' });
 
 // Only lifecycle fields may change. Publish a new factor for a revised calculation basis.
-const editable = new Set(['isActive', 'effectiveTo', 'updatedAt']);
+const editable = new Set(['isActive', 'effectiveTo', 'lifecycleVersion', 'updatedAt']);
 function rejectChange() {
   throw Object.assign(new Error('Publish a new factor version instead'), {
     code: 'FACTOR_VERSION_REQUIRED', statusCode: 409,

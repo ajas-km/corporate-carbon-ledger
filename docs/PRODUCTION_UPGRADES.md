@@ -47,7 +47,7 @@ Step 6 serializes same-organization imports using a transactional organization v
 
 ## Factor governance and upload performance
 
-Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
+Phase 1E Step 6 serializes registry writes through the seeded platform organization to prevent active ties (D18). Before production, enforce the single-platform invariant, review legacy conflicts and add database-level protection for out-of-band writers. Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
 
 ## Ledger read performance
 

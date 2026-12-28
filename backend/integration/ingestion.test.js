@@ -88,6 +88,14 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     return json;
   }
 
+  if (process.argv.includes('--preview-factors')) {
+    const { verifyFactors } = await import('./phase1e.factors.js');
+    const rate = Number(process.argv.find(arg => arg.startsWith('--rate='))?.slice(7) ?? '0.35');
+    assert.ok(Number.isFinite(rate) && rate >= 0 && rate < 2 ** 46, 'Provide a nonnegative preview rate below 2^46.');
+    await verifyFactors({ request, system, admin, rate, show: true });
+    return;
+  }
+
   const treasury = process.argv.includes('--benchmark-1d');
   if (treasury || process.argv.includes('--benchmark-1c')) {
     const { benchmark } = await import('./phase1c.performance.js');
@@ -936,7 +944,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   });
 
   await t.test('TC-20 later factor resolves a tie for new uploads without changing earlier snapshots', async () => {
-    await EmissionFactor.create({ ...factors[0], factorCode: 'FREIGHT-V2', effectiveFrom: new Date('2026-09-30'),
+    await post(system, '/admin/emission-factors', { ...factors[0], confirmed: true, reason: 'New freight rate',
+      factorCode: 'FREIGHT-V2', effectiveFrom: '2026-09-30',
       factorValueKgCo2e: 0.35, version: 'v2' });
     const { data } = await post(admin, upload, { ...meta, rows: [{ ...row, externalTxnId: 'new-factor' }] });
     const latest = await LedgerTransaction.findOne({ batchId: data.batchId });

@@ -481,3 +481,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 74/74, zero skips. Three 10,000-row runs took 3158.8, 1900.7 and 1861.5 ms. Overview p95 was 187.2 ms for 30,022 rows.
 - `npm --prefix frontend run typecheck` and `npm --prefix backend run test:browser` passed. The focused Edge test first waited for an explicit option value where the browser used option text. Reading the labeled control immediately after reload could still read the old draft. Waited for the server response and checked both its saved value and the rendered selection. Final `npm --prefix backend run test:settings` passed 1/1. Both browser suites used isolated production builds.
 - No regular demo records or credentials changed. Owner confirmed Step 5 works as expected and authorized commit, push, remote verification and Step 6 only.
+
+## Phase 1E Step 6 — Emission factor API
+
+- Owner verified Step 5. Committed and pushed 0ec07598f79bd924f211f39cdd7a2d57a4fc29b9. GitHub and local HEAD matched before Step 6. Relevant original S14/18/24/34/35/37/40 and E10/20/23/50/51 text matched local extracts after whitespace normalization.
+- Backend unit tests passed 53/53. The first access check reused an invalidated session. Fresh role accounts now exercise authorization. TC-20 initially sent a full timestamp after moving from direct insertion to HTTP. The fixture now sends a calendar date. Final replica-set suite passed 77/77 with zero skips. Ingestion of 10,000 rows took 1338.4, 1239.6 and 1294.7 ms (median 1294.7 ms). Overview p95 was 110.6 ms for 30,022 rows.
+- Both disposable preview runs passed with 0.35 and 0.50. Observed 42 kg CO2e before start, during deactivation and after expiry, and 35 or 50 kg CO2e on the inclusive boundary. Both saved rows stayed unchanged. Direct and proxied health connected. No frontend changes or browser suite in this API checkpoint.
+- Owner verified Step 6 and authorized commit, push, remote verification and Step 7 only.

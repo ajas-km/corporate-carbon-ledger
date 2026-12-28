@@ -660,3 +660,31 @@ Keep Docker running and execute `npm --prefix backend run preview:settings` at t
 6. Check Audit history for REPORTING SETTINGS UPDATED, actor, organization, changed values and reason. Cancelled or rejected edits create no event. Close the preview and allow cleanup.
 
 GET and PATCH /api/v1/org/reporting-settings are limited to administrators in their own organization. The system administrator's selected user/audit scope does not apply. PATCH requires settingsVersion, confirmed=true, a trimmed reason of 1–500 characters and one or more allowed preferences. New file forms use the saved defaults, which can be overridden per upload. Country and base currency lock on the first ledger batch, configured Treasury budget (including a zero allocation with fiscal year) or simulated retirement. Treasury budget currency remains independently administered. Reporting framework hints describe current metadata on newly generated reports, including those covering historical periods. Legal entity code is profile metadata. The organization name remains fixed. No existing ledger rows, receipts or previously downloaded files are rewritten.
+
+## Phase 1E Step 6 — Emission factor API
+
+Keep Docker running. From the repository root run each command separately in PowerShell. This terminal walkthrough uses a new temporary MongoDB database, a local API on a random port and generated sessions for each run. Let each run finish so the harness can remove its database. No sign-in or regular demo data is needed.
+
+```powershell
+npm --prefix backend run preview:factors
+npm --prefix backend run preview:factors -- --rate=0.50
+```
+
+Read the **Registry |** lines. Each upload represents INR 100 of freight. The new version starts on September 30, 2026. The applicable date is the reporting period end.
+
+| Check | Default rate 0.35 | Rate 0.50 |
+| --- | --- | --- |
+| Original Q3 and July before start | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+| New Q3 on start | v2, 35 kg CO2e | v2, 50 kg CO2e |
+| Disabled | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+| Reactivated on inclusive end | v2, 35 kg CO2e | v2, 50 kg CO2e |
+| October after end | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+
+Expect 403 for the organization administrator write, 201 for system publication, 400 for an in-place rate edit and 409 for both a conflicting start and a stale edit. Check that the predecessor stays open and both stored rows stay unchanged. Look for one FACTOR_CREATED and two FACTOR_UPDATED events with SYSTEM_ADMIN and the revision reason. Each run should end with one pass and zero failures. Factor screens are Step 7.
+
+### Registry contract
+
+- Both administrator roles can GET `/api/v1/admin/emission-factors` with page, limit (maximum 100), exact factorCode, category and isActive filters. Results include disabled and scheduled versions by default. Active alone does not imply applicability to a period.
+- SYSTEM_ADMIN can POST a unique factorCode, category, region, currencyOrUnit, factorValueKgCo2e, version, sourceName and effectiveFrom. Optional fields are methodologyType (defaults to SPEND_BASED), effectiveTo (defaults to null) and isActive (defaults to true). Dates use YYYY-MM-DD inclusive UTC. Spend-based currency must be INR, USD or EUR. Activity-based metadata does not enable activity calculations.
+- SYSTEM_ADMIN can PATCH the same path with /{factorId} appended. Send the latest lifecycleVersion and isActive or effectiveTo, or both. Use null to reopen the end date. Publish a separate code for revised basis or start dates. Both write operations require confirmed=true and a trimmed reason of 1–500 characters. Registry operations reject organization overrides.
+- The most recent applicable start wins. Equal active starts for the same category, methodology, region and currency/unit conflict. Closing or disabling a newer version can make an older open version applicable again. No implicit predecessor change, ledger rewrite or automatic recalculation occurs.

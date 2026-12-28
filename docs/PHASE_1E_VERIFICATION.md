@@ -51,3 +51,12 @@ Step 4 was verified and pushed at `92f5a08`. [Step 5 manual verification](../REA
 - Administrators read and update their own reporting settings. Explicit directory scope cannot redirect settings, even for platform administrators. A confirmed edit with rationale and settingsVersion is atomic with REPORTING_SETTINGS_UPDATED. The version defaults to zero on older organizations. Stale edits fail. No-op saves create no audit event.
 - Country and base currency lock once there is a batch, configured budget or retirement. Treasury stays independently managed. Legal entity code is editable profile metadata. The name remains fixed because it also affects Treasury beneficiary defaults. New file forms read the tax and currency defaults. The sample retains its explicit choices.
 - Tests verified tenant isolation, denied roles, platform scope, validation, concurrent edits, audit rollback, new upload defaults and report preview metadata. Prior ledger documents were compared before and after. Edge verified mobile confirmation, cancellation, stale tabs, sample calculations, locked fields and audit evidence. No change to export schema 1.3.0. No Step 6 implementation.
+
+## Step 6 · Emission factor registry and versioning API
+
+Step 5 was verified and pushed at `0ec0759`. [Step 6 owner verification](../README.md#phase-1e-step-6--emission-factor-api) passed. References include S14, S18, S24, S35, S37, S40, E10, E20, E23, E50–51 and decisions D18, D55-B, D60-B and D61-B.
+
+- Registry reads are paginated for both administrator roles. Publication and lifecycle changes require a current system administrator in the seeded platform organization. A confirmed reason and platform audit event accompany each change. A stale edit fails and a no-op emits no event.
+- The calculation basis stays immutable. The API checks the original numeric token, active same-start conflicts and inclusive dates. The existing period-end selector still handles legacy ambiguity. A superseded version stays open unless explicitly changed.
+- The isolated walkthrough uses fresh uploads before, on and after the effective window. It compares both saved rows after lifecycle changes. TC-20 now publishes through the API. The access suite tests simultaneous publication, denied writes, stale changes, failed audit rollback and event scope.
+- Step 7 UI and Step 13 combined TC-08 remain outstanding. No change to report schema 1.3.0, rules, Treasury or historical data.

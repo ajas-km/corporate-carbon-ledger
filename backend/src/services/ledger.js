@@ -94,7 +94,7 @@ function canonical(source) {
   return digits.slice(0, end) + 'e' + (Number(exponent) - fraction.length + (digits.length - end));
 }
 
-function checkedDecimal(source, value) {
+export function checkedDecimal(source, value) {
   if (!Number.isFinite(value) || Math.abs(value) >= amountLimit) return NaN;
   const roundTrip = String(value);
   if (source === roundTrip) return value;

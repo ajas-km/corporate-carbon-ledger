@@ -173,7 +173,7 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 3. Employee provisioning and temporary password reissue — owner verified and pushed at `5992126`.
 4. Organization management and suspension — owner verified and pushed at `92f5a08`.
 5. Organization reporting preferences — owner verified.
-6. Emission factor registry and versioning API.
+6. Emission factor registry and versioning API — owner verified.
 7. Factor administration UI.
 8. Mapping rule API and TC-14.
 9. Rule UI and explicit recalculation integration.

@@ -505,4 +505,76 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal((await Organization.findById(a.id)).greenTreasuryBudget.allocatedAmount, 20.11);
     assert.equal(await AuditLog.countDocuments(events), 3);
   });
+
+  const registry = '/admin/emission-factors';
+  const publication = {
+    factorCode: 'test-cloud-v1', category: 'CLOUD_IT_SERVICES', currencyOrUnit: 'INR', region: 'in',
+    effectiveFrom: '2027-01-01', sourceName: 'Illustrative baseline', version: 'v1',
+    factorValueKgCo2e: 0.125, reason: 'Publish baseline', confirmed: true,
+  };
+  const disable = { lifecycleVersion: 0, reason: 'Withdraw baseline', confirmed: true, isActive: false };
+  await t.test('registry access, strict confirmation, ISO dates and original numeric tokens', async () => {
+    await request(null, registry, 401);
+    for (const role of ['TREASURY_MANAGER', 'AUDITOR_VIEWER', 'SUSTAINABILITY_ANALYST']) {
+      await request(await account(a, role), registry, 403);
+    }
+    await request(admin, registry, 403, 'POST', publication);
+    await request(admin, registry + '/' + a.id, 403, 'PATCH', disable);
+    await request(system, registry + '?organizationId=' + a.id, 403);
+    await request(system, registry + '?limit=101', 400);
+    await request(system, registry + '/' + a.id, 404, 'PATCH', disable);
+    for (const invalid of [{ confirmed: false }, { reason: ' ' }, { effectiveFrom: '2027-02-29' },
+      { effectiveTo: '2026-12-31' }, { currencyOrUnit: 'kWh' }, { factorValueKgCo2e: -1 }, { createdBy: admin.id }]) {
+      await request(system, registry, 400, 'POST', { ...publication, ...invalid });
+    }
+    for (const token of ['1e999', '1e-999', '0.125000000000000001', '70368744177664']) {
+      await request(system, registry, 400, 'POST', JSON.stringify(publication).replace('0.125', token));
+    }
+    assert.equal(await EmissionFactor.countDocuments(), 0);
+  });
+  await t.test('concurrent active publication, immutable basis, stale lifecycle and platform audit evidence', async () => {
+    const race = await Promise.all(['A', 'B'].map(suffix => request(system, registry, null, 'POST',
+      { ...publication, factorCode: publication.factorCode + suffix })));
+    assert.deepEqual(race.map(r => r.status).sort(), [201, 409]);
+    assert.equal(race.find(r => r.error).error.code, 'FACTOR_CONFLICT');
+    const created = race.find(r => r.data).data;
+    const path = registry + '/' + created.id;
+    const page = await request(admin, registry + '?limit=1&category=CLOUD_IT_SERVICES&isActive=true', 200);
+    assert.equal(page.meta.pagination.total, 1);
+    assert.deepEqual(page.data, [created]);
+    assert.equal(created.region, 'IN');
+    assert.equal(created.createdBy, undefined);
+    await request(system, registry, 409, 'POST', { ...publication, factorCode: created.factorCode.toLowerCase(), isActive: false });
+    for (const invalid of [{ factorValueKgCo2e: 3 }, { version: 'v2' }, { effectiveFrom: '2028-01-01' },
+      { effectiveTo: '2026-12-31' }, { confirmed: false }, { reason: '' }]) {
+      await request(system, path, 400, 'PATCH', { ...disable, ...invalid });
+    }
+    await request(system, path, 200, 'PATCH', { ...disable, isActive: true });
+    const updated = (await request(system, path, 200, 'PATCH', disable)).data;
+    assert.equal(updated.lifecycleVersion, 1);
+    assert.equal((await request(system, path, 409, 'PATCH', disable)).error.code, 'STALE_FACTOR');
+    const logs = '/admin/audit-logs?targetCollection=emission_factors';
+    assert.deepEqual((await request(admin, logs, 200)).data, []);
+    const entries = (await request(system, logs, 200)).data;
+    assert.equal(entries.length, 2);
+    const event = entries.find(e => e.actionType === 'FACTOR_UPDATED');
+    assert.equal(event.actorId, system.id);
+    assert.equal(event.targetId, created.id);
+    assert.equal(event.factor.before.isActive, true);
+    assert.equal(event.factor.after.isActive, false);
+    assert.equal(event.factor.after.effectiveTo, null);
+    assert.equal(event.factor.reason, disable.reason);
+    await request(system, registry, 201, 'POST', publication);
+    await request(system, path, 409, 'PATCH', { ...disable, lifecycleVersion: 1, isActive: true });
+    await request(system, registry, 201, 'POST', { ...publication, factorCode: 'ACTIVITY',
+      methodologyType: 'ACTIVITY_BASED', currencyOrUnit: 'kWh' });
+  });
+  await t.test('factor publication and lifecycle fail atomically when audit fails', async t => {
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    const original = await EmissionFactor.findOne({ factorCode: 'TEST-CLOUD-V1' }).lean();
+    await request(system, registry + '/' + original._id, 500, 'PATCH', disable);
+    await request(system, registry, 500, 'POST', { ...publication, factorCode: 'ROLLBACK', currencyOrUnit: 'USD' });
+    assert.equal(await EmissionFactor.exists({ factorCode: 'ROLLBACK' }), null);
+    assert.deepEqual(await EmissionFactor.findById(original._id).lean(), original);
+  });
 });
