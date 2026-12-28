@@ -566,3 +566,9 @@ Owner verified [audit detail and UTC timestamps](PHASE_1E_VERIFICATION.md#correc
 ## Phase 1E PR #7 · Correction 4
 
 Owner verified the five-role preview. Runner self-tests 4/4. Clean acceptance passed both installs, typecheck, unit 54/54, isolated database 88/88, all 13 benchmark paths, eight focused Edge suites, full browser regression and five-role rehearsal with zero skips. TC-01–TC-25 passed. Queue p95 was 28.8 ms and comparison was slowest at 262.0 ms. Both audits reported zero critical issues. Backend tar high and re2 moderate remain open. No dependency changes.
+
+## Phase 1E PR #7 · Correction 5
+
+- Recorded approved D65-B. Session permissions govern platform user administration, audit access and private review and recalculation evidence. Tenant grants remain unchanged.
+- Earlier Correction 5 checks passed with 55/55 unit tests, 89/89 isolated database tests, frontend typecheck and separate Edge suites `test:audit`, `test:browser` and `test:acceptance` (1/1 each, no skips). The full clean acceptance command and 13-path benchmark last ran for Correction 4.
+- The sandboxed Edge launch failed during startup. The owner subsequently confirmed all four preview windows passed and authorized documentation, commit and push. Correction 6 and merge remain pending separate approval.

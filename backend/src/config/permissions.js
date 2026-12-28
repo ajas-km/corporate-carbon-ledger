@@ -31,7 +31,11 @@ const grants = {
   'audit.read': [...admins, 'AUDITOR_VIEWER'],
 };
 
-export function permissionsFor(user) {
+const reserved = new Set(['users.manage', 'audit.read', 'audit.export']);
+
+export function permissionsFor(user, organization) {
   if (user.mustChangePassword) return [];
-  return Object.keys(grants).filter(key => grants[key].includes(user.role));
+  // D65-B applies to the authenticated workspace, never a client-supplied tenant selector.
+  const restricted = organization?.isPlatformOrg && user.role !== 'SYSTEM_ADMIN';
+  return Object.keys(grants).filter(key => grants[key].includes(user.role) && !(restricted && reserved.has(key)));
 }

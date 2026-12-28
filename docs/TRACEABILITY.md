@@ -391,3 +391,7 @@ S38 FR-AUD-01/02, D6, D40 and D61. [Correction 3](PHASE_1E_VERIFICATION.md#corre
 ## Phase 1E review · Acceptance coverage
 
 E50–51 TC-01–TC-25 and D64. The [executable map](../scripts/acceptance-coverage.mjs) requires 31 distinct passing tests. [Correction 4](PHASE_1E_VERIFICATION.md#correction-4) adds structured results and eight focused administration rehearsals. The owner walkthrough remains separate.
+
+## Phase 1E review · Reserved platform organization
+
+S37 FR-SAD-01, S38 FR-OAD-04 and E5 §3.4 inform D52-B, D61-B and D65-B. [Correction 5](PHASE_1E_VERIFICATION.md#correction-5) ties platform grants to authenticated membership. `backend/test/access.test.js` checks grants, `backend/integration/access.test.js` checks API enforcement and private evidence, and `backend/integration/phase1e.audit.js` checks navigation, reports and scoped access in Edge.

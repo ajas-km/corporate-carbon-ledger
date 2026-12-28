@@ -25,7 +25,7 @@ function profile(user, org) {
     throw new ApiError(403, 'FORBIDDEN', 'Workspace unavailable. Contact an administrator.');
   }
   return {
-    permissions: permissionsFor(user),
+    permissions: permissionsFor(user, org),
     user: {
       id: user.id, fullName: user.fullName, email: user.email, role: user.role,
       organizationId: org.id, mustChangePassword: user.mustChangePassword,

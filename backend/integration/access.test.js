@@ -624,6 +624,51 @@ test('role and tenant boundaries on the local replica set', async t => {
     await request(viewer, notePath({ id: run._id }), 404);
     assert.doesNotMatch(JSON.stringify([run, first.data, second.data]), /private|reviewNote|beforeSnapshot|afterSnapshot/);
   });
+  await t.test('D65-B reserved platform directories and private evidence require a system administrator', async () => {
+    const owner = await account(platform, 'ORG_ADMIN');
+    const viewer = await account(platform, 'AUDITOR_VIEWER');
+    const member = await account(platform, 'SUSTAINABILITY_ANALYST');
+    const manager = await account(platform, 'TREASURY_MANAGER');
+    const userPath = '/admin/users/' + member.id;
+    const batch = (await request(system, '/ledger/batches/sample', 201, 'POST',
+      { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: true })).data;
+    const pending = await LedgerTransaction.findOne({ batchId: batch.batchId, calculationStatus: 'NEEDS_REVIEW' });
+    const txn = '/ledger/transactions/' + pending.id;
+    const note = { action: 'DEFER', decisionReason: 'OTHER', reviewNote: 'Private platform explanation',
+      updatedAt: pending.updatedAt };
+    const preview = (await request(system, txn + '/review/preview', 200, 'POST', note)).data;
+    const saved = (await request(system, txn + '/review', 200, 'PATCH', { ...note, previewId: preview.previewId })).data;
+    const detail = '/admin/audit-logs/' + saved.auditId + '/decisions/' + pending.id;
+    assert.equal((await request(system, detail, 200)).data.reviewNote, note.reviewNote);
+    const counts = () => Promise.all([User.countDocuments(), AuditLog.countDocuments()]);
+    const before = await counts();
+    for (const actor of [owner, viewer, member, manager]) {
+      const identity = (await request(actor, '/auth/me', 200)).data;
+      assert.ok(identity.permissions.includes('reports.export'));
+      for (const grant of ['users.manage', 'audit.read', 'audit.export']) assert.ok(!identity.permissions.includes(grant));
+      for (const path of ['/admin/users', '/admin/audit-logs', detail, '/audit/export?format=json',
+        '/admin/users?organizationId=' + a.id, '/admin/audit-logs?organizationId=' + a.id]) {
+        await request(actor, path, 403);
+      }
+      await request(actor, '/admin/users', 403, 'POST', {
+        fullName: 'Blocked User', email: 'blocked@example.org', role: 'ORG_ADMIN',
+      });
+      await request(actor, userPath, 403, 'PATCH', change({ status: 'SUSPENDED' }));
+      await request(actor, userPath + '/reset-password', 403, 'POST', change({}));
+      for (const path of [txn, '/ledger/transactions', '/ledger/review-history']) {
+        const { data } = await request(actor, path, 200);
+        assert.doesNotMatch(JSON.stringify(data), /Private platform explanation|reviewNote|reviewedBy|auditId|actorName/);
+      }
+    }
+    assert.deepEqual(await counts(), before);
+    assert.equal((await User.findById(member.id)).status, 'ACTIVE');
+    await request(owner, '/org/reporting-settings', 200);
+    await request(system, '/admin/users', 200);
+    await request(system, '/admin/audit-logs?organizationId=' + a.id, 200);
+    await request(system, userPath, 200, 'PATCH', change({ role: 'ORG_ADMIN' }));
+    await request(member, '/admin/users', 403);
+    await request(member, '/admin/audit-logs', 403);
+  });
   await t.test('factor publication and lifecycle fail atomically when audit fails', async t => {
     t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
     const original = await EmissionFactor.findOne({ factorCode: 'TEST-CLOUD-V1' }).lean();

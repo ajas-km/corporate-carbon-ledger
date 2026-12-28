@@ -75,3 +75,4 @@ These choices govern future checkpoints. Approval of the plan does not authorize
 | D62-B | Use controlled, versioned disclosure wording. | Record applicability, provenance and unresolved methodology approvals. Preserve schema 1.3.0. |
 | D63-B | Show overdue work in the app and document human escalation. | Organization administrator follows up with sustainability reviewer then product lead. Defer automated delivery. |
 | D64-B | Perform comprehensive local acceptance. | Reconcile both PRDs, all 25 cases without skips, five roles, clean setup, performance, security, accessibility and owner walkthrough. |
+| D65-B | Reserve platform user administration and audit access for system administrators. | In the reserved platform organization only, withhold `users.manage`, `audit.read` and `audit.export` from every other role. Resolve grants from authenticated membership. Preserve tenant permissions and authorized business operations. |

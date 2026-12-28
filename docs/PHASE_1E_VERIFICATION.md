@@ -145,3 +145,9 @@ Owner verified the isolated `npm --prefix backend run preview:audit` walkthrough
 ## Correction 4
 
 Owner verified the [five-role walkthrough](LOCAL_ACCEPTANCE.md). The preview exited successfully. All 25 cases passed the explicit scenario checks, including quote denial and export for TC-18 and both immutable models for TC-23. Four runner self-tests cover missing and mismatched evidence. The automated result does not certify screen-reader accessibility.
+
+## Correction 5
+
+The owner confirmed all four windows passed the [platform access walkthrough](../README.md#phase-1e-correction-5--platform-access). The platform organization administrator retained authorized settings, factors and rules. Both restricted sessions showed only the standard report. The system administrator retained platform administration and could inspect the deferred explanation after selecting Fixture Industries. Its organization administrator retained user management, audit history, private explanations and audit reporting.
+
+D65-B applies only to the reserved organization. The isolated API checks cover all four non-system roles, denied user changes and audit requests (403), unchanged user and audit counts, and redaction of private review data. Standard reporting remains available.

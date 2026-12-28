@@ -32,7 +32,7 @@ function accessTransaction(actor, scope, sessionVersion, operation) {
       { _id: scope.organizationId }, { $inc: { __v: 1 } }, { session, returnDocument: 'after', timestamps: false },
     );
     if (!org) throw notFound();
-    if (org.status !== 'ACTIVE') throw forbidden();
+    if (org.status !== 'ACTIVE' || (org.isPlatformOrg && actor.role !== 'SYSTEM_ADMIN')) throw forbidden();
     await requireCurrentActor(actor, sessionVersion, session);
     return operation(session, org);
   });

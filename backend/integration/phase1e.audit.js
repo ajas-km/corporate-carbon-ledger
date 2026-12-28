@@ -2,6 +2,44 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright-core';
 
+// Separate browser contexts and real first-login sessions in the disposable platform workspace.
+async function platformMembers(browser, admin, origin, button) {
+  const pages = [];
+  for (const role of ['ORG_ADMIN', 'AUDITOR_VIEWER']) {
+    const email = role.toLowerCase() + '@example.org';
+    const created = await admin.request.post('/api/v1/admin/users', {
+      headers: { origin }, data: { fullName: 'Platform ' + role, role, email },
+    });
+    assert.equal(created.status(), 201);
+    const { temporaryPassword } = (await created.json()).data;
+    const page = await browser.newPage({ baseURL: origin, viewport: null });
+    pages.push(page);
+    const login = await page.request.post('/api/v1/auth/login', {
+      headers: { origin }, data: { email, password: temporaryPassword },
+    });
+    assert.equal(login.status(), 200);
+    const changed = await page.request.post('/api/v1/auth/change-password', {
+      headers: { origin }, data: { currentPassword: temporaryPassword, newPassword: 'New9' + randomUUID() },
+    });
+    assert.equal(changed.status(), 200);
+    await page.goto('/dashboard');
+    await button(page, 'Reports').click();
+    await page.getByRole('heading', { name: 'Standard emissions report' }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Audit evidence report' }).count(), 0);
+    if (role === 'ORG_ADMIN') {
+      await button(page, 'Administration').click();
+      await button(page, 'Reporting settings').waitFor();
+      for (const label of ['Users & access', 'Audit history']) assert.equal(await button(page, label).count(), 0);
+    } else {
+      assert.equal(await button(page, 'Administration').count(), 0);
+    }
+    for (const path of ['admin/users', 'admin/audit-logs', 'audit/export?format=json']) {
+      assert.equal((await page.request.get('/api/v1/' + path)).status(), 403);
+    }
+  }
+  return pages;
+}
+
 export async function auditWalkthrough(origin, storageState, rehearsal) {
   const browser = await chromium.launch({ channel: 'msedge', headless: rehearsal });
   try {
@@ -113,9 +151,11 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
     const query = factorQuery + '&from=' + date + '&to=' + date + '&actorId=' + factor.actorId + '&targetCollection=emission_factors';
     assert.deepEqual(await get(admin, query), [factor]);
     assert.deepEqual(await get(admin, query + '&page=2&limit=1'), []);
-    await admin.bringToFront();
+    const members = rehearsal || process.argv.includes('--boundary')
+      ? await platformMembers(browser, admin, origin, button) : [];
+    await (members[0] ?? admin).bringToFront();
     if (!rehearsal) {
-      await Promise.all([admin, tenant].map(page => page.waitForEvent('close', { timeout: 0 })));
+      await Promise.all([admin, tenant, ...members].map(page => page.waitForEvent('close', { timeout: 0 })));
       return;
     }
     await admin.setViewportSize({ width: 375, height: 812 });

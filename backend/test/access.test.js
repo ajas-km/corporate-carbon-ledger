@@ -14,6 +14,16 @@ const expected = {
   AUDITOR_VIEWER: [...read, 'audit.read', 'audit.export'],
   UNKNOWN: [],
 };
+test('D65-B restricts only reserved administration and audit grants in the platform organization', () => {
+  for (const [role, permissions] of Object.entries(expected)) {
+    const platform = { isPlatformOrg: true };
+    const allowed = permissions.filter(p => role === 'SYSTEM_ADMIN' ||
+      !['users.manage', 'audit.read', 'audit.export'].includes(p));
+    assert.deepEqual(permissionsFor({ role }, platform).sort(), allowed.sort());
+    assert.deepEqual(permissionsFor({ role, mustChangePassword: true }, platform), []);
+    assert.deepEqual(permissionsFor({ role }, { isPlatformOrg: false }).sort(), [...permissions].sort());
+  }
+});
 for (const [role, permissions] of Object.entries(expected)) {
   test(role + ' grants match the PRD and temporary sessions have no business permissions', () => {
     assert.deepEqual(permissionsFor({ role }).sort(), [...permissions].sort());

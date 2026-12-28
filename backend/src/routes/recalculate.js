@@ -129,7 +129,7 @@ export async function recalculate(req, res) {
     await batch.save({ session });
     return { ...impact, auditId: audit.id };
   });
-  success(req, res, reviewView(req.identity.user, result));
+  success(req, res, reviewView(req.identity, result));
 }
 
 export async function recalculations(req, res) {
@@ -138,5 +138,5 @@ export async function recalculations(req, res) {
   const events = await AuditLog.find({ ...req.scope, targetId, actionType, targetCollection: 'ledger_batches' })
     .sort({ createdAt: -1, _id: -1 }).limit(5).select('createdAt afterSnapshot').lean();
   const runs = events.map(event => ({ ...event.afterSnapshot, createdAt: event.createdAt }));
-  success(req, res, reviewView(req.identity.user, runs));
+  success(req, res, reviewView(req.identity, runs));
 }

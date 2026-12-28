@@ -812,6 +812,17 @@ Keep Docker running. Use `npm --prefix backend run preview:audit` at the reposit
 4. In the platform window filter for **Offset retired**. Expect no matches. Choose **Organizations** → **Details** for Fixture Industries → **View audit history**. Check the scope and compare the same simulated retirement and audit reference. Expand **Organization scope** and choose **Return to platform**. Confirm the factor update returns and the tenant retirement disappears.
 5. Close both original windows to clean up. All data in this preview is disposable.
 
+## Phase 1E Correction 5 — Platform access
+
+With Docker running, run `npm --prefix backend run preview:audit -- --boundary` from the repository root. This opens four independent Edge sessions against a disposable database. Wait until the platform organization administrator comes to the front. Check the role and workspace in each header.
+
+1. **Platform organization administrator** — Administration shows Reporting settings, Emission factors and Mapping rules. Users & access and Audit history are hidden. Reports offers only Standard emissions.
+2. **Platform auditor** — Reports offers only Standard emissions. Administration is hidden.
+3. **System administrator** — Check Users & access and Audit history in platform scope. Open Organizations → Fixture Industries → Details → View audit history. Find Transaction deferred and select View private explanation. Return to platform scope.
+4. **Fixture Industries organization administrator** — Check Users & access, Audit history and Audit evidence report. Open the same deferred transaction and view its private explanation.
+
+No changes or exports are needed. Close all four windows to allow cleanup.
+
 ## Phase 1E Step 14 — Local acceptance
 
 Run `node --test scripts/acceptance-coverage.test.mjs` separately to check that missing scenarios, incomplete results and wrong browser modes fail verification. The [case map](scripts/acceptance-coverage.mjs) links 25 cases to 31 distinct tests.
