@@ -1,3 +1,4 @@
+import { decimalKey } from '../lib/decimalKey';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import { categories, label } from './Ledger';
@@ -25,15 +26,6 @@ export function FactorChanges({ before, after }: Pick<FactorEvidence, 'before' |
     <small>Source · {after.sourceName}</small>
     <small>{before && availability(before) + ' → '}{availability(after)}</small>
   </div>;
-}
-
-// Check decimal digits before JSON.stringify can round a typed rate.
-function decimalKey(text: string) {
-  const [mantissa, exponent = '0'] = text.split(/e/i);
-  const [whole, fraction = ''] = mantissa.split('.');
-  const digits = (whole + fraction).replace(/^0+/, '');
-  const significant = digits.replace(/0+$/, '');
-  return digits ? significant + 'e' + (Number(exponent) - fraction.length + digits.length - significant.length) : '0';
 }
 
 function FactorForm({ editor, done }: { editor: Editor; done: (saved?: Factor) => void }) {

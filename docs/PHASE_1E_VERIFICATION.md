@@ -77,3 +77,12 @@ Step 7 was verified and pushed at 33ed9a5. [Step 8 owner verification](../README
 - Publication and edits require confirmation and rationale. Partial edits validate the final rule without resetting omitted fields. A change of kind clears the obsolete outcome. Only changed saves increment ruleVersion and emit scoped evidence. The effective timestamp is the saved revision time.
 - US-603 and TC-14 exercise the HTTP creation path with invalid and accepted expressions. The timed check classifies a 100 KiB nonmatch using the persisted expression and separately verifies a match. Rejected requests leave no document or event.
 - Two tenant uploads check priority, deactivation and exact account exclusions. The original saved row remains identical. Tests also cover simultaneous edits, audit failures and isolated history. The rule UI and explicit recalculation walkthrough remain Step 9. No change to export schema 1.3.0.
+
+## Step 9 · Mapping rules and explicit recalculation
+
+Step 8 was owner verified and pushed at ee51ba0. [Step 9 owner verification](../README.md#phase-1e-step-9--mapping-rules-and-explicit-recalculation) passed. This covers the Step 8 rule requirements and E10 FR-REV-05 with D6, D12, D23, D56-B, D57-B, D60-B and D61-B.
+
+- System administrators manage global rules. Organization administrators can inspect global defaults and edit local rules. The directory shows numeric execution order, status, dates, pattern details and scope. Confirmation shows the affected scope and reason. Audit history shows the stored change. The directory's organization selection never changes the rule or ledger scope.
+- The focused Edge run created a global exclusion, checked a tenant's read-only view, rejected a backreference and exercised a local exact account mapping at 375px. Blank reasons, cancellation, stale edits, inactive filtering and scoped evidence were checked.
+- Fixture Industries started with one Q3 sample at 836.1695 tCO₂e. Saving the 5990 rule left it unchanged. Closing the preview preserved the total. Confirming standard recalculation changed INV-1006 to Professional services, bringing the total to 852.4055 tCO₂e and pending count to zero. Disabling the rule preserved the saved result. A new preview showed 836.1695 tCO₂e and the prior run remained visible.
+- The link opens existing batch controls in the authenticated organization. No recalculation service, matching logic, Treasury behaviour or business export schema changes. Catalog work and combined TC-08 remain open.

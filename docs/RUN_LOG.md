@@ -502,3 +502,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Backend unit suite passed 53/53. Final replica-set suite passed 81/81 with zero skips. TC-14 rejected unsupported syntax through HTTP and classified 100 KiB with the stored nested repetition in 1.34 ms including compilation. The focused preview passed 5/5 with 2.54 ms measured separately. Scope, priority, rollback, concurrency and historical evidence checks passed.
 - Three 10,000-row runs took 1509.5, 1328.3 and 1306.8 ms. Median 1328.3 ms. Overview p95 was 125.4 ms at 30,022 rows. Direct and proxied health connected. Tests used disposable databases. No frontend edits or Edge run in this API checkpoint.
 - Owner verified Step 8 and authorized commit, push, remote verification and Step 9 only.
+
+## Phase 1E Step 9 — Mapping rules and explicit recalculation
+
+- Owner verified Step 8. Committed and pushed ee51ba0062f889c462a1e2af506aca190bf12d05. GitHub matched local HEAD before Step 9.
+- Frontend typecheck passed. Production Edge test:mapping passed 1/1 with zero skips on isolated data. Two roles, 375px layout, global exclusion, read-only global access, invalid regex, draft cancellation, exact account mapping, explicit preview/close/confirm, stale edit, inactive filtering and history passed. The sample moved from 836.1695 to 852.4055 tCO₂e only after confirmation. Deactivation left the revised total intact and the reverse preview showed 836.1695.
+- Shared decimal input validation was extracted from the factor screen. Production test:registry and test:browser both passed 1/1 with zero skips. Both health endpoints connected. Backend unit and database suites were last run in Step 8. No backend API changes.
+- Owner verified Step 9 and authorized commit, push, remote verification and Step 10 only.

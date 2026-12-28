@@ -1,0 +1,9 @@
+.body { flex: 1 1 380px; min-width: 0; }
+.terms { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.terms code { background: #eaf1ed; color: #23483e; padding: 3px 7px; border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; font-size: 13px; }
+.handoff { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; padding: 14px; border-radius: 12px; background: #f3f7f5; }
+.handoff small { flex: 1 1 280px; font-size: 14px; }
+.notice { padding: 10px; background: #e0f5e5; border-radius: 8px; }
+.changes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr)); margin-top: 12px; overflow-wrap: anywhere; }
+.changes > div { min-width: 0; }
+.dialog { width: min(680px,94vw); }

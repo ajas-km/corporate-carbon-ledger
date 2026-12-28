@@ -1,3 +1,4 @@
+import { ruleWalkthrough } from './phase1e.mapping.js';
 import { factorWalkthrough } from './phase1e.registry.js';
 import { accessibility, treasuryLayout } from './phase1c.accessibility.js';
 import { provisionWalkthrough } from './phase1e.provision.js';
@@ -129,7 +130,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.goto('/dashboard');
     await heading('Welcome back');
     const registry = process.argv.includes('--preview-registry');
-    if (registry || process.argv.includes('--preview-organizations')) {
+    const mapping = process.argv.includes('--preview-mapping');
+    if (mapping || registry || process.argv.includes('--preview-organizations')) {
       await signIn(adminEmail, password);
       await heading('Change your password');
       const replacement = 'New9' + randomUUID();
@@ -138,7 +140,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
       await fill('confirm', replacement);
       await click('Update password');
       await heading('Overview');
-      const walkthrough = registry ? factorWalkthrough : organizationWalkthrough;
+      const walkthrough = mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
       await walkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
       return;
     }
@@ -748,6 +750,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
         await fits();
         await click('Administration');
         await heading('Audit history');
+        assert.equal(await page.getByRole('button', { name: 'Mapping rules' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Emission factors' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Reporting settings' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Users & access' }).count(), 0);

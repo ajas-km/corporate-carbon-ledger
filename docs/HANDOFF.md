@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Step 9 owner verified
+
+The owner verified Step 8. GitHub matched the clean local feature branch at ee51ba0062f889c462a1e2af506aca190bf12d05 before Step 9 started. The owner verified Step 9 and authorized commit, push, remote verification and Step 10 only. Combined TC-08 remains due in Step 13. Earlier notes below are historical.
+
 ## Phase 1E · Step 8 owner verified
 
 The owner verified Step 7. The push to feat/phase-1e-admin-acceptance was verified against GitHub at 33ed9a5e8eab0406c6437b2a5d7c8cf0e6aeec6b before Step 8. The owner verified Step 8 and authorized commit, push, remote verification and Step 9 only. Combined TC-08 is still due in Step 13. Earlier checkpoint notes below are historical.
