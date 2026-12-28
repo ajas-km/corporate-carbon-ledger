@@ -175,7 +175,7 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 5. Organization reporting preferences — owner verified.
 6. Emission factor registry and versioning API — owner verified.
 7. Factor administration UI — owner verified.
-8. Mapping rule API and TC-14.
+8. Mapping rule API and TC-14 — owner verified.
 9. Rule UI and explicit recalculation integration.
 10. Offset project administration API.
 11. Offset project UI and checkout regression.

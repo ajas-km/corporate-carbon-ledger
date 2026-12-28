@@ -68,3 +68,12 @@ Step 6 was verified and pushed at 02f8e8f. [Step 7 owner verification](../README
 - System and organization administrators can inspect the global registry with category, exact code and availability filters. Only the system administrator can publish or edit availability. Organization scope stays limited to Users & access and Audit history.
 - New version copies basis fields for review and requests a new code, version and start. A reason and explicit confirmation are required. Activity-based metadata is reference only. Old versions stay visible. A stale editor must return to the registry to load current data.
 - Platform audit history displays the actor, factor details, reason and availability evidence. The general audit inspector and combined TC-08 remain Step 13 work. No automatic recalculation or change to business exports.
+
+## Step 8 · Mapping rule API and TC-14
+
+Step 7 was verified and pushed at 33ed9a5. [Step 8 owner verification](../README.md#phase-1e-step-8--mapping-rule-api) passed. S14, S18, S34, S37–38, E5, E9–10, E13, E21, E23, E31, E38–39, E50 and E55 apply with D12, D56-B, D60-B and D61-B.
+
+- Scoped reads use the classifier's execution order. The system administrator writes global records. Organization administrators write only their own records. Cross-scope edits return 404. No organization override or promotion of an existing rule is available.
+- Publication and edits require confirmation and rationale. Partial edits validate the final rule without resetting omitted fields. A change of kind clears the obsolete outcome. Only changed saves increment ruleVersion and emit scoped evidence. The effective timestamp is the saved revision time.
+- US-603 and TC-14 exercise the HTTP creation path with invalid and accepted expressions. The timed check classifies a 100 KiB nonmatch using the persisted expression and separately verifies a match. Rejected requests leave no document or event.
+- Two tenant uploads check priority, deactivation and exact account exclusions. The original saved row remains identical. Tests also cover simultaneous edits, audit failures and isolated history. The rule UI and explicit recalculation walkthrough remain Step 9. No change to export schema 1.3.0.

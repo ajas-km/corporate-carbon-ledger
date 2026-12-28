@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Step 8 owner verified
+
+The owner verified Step 7. The push to feat/phase-1e-admin-acceptance was verified against GitHub at 33ed9a5e8eab0406c6437b2a5d7c8cf0e6aeec6b before Step 8. The owner verified Step 8 and authorized commit, push, remote verification and Step 9 only. Combined TC-08 is still due in Step 13. Earlier checkpoint notes below are historical.
+
 ## Phase 1E · Step 7 owner verified
 
 Step 6 was owner verified and pushed at 02f8e8f0fde084f6ec7fc1cd4967e61a4bf27387. Live GitHub HEAD matched before Step 7 began. The owner verified Step 7 and authorized commit, push, remote verification and Step 8 only. TC-14 and combined TC-08 remain open. The sections below are historical.

@@ -21,6 +21,7 @@
     "test:provision": "node integration/phase1a.browser.js --preview-provision --rehearse",
     "preview:organizations": "node integration/phase1a.browser.js --preview-organizations",
     "test:organizations": "node integration/phase1a.browser.js --preview-organizations --rehearse",
+    "preview:rules": "node integration/ingestion.test.js --preview-rules",
     "preview:factors": "node integration/ingestion.test.js --preview-factors",
     "preview:settings": "node integration/phase1a.browser.js --preview-settings",
     "test:registry": "node integration/phase1a.browser.js --preview-registry --rehearse",

@@ -253,7 +253,7 @@ Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage
 
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 
-The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. Admin rule creation remains due in Phase 1E.
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. The Phase 1E Step 8 preview below checks TC-14 through the rule creation API.
 
 ## Phase 1C Step 1 · historical checks before Step 2
 
@@ -702,3 +702,33 @@ With Docker running, use `npm --prefix backend run preview:registry` from the re
 7. Check platform **Audit history** for one FACTOR CREATED and two FACTOR UPDATED entries with actor, factor details, availability and reason. Cancelled and rejected attempts add no events. Close both preview windows and allow terminal cleanup.
 
 These are illustrative global factors. Enabled versions apply only within their dates and the latest matching start wins. Activity-based entries are reference data only. Publication does not recalculate previously saved rows.
+
+
+## Phase 1E Step 8 — Mapping rule API
+
+Keep Docker running and use `npm --prefix backend run preview:rules` from the repository root. This terminal walkthrough starts a local API on a random port with generated sessions and a disposable replica-set database. No login or regular demo data is needed. Let the process finish for cleanup. Step 9 covers the browser interface.
+
+Read the **Rules |** lines. Check that TC-14 rejects a backreference, an overlength pattern and an invalid expression with 400 VALIDATION_ERROR and no writes. Nested repetition should return 201. The measured 100 KiB classification includes compilation of the saved pattern and should take less than 50 ms. It excludes HTTP and database latency.
+
+The fixture sends new Pilot Supply invoices to two organizations. The global packaging rule starts at priority 5. The first organization's travel rule starts at 5 too.
+
+| Preview label | Expected result | Explanation |
+| --- | --- | --- |
+| local-tie | BUSINESS_TRAVEL | The local rule wins the tie |
+| other-organization | PACKAGING | Only the global rule applies |
+| lower-precedence | PACKAGING | Local priority changes to 6 |
+| higher-precedence | BUSINESS_TRAVEL | Local priority changes to 4 |
+| disabled | PACKAGING | Disabled local rule is ignored |
+| exact-code | TAX_OR_DUTY | The local rule becomes an account code exclusion |
+| other-with-code | PACKAGING | The exclusion stays local |
+| exclusion-before-category | TAX_OR_DUTY | Exclusions still run before categories when the global priority changes to 1 |
+
+Expect 403 for denied roles and organization overrides, 404 for edits outside the writable scope, and 409 for stale revisions. Check the saved row is unchanged. The named local rule has five events and the global rule has two. The other organization sees neither history. Concurrent edits should return one 200 and one 409. Two deliberate audit failures return 500 and roll back both attempted writes. Look for five passes, zero failures and zero skips.
+
+### Mapping rule contract
+
+- GET `/api/v1/admin/mapping-rules` accepts page, limit (1–100), scope (GLOBAL or ORGANIZATION), ruleKind and isActive. SYSTEM_ADMIN administers global rules. ORG_ADMIN sees global defaults read-only alongside editable own-organization rules. Scope is derived from the session. Organization ID overrides are rejected.
+- Rules are listed in evaluation order, including disabled entries unless filtered. Exclusions precede categories. Within each kind lower priority numbers run first, then local before global, then ascending record ID. Disabled rules are skipped. The first category match below 0.75 goes to review.
+- POST to the same path with ruleName, keywordsOrPattern (1–50 strings of 1–120 characters), and either targetCategory for CATEGORY or exclusionReason for EXCLUSION. Defaults are CATEGORY, priority 100 (range 1–10000), matchField VENDOR_AND_DESC, patternType KEYWORD_ANY, confidenceScore 0.9 (range 0–1) and isActive true. EXACT_CODE requires ACCOUNT_CODE. REGEX uses the same RE2 validation and matching engine as ingestion.
+- PATCH `/api/v1/admin/mapping-rules/{ruleId}` requires the current ruleVersion and at least one rule field. The API validates the merged rule. When changing kind, supply the new outcome. The old outcome is removed. A stale version returns 409 STALE_RULE.
+- Both writes require confirmed=true and a trimmed reason of 1–500 characters. Changes take effect on save (effectiveAt). RULE_CREATED and RULE_UPDATED record scoped actor, reason and snapshots atomically. Unchanged saves emit no event. Changes affect future uploads and explicit recalculation only. No automatic ledger rewrite occurs.

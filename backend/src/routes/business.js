@@ -1,3 +1,4 @@
+import { createRule, listRules, patchRule, ruleFilters, saveRule } from '../services/mappingRules.js';
 import { editFactor, listFactors, publishFactor, saveFactor } from '../services/factors.js';
 import { auditFields, auditView } from '../services/auditView.js';
 import { reportingInput, reportingSettings } from '../services/reportingSettings.js';
@@ -188,9 +189,18 @@ business.patch('/admin/emission-factors/:factorId', authorize('factors.manage'),
 });
 business.post('/admin/projects', authorize('projects.manage'));
 business.patch('/admin/projects/:projectId', authorize('projects.manage'));
-business.get('/admin/mapping-rules', authorize('rules.manage'));
-business.post('/admin/mapping-rules', authorize('rules.manage'));
-business.patch('/admin/mapping-rules/:ruleId', authorize('rules.manage'));
+const ruleQuery = organizationPage.extend(ruleFilters);
+business.get('/admin/mapping-rules', authorize('rules.manage'), async (req, res) => {
+  const result = await listRules(req.identity.user, validate(ruleQuery, req.query));
+  success(req, res, result.data, 200, result.pagination);
+});
+business.post('/admin/mapping-rules', authorize('rules.manage'), async (req, res) => {
+  success(req, res, await saveRule(req.identity.user, req.sessionVersion, validate(createRule, req.body)), 201);
+});
+business.patch('/admin/mapping-rules/:ruleId', authorize('rules.manage'), async (req, res) => {
+  success(req, res, await saveRule(req.identity.user, req.sessionVersion,
+    validate(patchRule, req.body), objectId(req.params.ruleId)));
+});
 business.post('/admin/users', authorize('users.manage'), async (req, res) => {
   const input = validate(provision, req.body);
   success(req, res, await issueTemporaryPassword(req.identity.user, req.scope, req.sessionVersion, input), 201);

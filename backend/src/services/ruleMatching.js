@@ -3,7 +3,7 @@ import { CategoryMappingRule } from '../models/CategoryMappingRule.js';
 import { ApiError } from '../middleware/http.js';
 import { normalizeText } from './duplicates.js';
 
-function compilePattern(pattern) {
+export function compilePattern(pattern) {
   if (typeof pattern === 'string' && pattern.length > 0 && pattern.length <= 120) {
     try { return new RE2(pattern, 'iu'); }
     catch { /* Never fall back to JavaScript regex for stored patterns. */ }

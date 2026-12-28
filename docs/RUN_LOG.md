@@ -495,3 +495,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Frontend typecheck passed. The focused production Edge check initially timed out matching a nested select label. The corrected test uses the accessible combobox role and name. Final test:registry passed 1/1 with no skips. Two isolated sessions covered read-only access, draft cancellation, decimal precision, publication, filtering, stale edits, availability changes, 375px layout and platform audit evidence.
 - Full production test:browser passed 1/1 with no skips including the existing five-role regression checks. Both runs used disposable databases. Direct and proxied health connected. No backend API changes. Unit and replica-set suites were last run at Step 6.
 - Owner verified Step 7 and authorized commit, push, remote verification and Step 8 only.
+
+## Phase 1E Step 8 — Mapping rule API and TC-14
+
+- Owner verified Step 7. Committed and pushed 33ed9a5e8eab0406c6437b2a5d7c8cf0e6aeec6b. GitHub matched local HEAD before Step 8. S14/18/34/37/38 and E9/10/13/21/23/31/38/39/50/55 matched the original PDFs after whitespace normalization.
+- Backend unit suite passed 53/53. Final replica-set suite passed 81/81 with zero skips. TC-14 rejected unsupported syntax through HTTP and classified 100 KiB with the stored nested repetition in 1.34 ms including compilation. The focused preview passed 5/5 with 2.54 ms measured separately. Scope, priority, rollback, concurrency and historical evidence checks passed.
+- Three 10,000-row runs took 1509.5, 1328.3 and 1306.8 ms. Median 1328.3 ms. Overview p95 was 125.4 ms at 30,022 rows. Direct and proxied health connected. Tests used disposable databases. No frontend edits or Edge run in this API checkpoint.
+- Owner verified Step 8 and authorized commit, push, remote verification and Step 9 only.

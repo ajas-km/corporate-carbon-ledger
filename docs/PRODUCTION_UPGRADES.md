@@ -107,3 +107,7 @@ D53-B invalidates member sessions with a transactional multi-user update in the 
 ## Organization reporting preferences
 
 D54-B keeps the reporting basis fixed once dependent records exist. Before production, define a governed country or currency migration and effective-dated organization metadata if reports must reconstruct the profile at a past date. Validate external legal entity identifiers and framework wording before reliance. The local free-text code and framework hint do not establish legal identity or compliance.
+
+## Mapping rule administration
+
+Step 8 uses the current rule set and records revisions in scoped audit events. Before production, benchmark active rule counts and aggregate RE2 compilation cost at expected tenant volumes. Evaluate change approvals, scheduled releases and point-in-time rule-set reconstruction if customers require them. Keep scope enforcement and save-time pattern validation on the server.

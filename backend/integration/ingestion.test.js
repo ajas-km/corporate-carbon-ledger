@@ -1,3 +1,4 @@
+import { verifyRules } from './phase1e.rules.js';
 import { verifyRetirements } from './retirement.js';
 import projects from '../src/seed/offsetProjects.json' with { type: 'json' };
 import { unzipSync } from 'fflate';
@@ -87,6 +88,9 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(res.status, status, json.error?.code);
     return json;
   }
+
+  const ruleFixture = { request, admin, other, system, finance, analyst, auditor, meta };
+  if (process.argv.includes('--preview-rules')) return verifyRules(t, { ...ruleFixture, show: true });
 
   if (process.argv.includes('--preview-factors')) {
     const { verifyFactors } = await import('./phase1e.factors.js');
@@ -954,4 +958,5 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const historic = await LedgerTransaction.findOne({ externalTxnId: 'INV-1001', calculationStatus: 'CALCULATED' });
     assert.equal(historic.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
   });
+  await verifyRules(t, ruleFixture);
 });

@@ -1,3 +1,4 @@
+import { ruleKeys } from './mappingRules.js';
 import { factorKeys } from './factors.js';
 import { preferenceKeys } from './reportingSettings.js';
 
@@ -12,7 +13,7 @@ export const auditFields = [
   'organizationId actorId actorRole actionType targetCollection targetId createdAt',
   'reason beforeSnapshot.role beforeSnapshot.status afterSnapshot.role afterSnapshot.status',
   'beforeSnapshot.mustChangePassword afterSnapshot.mustChangePassword',
-  ...[...preferenceKeys, ...factorKeys].flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
+  ...Array.from(new Set([...preferenceKeys, ...factorKeys, ...ruleKeys])).flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
   ...balances.map(key => 'beforeSnapshot.' + key),
   ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
   'afterSnapshot.projectSnapshot.projectCode',
@@ -25,6 +26,9 @@ function pick(snapshot, fields) {
 
 export function auditView(event) {
   const { beforeSnapshot: before, afterSnapshot: after, reason, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'category_mapping_rules' && ['RULE_CREATED', 'RULE_UPDATED'].includes(entry.actionType)) {
+    return { ...entry, rule: { before: before ? pick(before, ruleKeys) : null, after: pick(after, ruleKeys), reason } };
+  }
   if (entry.targetCollection === 'emission_factors' && ['FACTOR_CREATED', 'FACTOR_UPDATED'].includes(entry.actionType)) {
     const evidence = value => value && Object.fromEntries(factorKeys.filter(key => Object.hasOwn(value, key))
       .map(key => [key, value[key]]));
