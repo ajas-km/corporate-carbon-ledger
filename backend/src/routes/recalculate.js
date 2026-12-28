@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { requireCurrentActor } from '../services/access.js';
 import { AuditLog, EmissionFactor, LedgerBatch, LedgerTransaction, Organization, TransactionHistory } from '../models/index.js';
 import { forbidden, notFound, objectId } from '../middleware/access.js';
 import { ApiError, success } from '../middleware/http.js';
@@ -65,6 +66,7 @@ export async function recalculate(req, res) {
   const scope = req.scope;
   const actor = req.identity.user;
   const result = await mongoose.connection.transaction(async session => {
+    await requireCurrentActor(actor, req.sessionVersion, session);
     const batch = await LedgerBatch.findOne({ ...scope, _id: id }).session(session);
     if (!batch) throw notFound();
     if (!['PARTIAL_REVIEW', 'COMPLETED'].includes(batch.status)) {

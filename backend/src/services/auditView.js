@@ -21,6 +21,10 @@ function pick(snapshot, fields) {
 
 export function auditView(event) {
   const { beforeSnapshot: before, afterSnapshot: after, reason, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'organizations' &&
+      ['ORGANIZATION_SUSPENDED', 'ORGANIZATION_REACTIVATED'].includes(entry.actionType)) {
+    return { ...entry, lifecycle: { before: before?.status, after: after?.status, reason } };
+  }
   if (entry.targetCollection === 'users' && ['USER_PROVISIONED', 'TEMPORARY_PASSWORD_REISSUED'].includes(entry.actionType)) {
     return { ...entry, provisioning: { ...pick(after, ['role', 'status', 'mustChangePassword']), reason } };
   }

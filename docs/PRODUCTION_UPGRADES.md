@@ -99,3 +99,7 @@ The local editor uses the existing user document version and an explicit organiz
 ## Phase 1E Step 3 · Temporary credentials
 
 The local implementation uses manual handoff with mandatory replacement. The initial response is the only disclosure. No email delivery, separate temporary-password expiry or identity verification service is implemented. Until replaced, reissued or suspended, a temporary password can authenticate a restricted session. Before deployment, replace manual transfer with verified invitations and time-limited recovery, define administrator recovery safeguards and review privileged action notifications. Keep secrets out of logs and evidence.
+
+## Organization suspension at production scale
+
+D53-B invalidates member sessions with a transactional multi-user update in the local demo. Before production, benchmark large memberships and evaluate organization-wide session revocation with a generation counter. Define notifications and response expectations for screens already open. Preserve historical evidence, read-only investigation and fresh login after reactivation.

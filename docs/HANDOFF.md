@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Step 4 owner verified
+
+The owner verified Steps 1–4 and authorized Step 4 commit and push followed by Step 5 only. D1–D64 are approved. Preserve regular demo data, credentials and other worktrees. See the [verification record](PHASE_1E_VERIFICATION.md) and [run log](RUN_LOG.md). TC-14 creation and combined TC-08 remain open for Steps 8 and 13. Earlier checkpoint instructions below are historical.
+
 ## Phase 1E · Step 3 owner verified
 
 Step 2 commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` matched the remote Phase 1E branch. Step 3 was manually verified on `feat/phase-1e-admin-acceptance`. Use the README Step 3 walkthrough and `npm --prefix backend run preview:provision` with disposable accounts. Never put credentials in the handoff. Owner authorized Step 3 commit and push followed by Step 4 only. TC-14 and TC-08 remain open.

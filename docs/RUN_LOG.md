@@ -465,3 +465,11 @@ Owner verified Step 2. Commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` pushed 
 - `npm --prefix backend test` passed 53/53. First database run reused an invalidated analyst session and received 401. Used a fresh active analyst for the 403 permission check. Rerun of `npm --prefix backend run test:db` passed 67/67 without skips. Three 10,000-row uploads under 5 s, median 988.6 ms. Overview p95 84.3 ms on 30,022 rows.
 - `npm --prefix frontend run typecheck` passed. `npm --prefix backend run test:provision` and `npm --prefix backend run test:browser` each passed 1/1 with isolated production builds and Edge. No regular demo records or credentials changed.
 - Owner verified Step 3 and authorized commit, push and Step 4 only.
+
+## Phase 1E Step 4 — Organization management and suspension
+
+Owner verified Step 3. Local and remote feature tips matched at `59921265ad06e3220ed9540d637234c6c18e983b`. Only Step 4 authorized. Reviewed installed Next.js client and CSS guidance. Added system-only directory, membership overview, scoped investigation links, confirmed versioned suspension/reactivation, audit evidence, session invalidation and transaction-time access checks. Existing organizations require no bulk migration.
+
+- `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 70/70 without skips on disposable databases. Three 10,000-row ingestion runs took 1145.8, 997.5 and 1031.4 ms. Overview p95 was 76.3 ms for 30,022 rows.
+- `npm --prefix frontend run typecheck`, `npm --prefix backend run test:organizations` and `npm --prefix backend run test:browser` passed. Both Edge runs used isolated production builds. `node scripts/check-health.mjs` connected directly and through Next.js.
+- Owner verified Step 4 and authorized commit, push and Step 5 only. No regular demo records or credentials changed.

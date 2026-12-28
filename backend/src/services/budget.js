@@ -33,12 +33,12 @@ export function budgetView({ allocatedAmount = 0, spentAmount = 0, currency, fis
   return { allocatedAmount, spentAmount, currency, fiscalYear, remainingAmount: Math.max(0, balance) / 100 };
 }
 
-export async function updateBudget(actor, scope, input) {
+export async function updateBudget(actor, scope, input, sessionVersion) {
   return mongoose.connection.transaction(async session => {
     const org = await Organization.findOne({ _id: scope.organizationId, status: 'ACTIVE' }).session(session);
     if (!org) throw notFound();
     const current = await User.exists({ _id: actor.id, organizationId: org._id, role: actor.role,
-      status: 'ACTIVE', mustChangePassword: false }).session(session);
+      status: 'ACTIVE', mustChangePassword: false, sessionVersion }).session(session);
     if (!current) throw forbidden();
 
     const before = budgetView(org.greenTreasuryBudget);

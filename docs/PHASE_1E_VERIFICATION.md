@@ -35,3 +35,11 @@ On top of verified Step 2 commit `07362bf`. [Owner walkthrough](../README.md#pha
 - Reissue requires a current access version, confirmation and reason. It invalidates old credentials and sessions. Password replacement advances the version so stale administrator actions cannot overwrite it. Reissue excludes self, system administrators and inactive accounts. System administrator grants stay seed-controlled.
 - Database tests covered scope and permission denials, case-insensitive duplicates, unexpected credential fields, mandatory replacement, rejected old credentials, race handling, secret exclusion and audit rollback. Existing identity and role restrictions remain in effect.
 - The separate Edge exercise used isolated employee and administrator contexts, checked the forced screen across navigation, successful replacement, cancelled and confirmed reissue, phone-width dialog, session invalidation and audit output. The full operational regression also passed. See [run log](RUN_LOG.md).
+
+## Step 4 · Organization management and suspension
+
+Owner verified Step 3. Step 4 is local on top of `5992126`. [Manual verification](../README.md#phase-1e-step-4--organization-management) passed. Covers S37 FR-SAD-01/06 and D3, D53, D60 and D61.
+
+- Paginated platform directory and scoped details expose identity and membership counts. Explicit links open only the authorized user or audit directory. Suspended organizations are read-only for these administration views. Platform and archived lifecycle changes are denied.
+- The dedicated statusVersion defaults to zero for existing records. Suspension commits organization status, member session and access version increments and tenant audit together. Account roles, individual statuses and passwords remain intact. Reactivation requires fresh sign-in. Access, ledger and budget writes recheck session state inside transactions.
+- Database tests covered malformed requests, role denial, protected targets, simultaneous suspension, rollback of session changes on audit failure, stale transitions, preserved sample transactions, budget, membership and fresh login. Independent Edge sessions verified cancellation, denied sign-in, scoped evidence, read-only membership, narrow-screen reactivation and access after fresh login. Full operational regression passed. See RUN_LOG.md.

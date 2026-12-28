@@ -3,6 +3,7 @@ import { evidence } from '../services/evidence.js';
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { requireCurrentActor } from '../services/access.js';
 import { AuditLog, EmissionFactor, LedgerBatch, LedgerTransaction, Organization, TransactionHistory } from '../models/index.js';
 import { categories } from '../models/fields.js';
 import { forbidden, notFound, objectId } from '../middleware/access.js';
@@ -71,6 +72,7 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
   const scope = req.scope;
   const actor = req.identity.user;
   const result = await mongoose.connection.transaction(async session => {
+    await requireCurrentActor(actor, req.sessionVersion, session);
     const selected = await LedgerTransaction.find({ ...scope, _id: { $in: ids } }).session(session);
     if (selected.length !== ids.length) throw notFound();
     const byId = new Map(selected.map(row => [row.id, row]));

@@ -16,6 +16,14 @@ export function userView(user) {
   return { id, fullName, email, organizationId, role, status, lastLoginAt, mustChangePassword, accessVersion: user.__v ?? 0 };
 }
 
+// A request admitted before suspension may retry after reactivation.
+export async function requireCurrentActor(actor, sessionVersion, session) {
+  if (!Number.isSafeInteger(sessionVersion) || !await User.exists({
+    _id: actor.id, organizationId: actor.organizationId, role: actor.role,
+    status: 'ACTIVE', mustChangePassword: false, sessionVersion,
+  }).session(session)) throw forbidden();
+}
+
 function accessTransaction(actor, scope, sessionVersion, operation) {
   return mongoose.connection.transaction(async session => {
     // Serialize access changes in this workspace. A count alone permits concurrent
@@ -24,9 +32,8 @@ function accessTransaction(actor, scope, sessionVersion, operation) {
       { _id: scope.organizationId }, { $inc: { __v: 1 } }, { session, returnDocument: 'after', timestamps: false },
     );
     if (!org) throw notFound();
-    const current = await User.findOne({ _id: actor.id, organizationId: actor.organizationId,
-      role: actor.role, status: 'ACTIVE', mustChangePassword: false, sessionVersion }).session(session);
-    if (!current) throw forbidden();
+    if (org.status !== 'ACTIVE') throw forbidden();
+    await requireCurrentActor(actor, sessionVersion, session);
     return operation(session, org);
   });
 }
@@ -78,7 +85,6 @@ export async function issueTemporaryPassword(actor, scope, sessionVersion, input
   const temporaryPassword = 'T9' + randomBytes(18).toString('base64url');
   const passwordHash = await bcrypt.hash(temporaryPassword, 12);
   return accessTransaction(actor, scope, sessionVersion, async (session, org) => {
-    if (org.status !== 'ACTIVE') throw forbidden();
     let target;
     let beforeSnapshot = null;
     if (targetId) {

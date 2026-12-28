@@ -2,12 +2,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { AuditLog, EmissionFactor, LedgerBatch, LedgerTransaction, Organization } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
+import { requireCurrentActor } from './access.js';
 import { prepareImportRow } from '../validators/importRow.js';
 import { parseLedger } from './ledger.js';
 import { classifyLedger } from './classification.js';
 import { calculateRows, periodEnd, summarize } from './calculation.js';
 
-export async function ingest(scope, actor, input, settings) {
+export async function ingest(scope, actor, input, settings, sessionVersion = actor.sessionVersion) {
   const fileFingerprint = createHash('sha256').update(input.bytes).digest('hex');
   const month = new Date().toISOString().slice(0, 7).replace('-', '');
   const batchCode = 'BATCH-' + month + '-' + randomBytes(8).toString('hex').toUpperCase();
@@ -19,6 +20,7 @@ export async function ingest(scope, actor, input, settings) {
       { session, returnDocument: 'after', timestamps: false },
     ).lean();
     if (!org) throw forbidden();
+    await requireCurrentActor(actor, sessionVersion, session);
     const parsed = parseLedger(input, settings, org);
     const { reportingPeriod, currency, excludeTax } = parsed;
     const classified = await classifyLedger(scope, parsed, session);

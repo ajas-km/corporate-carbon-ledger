@@ -1,5 +1,6 @@
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
 import ProvisionUser from './ProvisionUser';
+import Organizations, { type OrganizationDetail } from './Organizations';
 import AccessEditor, { type Member, roleNames as roles } from './AccessEditor';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
@@ -13,6 +14,7 @@ type Event = {
   targetId: string;
   access?: { before: Partial<Member>; after: Partial<Member>; reason?: string };
   provisioning?: { role: string; status: string; reason?: string };
+  lifecycle?: { before: string; after: string; reason: string };
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -20,6 +22,7 @@ type Event = {
 const directories = [
   { label: 'Users & access', permission: 'users.manage', resource: 'users' },
   { label: 'Audit history', permission: 'audit.read', resource: 'audit-logs' },
+  { label: 'Organizations', permission: 'organizations.manage', resource: 'organizations' },
 ] as const;
 type DirectoryOption = typeof directories[number];
 
@@ -32,6 +35,10 @@ function Administration({ sections, identity }: { sections: DirectoryOption[]; i
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
         onClick={() => select(resource)}>{label}</button>)}
     </div> : <h2>{active.label}</h2>}
+    {active.resource === 'organizations' ? <Organizations open={(id, section) => {
+      setTenant(id);
+      select(section);
+    }}/> : <>
     {identity.user.role === 'SYSTEM_ADMIN' && <details className="ledgerNav">
       <summary>Organization scope · {tenant || identity.organization.name}</summary>
       <form onSubmit={event => {
@@ -46,6 +53,7 @@ function Administration({ sections, identity }: { sections: DirectoryOption[]; i
       <small>Only Users &amp; access and Audit history use this selection.</small>
     </details>}
     <Directory key={active.resource + tenant} section={active} identity={identity} tenant={tenant}/>
+    </>}
   </>;
 }
 
@@ -54,6 +62,8 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
   const scope = tenant ? '&organizationId=' + tenant : '';
   const [revision, refresh] = useState(0);
   const [notice, setNotice] = useState('');
+  const [target, setTarget] = useState<OrganizationDetail>();
+  const editable = !tenant || target?.status === 'ACTIVE';
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [rows, setRows] = useState<(Member | Event)[]>();
@@ -66,9 +76,12 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
     const controller = new AbortController();
     setRows(undefined);
     setError('');
-    api<(Member | Event)[]>('admin/' + resource + '?page=' + page + scope, undefined, controller.signal)
-      .then(result => {
+    Promise.all([
+      api<(Member | Event)[]>('admin/' + resource + '?page=' + page + scope, undefined, controller.signal),
+      tenant ? api<OrganizationDetail>('admin/organizations/' + tenant, undefined, controller.signal) : undefined,
+    ]).then(([result, details]) => {
         if (controller.signal.aborted) return;
+        setTarget(details?.data);
         setRows(result.data);
         setPages(result.meta.pagination?.totalPages || 0);
       }).catch(err => {
@@ -79,11 +92,12 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
     return () => controller.abort();
   }, [resource, page, scope, revision]);
   return <section className="panel" aria-label={label}>
+    {target && <p>{target.name} · {target.status}{!editable && ' · Read-only'}</p>}
     {resource === 'users' && <div className="record">
       <b>{tenant ? 'Organization ' + tenant : identity.organization.name}</b>
       <button onClick={refreshMembers}>Refresh users</button>
-      <ProvisionUser tenant={tenant} organization={tenant || identity.organization.name}
-        refresh={() => { setPage(1); refreshMembers(); }}/>
+      {editable && <ProvisionUser tenant={tenant} organization={tenant || identity.organization.name}
+        refresh={() => { setPage(1); refreshMembers(); }}/>}
     </div>}
     {notice && <p role="status">{notice}</p>}
     {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? 'No records yet.' :
@@ -92,10 +106,10 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
           <small>Last login · {row.lastLoginAt ? new Date(row.lastLoginAt).toLocaleString() : 'Never'}</small>
           {row.mustChangePassword && <small>Password change required</small>}</div>
         <div>{roles[row.role]}<small>{row.status}</small></div>
-        {row.status === 'ACTIVE' && row.role !== 'SYSTEM_ADMIN' && row.id !== identity.user.id &&
+        {editable && row.status === 'ACTIVE' && row.role !== 'SYSTEM_ADMIN' && row.id !== identity.user.id &&
           <ProvisionUser tenant={tenant} organization={tenant || identity.organization.name}
             member={row} refresh={refreshMembers}/>}
-        {row.status !== 'INVITED' && (row.role !== 'SYSTEM_ADMIN' || identity.user.role === 'SYSTEM_ADMIN') &&
+        {editable && row.status !== 'INVITED' && (row.role !== 'SYSTEM_ADMIN' || identity.user.role === 'SYSTEM_ADMIN') &&
           <AccessEditor member={row} tenant={tenant} organization={tenant || identity.organization.name}
             self={row.id === identity.user.id} saved={updated => {
               if (updated.id === identity.user.id) return window.location.reload();
@@ -109,6 +123,11 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
             <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
             {row.provisioning.reason && <small>Reason · {row.provisioning.reason}</small>}
+          </>}
+          {row.lifecycle && <>
+            <small>Organization {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>
+            <small>{row.lifecycle.before} → {row.lifecycle.after}</small>
+            <small>Reason · {row.lifecycle.reason}</small>
           </>}
           {row.access && <>
             <small>Account {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>

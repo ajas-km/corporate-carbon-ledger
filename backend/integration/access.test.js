@@ -346,6 +346,81 @@ test('role and tenant boundaries on the local replica set', async t => {
     await request(admin, createPath + '/' + finance.id + '/reset-password', 500, 'POST', change({}));
     assert.deepEqual(await User.findById(finance.id).select('+passwordHash').lean(), before);
   });
+  const directory = '/admin/organizations';
+  const suspend = { status: 'SUSPENDED', confirmed: true, reason: 'Pause test workspace', statusVersion: 0 };
+  await t.test('organization directory is platform-only and excludes financial and employee data', async () => {
+    for (const actor of [admin, finance, auditor, await account(a, 'SUSTAINABILITY_ANALYST')]) {
+      await request(actor, directory, 403);
+      await request(actor, directory + '/' + a.id, 403);
+      await request(actor, directory + '/' + a.id, 403, 'PATCH', suspend);
+    }
+    const list = await request(system, directory + '?limit=1&page=2', 200);
+    assert.equal(list.data.length, 1);
+    assert.equal(list.meta.pagination.total, 3);
+    const detail = await request(system, directory + '/' + a.id, 200);
+    assert.equal(detail.data.members, await User.countDocuments({ organizationId: a.id }));
+    assert.doesNotMatch(JSON.stringify([list.data, detail.data]), /greenTreasuryBudget|email|password|sessionVersion/i);
+    await request(system, directory + '?limit=101', 400);
+    await request(system, directory + '/invalid', 400);
+    await request(system, directory + '/' + new mongoose.Types.ObjectId(), 404);
+    await request(system, directory + '/' + platform.id, 403, 'PATCH', suspend);
+    const archived = await Organization.create({ name: 'Archived', status: 'ARCHIVED' });
+    await request(system, directory + '/' + archived.id, 403, 'PATCH', suspend);
+    for (const fields of [{ reason: ' ' }, { confirmed: false }, { status: 'ARCHIVED' }, { name: 'Other' },
+      { statusVersion: undefined }, { status: { $ne: 'ACTIVE' } }]) {
+      await request(system, directory + '/' + a.id, 400, 'PATCH', { ...suspend, ...fields });
+    }
+  });
+  await t.test('audit failure rolls back suspension and all session changes', async t => {
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    await request(system, directory + '/' + a.id, 500, 'PATCH', suspend);
+    await request(admin, '/org/current', 200);
+    await request(finance, '/org/current', 200);
+    assert.equal((await request(system, directory + '/' + a.id, 200)).data.statusVersion, 0);
+  });
+  await t.test('suspension preserves records, rejects stale transitions and requires fresh login', async () => {
+    const credentials = { email: 'lifecycle@example.org', password: 'Demo9' + randomUUID() };
+    const owner = await request(null, '/auth/register', 201, 'POST',
+      { ...credentials, organizationName: 'Lifecycle', fullName: 'Test Owner' });
+    const id = owner.data.organization.id;
+    const path = directory + '/' + id;
+    const member = await account({ _id: id }, 'AUDITOR_VIEWER');
+    const disabled = await account({ _id: id }, 'TREASURY_MANAGER');
+    await User.updateOne({ _id: disabled.id }, { status: 'SUSPENDED' });
+    await request(owner, budgetPath, 200, 'PATCH', initial);
+    await request(owner, '/ledger/batches/sample', 201, 'POST',
+      { reportingPeriod: '2026-Q3', currency: 'INR', excludeTax: true });
+    const history = async () => JSON.stringify([
+      (await Organization.findById(id)).greenTreasuryBudget,
+      await LedgerBatch.find({ organizationId: id }).lean(),
+      await LedgerTransaction.find({ organizationId: id }).sort('_id').lean(),
+      await User.find({ organizationId: id }).select('role status').sort('_id').lean(),
+    ]);
+    const before = await history();
+    const results = await Promise.all([1, 2].map(() => request(system, path, null, 'PATCH', suspend)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+    for (const actor of [owner, member]) {
+      assert.equal((await request(actor, '/org/current', 403)).error.code, 'ORGANIZATION_SUSPENDED');
+    }
+    await request(null, '/auth/login', 403, 'POST', credentials);
+    await request(owner, budgetPath, 403, 'PATCH', initial);
+    await request(system, '/admin/users/' + member.id + '?organizationId=' + id, 403, 'PATCH', change({ role: 'ORG_ADMIN' }, 1));
+    await request(admin, '/org/current', 200);
+    const audit = '/admin/audit-logs?organizationId=' + id;
+    const event = (await request(system, audit + '&actionType=ORGANIZATION_SUSPENDED', 200)).data[0];
+    assert.deepEqual(event.lifecycle, { before: 'ACTIVE', after: 'SUSPENDED', reason: suspend.reason });
+    assert.equal(event.actorId, system.id);
+    assert.equal(event.targetId, id);
+    assert.equal(await history(), before);
+    await request(system, path, 200, 'PATCH', { ...suspend, status: 'ACTIVE', statusVersion: 1, reason: 'Resume' });
+    await request(system, path, 409, 'PATCH', suspend);
+    await request(owner, '/auth/me', 401);
+    await request(member, '/org/current', 401);
+    const fresh = await request(null, '/auth/login', 200, 'POST', credentials);
+    await request(fresh, '/org/current', 200);
+    assert.equal((await request(fresh, '/admin/audit-logs?actionType=ORGANIZATION_REACTIVATED', 200)).data.length, 1);
+    assert.equal(await history(), before);
+  });
   await t.test('failed audit rolls back allocation', async t => {
     t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
     await request(finance, budgetPath, 500, 'PATCH', initial);

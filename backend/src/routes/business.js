@@ -1,4 +1,5 @@
 import { auditFields, auditView } from '../services/auditView.js';
+import { organizations, organizationDetail, setOrganizationStatus } from '../services/organizations.js';
 import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
 import { previewQuote, quoteInput } from '../services/quote.js';
 import { offsetProvider, projectFilters } from '../services/offsetProvider.js';
@@ -57,6 +58,24 @@ async function list(req, res, Model, schema, projection, format) {
 }
 
 export const business = Router();
+const organizationPage = pagination.omit({ organizationId: true });
+const lifecycle = z.strictObject({
+  status: z.enum(['ACTIVE', 'SUSPENDED']),
+  confirmed: z.literal(true),
+  reason: z.string().trim().min(1).max(500),
+  statusVersion: z.int().nonnegative(),
+});
+business.get('/admin/organizations', authorize('organizations.manage'), async (req, res) => {
+  const result = await organizations(validate(organizationPage, req.query));
+  success(req, res, result.data, 200, result.pagination);
+});
+business.get('/admin/organizations/:id', authorize('organizations.manage'), async (req, res) => {
+  success(req, res, await organizationDetail(objectId(req.params.id)));
+});
+business.patch('/admin/organizations/:id', authorize('organizations.manage'), async (req, res) => {
+  success(req, res, await setOrganizationStatus(req.identity.user, req.sessionVersion,
+    objectId(req.params.id), validate(lifecycle, req.body)));
+});
 business.get('/org/current', authorize('organization.read'), async (req, res) => {
   const org = await Organization.findById(req.scope.organizationId).select('-__v').lean();
   if (!org) throw notFound();
@@ -112,7 +131,7 @@ for (const group of ['categories', 'vendors']) {
 }
 
 business.patch('/org/treasury-budget', authorize('treasury.budget'), async (req, res) => {
-  success(req, res, await updateBudget(req.identity.user, req.scope, validate(budgetInput, req.body)));
+  success(req, res, await updateBudget(req.identity.user, req.scope, validate(budgetInput, req.body), req.sessionVersion));
 });
 
 business.get('/ledger/review-history', authorize('ledger.read'), history);

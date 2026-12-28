@@ -18,6 +18,9 @@ function checkUser(user) {
 }
 
 function profile(user, org) {
+  if (org?.status === 'SUSPENDED') {
+    throw new ApiError(403, 'ORGANIZATION_SUSPENDED', 'This organization is suspended. Contact the platform administrator.');
+  }
   if (!org || org.status !== 'ACTIVE' || (user.role === 'SYSTEM_ADMIN' && !org.isPlatformOrg)) {
     throw new ApiError(403, 'FORBIDDEN', 'Workspace unavailable. Contact an administrator.');
   }
@@ -78,8 +81,9 @@ export async function login({ email, password }) {
 export async function resolveSession(id, version) {
   const user = await User.findById(id);
   checkUser(user);
+  const identity = profile(user, await Organization.findById(user.organizationId));
   if (version !== user.sessionVersion) throw invalidSession();
-  return profile(user, await Organization.findById(user.organizationId));
+  return identity;
 }
 
 export async function changePassword(id, version, { currentPassword, newPassword }) {

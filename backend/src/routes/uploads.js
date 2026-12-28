@@ -27,9 +27,9 @@ export async function upload(req, res) {
     settings = metadata;
     input = { bytes: req.ledgerBytes, filename: 'ledger.json', directJson: true };
   } else throw new ApiError(400, 'VALIDATION_ERROR', 'Supply a file or a JSON rows array.');
-  success(req, res, await ingest(req.scope, req.identity.user, input, settings), 201);
+  success(req, res, await ingest(req.scope, req.identity.user, input, settings, req.sessionVersion), 201);
 }
 
 export async function sample(req, res) {
-  success(req, res, await ingest(req.scope, req.identity.user, await sampleInput(), req.body), 201);
+  success(req, res, await ingest(req.scope, req.identity.user, await sampleInput(), req.body, req.sessionVersion), 201);
 }

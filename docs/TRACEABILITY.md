@@ -43,7 +43,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E49 | 1C | Measure dashboard and list read p95 below 500 ms on a documented typical dataset. Verify default page size 25 and maximum 100. | [Nine reads passed on 30,000 rows, including pagination](PHASE_1C_VERIFICATION.md#read-performance) |
 | S4, E49 | 1E | Match every mutation to actor and before/after audit evidence. Trace request IDs end to end without secrets in logs. | Pending |
 | S26, S40–43, E49 | 1E | Walk upload, review, overview and checkout on desktop and tablet. Verify feedback, recovery, focus, labels, contrast and non-color status cues. | Pending |
-| S30, S44–47 | 1E | Rehearse role-specific handoff, disclose illustrative values and retention limits, and show that suspension preserves history. | Pending |
+| S30, S44–47 | 1E | Rehearse role-specific handoff, disclose illustrative values and retention limits, and show that suspension preserves history. | [Step 4 automated preservation](PHASE_1E_VERIFICATION.md). Full handoff rehearsal pending |
 | S10, E48–51 | 1E | Verify health, origin checks, rate limits and security controls. Run all 25 tests on a replica set with zero skips and zero critical dependency findings. | Pending |
 | E49, E51–52 | Later | Verify daily snapshots, recovery and hosting configuration before cloud release. | Deferred |
 
@@ -244,12 +244,12 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-TRS-06 | P0 | 1D | Record mitigation → original gross remains visible | Step 9 owner verified. |
 | S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Step 8 owner verified. |
 | S37 | FR-TRS-08 | P2 | Later | Verified provider integration | Deferred |
-| S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | Pending |
+| S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | Pending |
 | S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | Pending |
 | S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
 | S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
-| S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | Pending |
+| S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | Pending |
 | S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | Pending |
