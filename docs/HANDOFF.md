@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · All 14 checkpoints owner verified
+
+The owner confirmed [Step 14 local acceptance](LOCAL_ACCEPTANCE.md) and authorized the final checkpoint commit, push, remote verification and draft PR against main. Stop for review. No merge or deployment authorized. See the [run log](RUN_LOG.md#phase-1e-step-14--local-acceptance) and [remaining production work](PRODUCTION_UPGRADES.md). Earlier notes are historical.
+
 ## Phase 1E · Step 13 owner verified
 
 Owner verified the audit inspector and combined TC-08 and authorized commit, push, remote verification and Step 14 only. Earlier notes below are historical.

@@ -4,6 +4,8 @@ import { amount, categories, choice, currency, exclusions, optionalText, period,
 const snapshot = new Schema({
   factorId: reference('EmissionFactor'),
   factorCode: text,
+  effectiveFrom: Date,
+  effectiveTo: Date,
   version: text,
   valueKgCo2ePerUnit: amount,
   unit: text,

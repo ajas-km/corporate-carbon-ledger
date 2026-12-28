@@ -213,10 +213,13 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(data.summary.estimatedEmissionsKgCo2e, 25);
   });
 
-  await t.test('simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
+  await t.test('TC-10 simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
     const results = await Promise.all([finance, analyst].map(actor => post(actor, upload, { ...meta, rows: [row, row] })));
     assert.deepEqual(results.map(r => r.data.summary.calculatedRows).sort(), [0, 2]);
     assert.equal(results.reduce((sum, r) => sum + r.data.summary.estimatedEmissionsKgCo2e, 0), 84);
+    const fresh = results.find(result => result.data.summary.calculatedRows === 2);
+    const fingerprints = await LedgerTransaction.distinct('rowFingerprint', { batchId: fresh.data.batchId });
+    assert.equal(fingerprints.length, 2);
     const separate = await post(other, upload, { ...meta, rows: [row] });
     assert.equal(separate.data.summary.calculatedRows, 1);
   });
@@ -523,7 +526,12 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const exportPath = '/analytics/export' + period + '&format=';
     const audit = JSON.parse(await download(viewer, '/audit/export' + period + '&format=json'));
     assert.equal(audit.metrics.grossEstimatedEmissionsTonnesCo2e, expected);
-    assert.equal(audit.decisions.find(d => d.invoice === 'INV-1006').after.mappedCategory, 'PROFESSIONAL_SERVICES');
+    const reviewed = audit.decisions.find(d => d.invoice === 'INV-1006').after;
+    assert.equal(reviewed.mappedCategory, 'PROFESSIONAL_SERVICES');
+    assert.equal(audit.exportSchemaVersion, '1.3.0');
+    assert.ok(reviewed.emissionFactorSnapshot);
+    assert.equal('effectiveFrom' in reviewed.emissionFactorSnapshot, false);
+    assert.equal('effectiveTo' in reviewed.emissionFactorSnapshot, false);
     assert.equal(audit.recalculations.length, 2);
     const standard = JSON.parse(await download(viewer, exportPath + 'json'));
     assert.deepEqual(standard.metrics, audit.metrics);
@@ -933,7 +941,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal((await get('categories')).reduce((n, g) => n + g.totalKgCo2e, 0), 836269.5);
   });
 
-  await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
+  await t.test('TC-12 mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];
     const { data } = await post(other, upload, { ...meta, rows });
@@ -960,6 +968,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(latest.estimatedEmissionsKgCo2e, 35);
     const historic = await LedgerTransaction.findOne({ externalTxnId: 'INV-1001', calculationStatus: 'CALCULATED' });
     assert.equal(historic.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
+    assert.equal(new Date(historic.emissionFactorSnapshot.effectiveFrom).toISOString().slice(0, 10), '2026-01-01');
   });
   await verifyRules(t, ruleFixture);
   await verifyProjects(t, projectFixture);

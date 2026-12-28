@@ -119,3 +119,9 @@ The Step 10 administrative API and retirement service share a MongoDB project re
 ## Platform warnings and disclosure governance
 
 Step 12 uses import age and UTC dates. Before production, validate organizational time zones, escalation windows, re-entry rules, notice volume and query performance. Document actual review ownership and delivery controls before automation. Disclosure v1.0.0 records internal demo wording only. Obtain documented source, methodology, data coverage, legal, wording and applicable registry approvals before external use. Establish approval history, effective dates and archival linkage to report versions before publishing new templates.
+
+## Step 14 local acceptance follow-up
+
+The backend lockfile audit reported a high finding for tar 7.5.24 under node-gyp and a moderate finding for re2 1.24.1. The frontend had no reported findings. Keep the lockfiles pinned until a reviewed update can be tested on clean Windows installs, including native RE2 loading, TC-13/14 and the full demo. Resolve these before production use. Zero critical findings is the local acceptance threshold.
+
+Earlier factor snapshots lack lifecycle dates. Do not backfill from mutable current catalog values. Require verifiable archived evidence before any historical enrichment. The local seven-row sample does not validate classification coverage on representative customer ledgers. Human accessibility review, production monitoring and backup recovery remain separate checks.

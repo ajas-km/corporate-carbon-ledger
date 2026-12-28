@@ -12,6 +12,7 @@ export default function Session({ page }: { page: Page }) {
   const router = useRouter();
   const [identity, setIdentity] = useState<Identity | null>();
   const [error, setError] = useState('');
+  const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -35,6 +36,10 @@ export default function Session({ page }: { page: Page }) {
         setIdentity(undefined);
         if (err instanceof ApiError && [401, 403].includes(err.status)) {
           if (page === 'dashboard' || page === 'change-password') return router.replace('/login');
+          if (page === 'login' && err.status === 401 && window.location.hash === '#signed-out') {
+            setSignedOut(true);
+            window.history.replaceState(window.history.state, '', '/login');
+          }
           setIdentity(null);
           setError(err.status === 403 ? message(err) : '');
         } else setError(message(err));
@@ -62,7 +67,7 @@ export default function Session({ page }: { page: Page }) {
       }
     }
     setIdentity(undefined);
-    window.location.replace('/login');
+    window.location.replace('/login#signed-out');
   }
 
   if (identity === undefined) return <main className="loading" role="status">
@@ -74,5 +79,5 @@ export default function Session({ page }: { page: Page }) {
     updateBasis={(country, baseCurrency) => setIdentity(current => current?.user.id === identity.user.id
       ? { ...current, organization: { ...current.organization, country, baseCurrency } } : current)}
     identity={identity} signOut={signOut} error={error} />;
-  return <AuthForm mode={page} identity={identity} signOut={signOut} notice={error} />;
+  return <AuthForm mode={page} identity={identity} signOut={signOut} notice={error} signedOut={signedOut} />;
 }

@@ -53,7 +53,9 @@ async function buildWeb(dir, api) {
   return app;
 }
 
-test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica set', async t => {
+const scenario = process.argv.includes('--preview-audit') ? 'TC-08 factor update and simulated retirement audit' :
+  'Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica set';
+test(scenario, async t => {
   const db = 'ledger_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect('mongodb://127.0.0.1:27018/' + db + '?replicaSet=rs0&directConnection=true',
     { serverSelectionTimeoutMS: 5000 });
@@ -125,6 +127,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const signOut = async () => {
       await click('Sign out');
       await heading('Welcome back');
+      await page.getByText('You have signed out.').waitFor();
       assert.ok(!(await page.context().cookies()).some(c => c.name === 'accessToken'));
     };
 
@@ -137,7 +140,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const catalogPreview = process.argv.includes('--preview-catalog');
     const governance = process.argv.includes('--preview-governance');
     const auditPreview = process.argv.includes('--preview-audit');
-    if (auditPreview || governance || catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
+    const acceptance = process.argv.includes('--preview-acceptance');
+    if (acceptance || auditPreview || governance || catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
       await signIn(adminEmail, password);
       await heading('Change your password');
       const replacement = 'New9' + randomUUID();
@@ -146,7 +150,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
       await fill('confirm', replacement);
       await click('Update password');
       await heading('Overview');
-      const walkthrough = auditPreview ? auditWalkthrough : governance ? governanceWalkthrough : catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
+      const walkthrough = acceptance ? (await import('./phase1e.acceptance.js')).acceptanceWalkthrough :
+        auditPreview ? auditWalkthrough : governance ? governanceWalkthrough : catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
       await walkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
       return;
     }
@@ -421,6 +426,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const dialog = page.getByRole('dialog');
     await dialog.getByText(/0\.42 kg CO₂e/).waitFor();
     await dialog.getByText(/86100 kg CO₂e/).waitFor();
+    await dialog.getByText('2026-01-01 to open end').waitFor();
     await dialog.getByText(/Freight & Cargo Carriers/).waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });

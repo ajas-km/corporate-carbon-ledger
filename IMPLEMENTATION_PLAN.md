@@ -181,16 +181,18 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 11. Offset project UI and checkout regression — owner verified.
 12. Platform configuration and governance indicators — owner verified.
 13. Audit inspector and combined TC-08 evidence — owner verified.
-14. Full local acceptance, traceability, demonstration and setup rehearsal.
+14. [Full local acceptance, traceability, demonstration and setup rehearsal](docs/LOCAL_ACCEPTANCE.md) — owner verified.
 
-Remaining exit requirements
+Local exit requirements
 
-- [ ] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
+- [x] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
 
-- [ ] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
-- [ ] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.
-- [ ] Run all 25 PRD cases against a replica set with zero skips, plus standalone acceptance scenarios, end-to-end role workflows, performance checks against §23, accessibility checks and dependency audit. Resolve critical findings and record results.
-- [ ] Document fresh setup, seed commands, sample walkthrough, role-specific instructions, limitations and deployment configuration examples. Rehearse from a clean local database without touching existing data.
+- [x] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
+- [x] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.
+- [x] Run all 25 PRD cases against a replica set with zero skips, plus standalone acceptance scenarios, end-to-end role workflows, performance checks against §23, accessibility checks and dependency audit. Resolve critical findings and record results.
+- [x] Document fresh setup, seed commands, sample walkthrough, role-specific instructions, limitations and deployment configuration examples. Rehearse from a clean local database without touching existing data.
+
+- [x] Owner confirmed the Step 14 five-role walkthrough. No independent accessibility certification is claimed.
 
 **Local sign-off** requires evidence for every P0/P1 row, reconciled sample values, all tests passing and owner walkthrough. Hosting is deferred by request.
 

@@ -50,6 +50,13 @@ test('auth API on isolated replica set', async t => {
     return { ...json, header, cookie: header?.split(';')[0] };
   }
 
+  await t.test('TC-25 invalid login shape is rejected before account lookup', async t => {
+    const lookup = t.mock.method(User, 'findOne');
+    const result = await request('login', 400, { email: { $gt: '' }, password });
+    assert.equal(result.error.code, 'VALIDATION_ERROR');
+    assert.equal(lookup.mock.callCount(), 0);
+  });
+
   await t.test('registration assigns only ORG_ADMIN, signs in and rolls back duplicate organizations', async () => {
     await request('register', 400, { ...founder, role: 'SYSTEM_ADMIN' });
     await request('register', 400, { ...founder, password: 'lowercase' });

@@ -9,6 +9,16 @@ const fields = 'reportingPeriod externalTxnId txnDate vendorName description acc
 const certificates = 'reportingPeriod retirementCode certificateSerial tonnesRetired retiredAt pricePerTonneSnapshot totalCost currency beneficiaryName';
 const pick = (row, keys) => Object.fromEntries(keys.split(' ').map(key => [key, row[key] ?? null]));
 
+// Keep audit export 1.3.0 stable when internal snapshots acquire lifecycle dates.
+function reportEvidence(row) {
+  const result = evidence(row);
+  if (result.emissionFactorSnapshot) {
+    const { effectiveFrom, effectiveTo, ...basis } = result.emissionFactorSnapshot;
+    result.emissionFactorSnapshot = basis;
+  }
+  return result;
+}
+
 async function governance(organizationId, rows, batches, filtered, session) {
   const history = await TransactionHistory.find({ organizationId, transactionId: { $in: rows.map(r => r._id) } })
     .sort({ createdAt: 1, _id: 1 }).session(session).lean();
@@ -19,7 +29,7 @@ async function governance(organizationId, rows, batches, filtered, session) {
     const event = events.get(String(h.auditId));
     return { ...pick(h, 'transactionId batchId invoice action actorId actorName createdAt auditId recalculationReason'),
       actorRole: event?.actorRole ?? null, eventType: event?.actionType ?? null,
-      before: evidence(h.before), after: evidence(h.after) };
+      before: reportEvidence(h.before), after: reportEvidence(h.after) };
   });
   // Only include batch-wide totals for whole periods. Never disclose other vendors via a filtered report.
   const runs = await AuditLog.find({ organizationId, actionType: 'BATCH_RECALCULATED', targetCollection: 'ledger_batches',

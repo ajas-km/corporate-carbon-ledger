@@ -592,7 +592,9 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal(first.meta.pagination.total, 2);
     assert.ok(first.data[0].createdAt > second.data[0].createdAt);
     assert.deepEqual(first.data[0].decisions, [{ before, after }]);
-    assert.deepEqual((await request(other, query, 200)).data, []);
+    // The concurrent last-admin test may have suspended either existing Beta administrator.
+    const foreignViewer = await account(b, 'AUDITOR_VIEWER');
+    assert.deepEqual((await request(foreignViewer, query, 200)).data, []);
     await request(viewer, path + 'organizationId=' + a.id, 403);
     const [run] = (await request(system, path + 'organizationId=' + org.id + '&actionType=BATCH_RECALCULATED', 200)).data;
     assert.equal(run.batch.before.needsReviewRows, 1);

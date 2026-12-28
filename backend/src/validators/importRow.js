@@ -16,6 +16,7 @@ const rule = z.strictObject({
   field: text.optional(), patternType: text.optional(),
 });
 const factor = z.strictObject({
+  effectiveFrom: z.date().optional(), effectiveTo: z.date().nullable().optional(),
   factorId: id, factorCode: text, version: text, valueKgCo2ePerUnit: amount, unit: text, sourceName: text,
 });
 const imported = z.strictObject({

@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. The owner verified all four corrections and the post-review refresh fix and approved [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) for squash merge. PR #6 was squash-merged at `e2eae6c`. Phase 1E Step 1 was verified and pushed at `28eb2fc`. [Step 2 access management](#phase-1e-step-2--user-access-management) passed owner verification and was pushed at `07362bf`. [Step 3 provisioning](#phase-1e-step-3--employee-provisioning) passed owner verification and was pushed at `5992126`. [Step 4 organization management](#phase-1e-step-4--organization-management) passed owner verification and was pushed at `92f5a08`. [Step 5 reporting settings](#phase-1e-step-5--reporting-settings) awaits owner verification. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A–1D merged. All 14 Phase 1E checkpoints passed owner verification. Phase 1E is awaiting draft PR review. See the [five-role walkthrough](docs/LOCAL_ACCEPTANCE.md), [verification matrix](docs/TRACEABILITY.md), [decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md).
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -23,6 +23,8 @@ Before starting the API, copy backend/.env.example to backend/.env **only if abs
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 ```
+
+For a fresh local demo only, set SEED_ADMIN_EMAIL and a private temporary SEED_ADMIN_PASSWORD in backend/.env. Run `npm --prefix backend run seed:admin` followed by `npm --prefix backend run seed:catalog`. Replace the temporary password at first sign-in. The isolated acceptance commands below use separate generated accounts and need no normal demo seed.
 
 In separate terminals from the root run:
 
@@ -803,3 +805,14 @@ Keep Docker running. Use `npm --prefix backend run preview:audit` at the reposit
 3. In Fixture Industries, expand **Simulated retirement**. Expect manual decision, organization administrator, target, timestamp, certificate, 2026-Q3, two tonnes at INR 1,150, cost INR 2,300, available budget INR 10,000 → 7,700 and inventory 3,200 → 3,198. Check **Batch uploaded** shows product processing. Filtering for **Factor updated** should return no matches. Clear filters.
 4. In the platform window filter for **Offset retired**. Expect no matches. Choose **Organizations** → **Details** for Fixture Industries → **View audit history**. Check the scope and compare the same simulated retirement and audit reference. Expand **Organization scope** and choose **Return to platform**. Confirm the factor update returns and the tenant retirement disappears.
 5. Close both original windows to clean up. All data in this preview is disposable.
+
+## Phase 1E Step 14 — Local acceptance
+
+Open the [five-role demonstration and acceptance guide](docs/LOCAL_ACCEPTANCE.md) for setup, expected values, control checks, and the evidence map. Keep Docker running and run these commands separately at the repository root.
+
+```sh
+npm --prefix backend run acceptance
+npm --prefix backend run preview:acceptance
+```
+
+The first command rehearses fresh lockfile installs, dependency audits, type generation, unit and database tests, performance and production Edge checks in an isolated copy. The second opens five temporary sessions for the owner walkthrough. Allow the organization administrator window to come to the front before interacting. Close all five preview windows for cleanup. Neither command requires the regular demo credentials. Use `npm --prefix backend run test:acceptance` for the five-role scenario alone.

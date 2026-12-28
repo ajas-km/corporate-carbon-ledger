@@ -14,7 +14,7 @@ type Transaction = {
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
   classification?: { ruleName?: string; priority?: number; score?: number; outcome: string };
-  emissionFactorSnapshot?: { factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
+  emissionFactorSnapshot?: { effectiveFrom?: string; effectiveTo?: string | null; factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
 };
 export const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
   'OFFICE_FACILITIES', 'BUSINESS_TRAVEL', 'PROFESSIONAL_SERVICES', 'UNMAPPED'];
@@ -360,6 +360,9 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
         {factor && <>
           <dt>Factor</dt><dd>{factor.factorCode} · {factor.version}</dd>
           <dt>Source</dt><dd>{factor.sourceName}</dd>
+          <dt>Effective at calculation</dt><dd>{factor.effectiveFrom
+            ? factor.effectiveFrom.slice(0, 10) + ' to ' + (factor.effectiveTo?.slice(0, 10) ?? 'open end')
+            : 'Dates not recorded'}</dd>
         </>}
       </dl>
       {factor && <div className="basis">
