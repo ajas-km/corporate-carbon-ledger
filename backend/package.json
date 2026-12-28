@@ -23,6 +23,8 @@
     "test:organizations": "node integration/phase1a.browser.js --preview-organizations --rehearse",
     "preview:factors": "node integration/ingestion.test.js --preview-factors",
     "preview:settings": "node integration/phase1a.browser.js --preview-settings",
+    "test:registry": "node integration/phase1a.browser.js --preview-registry --rehearse",
+    "preview:registry": "node integration/phase1a.browser.js --preview-registry",
     "test:settings": "node integration/phase1a.browser.js --preview-settings --rehearse",
     "seed:admin": "node --env-file-if-exists=.env src/seed/run.js admin",
     "seed:catalog": "node --env-file-if-exists=.env src/seed/run.js catalog",

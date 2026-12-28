@@ -1,3 +1,4 @@
+import Factors, { FactorChanges, type FactorEvidence } from './Factors';
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
 import ProvisionUser from './ProvisionUser';
 import Organizations, { type OrganizationDetail } from './Organizations';
@@ -17,6 +18,7 @@ type Event = {
   provisioning?: { role: string; status: string; reason?: string };
   lifecycle?: { before: string; after: string; reason: string };
   settings?: SettingsEvidence;
+  factor?: FactorEvidence;
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -26,6 +28,7 @@ const directories = [
   { label: 'Audit history', permission: 'audit.read', resource: 'audit-logs' },
   { label: 'Organizations', permission: 'organizations.manage', resource: 'organizations' },
   { label: 'Reporting settings', permission: 'reportingSettings.manage', resource: 'reporting-settings' },
+  { label: 'Emission factors', permission: 'factors.read', resource: 'emission-factors' },
 ] as const;
 type DirectoryOption = typeof directories[number];
 
@@ -38,7 +41,8 @@ function Administration({ sections, identity, updateBasis }: { sections: Directo
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
         onClick={() => select(resource)}>{label}</button>)}
     </div> : <h2>{active.label}</h2>}
-    {active.resource === 'reporting-settings' ? <ReportingSettings updateBasis={updateBasis}/> :
+    {active.resource === 'emission-factors' ? <Factors manage={identity.permissions.includes('factors.manage')}/> :
+      active.resource === 'reporting-settings' ? <ReportingSettings updateBasis={updateBasis}/> :
       active.resource === 'organizations' ? <Organizations open={(id, section) => {
       setTenant(id);
       select(section);
@@ -127,6 +131,11 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
             <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
             {row.provisioning.reason && <small>Reason · {row.provisioning.reason}</small>}
+          </>}
+          {row.factor && <>
+            <small>{roles[row.actorRole]} · {row.actorId}</small>
+            <FactorChanges before={row.factor.before} after={row.factor.after}/>
+            <small>Reason · {row.factor.reason}</small>
           </>}
           {row.settings && <>
             <small>Organization {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>

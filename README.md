@@ -688,3 +688,17 @@ Expect 403 for the organization administrator write, 201 for system publication,
 - SYSTEM_ADMIN can POST a unique factorCode, category, region, currencyOrUnit, factorValueKgCo2e, version, sourceName and effectiveFrom. Optional fields are methodologyType (defaults to SPEND_BASED), effectiveTo (defaults to null) and isActive (defaults to true). Dates use YYYY-MM-DD inclusive UTC. Spend-based currency must be INR, USD or EUR. Activity-based metadata does not enable activity calculations.
 - SYSTEM_ADMIN can PATCH the same path with /{factorId} appended. Send the latest lifecycleVersion and isActive or effectiveTo, or both. Use null to reopen the end date. Publish a separate code for revised basis or start dates. Both write operations require confirmed=true and a trimmed reason of 1–500 characters. Registry operations reject organization overrides.
 - The most recent applicable start wins. Equal active starts for the same category, methodology, region and currency/unit conflict. Closing or disabling a newer version can make an older open version applicable again. No implicit predecessor change, ledger rewrite or automatic recalculation occurs.
+
+## Phase 1E Step 7 — Factor administration UI
+
+With Docker running, use `npm --prefix backend run preview:registry` from the repository root. Allow the production build to finish. Two Edge windows open on Administration → Emission factors with disposable sessions. Keep both open during verification. No credentials are needed.
+
+1. Find **Publish factor** in the system administrator window. Fixture Industries should show **Read only** with no publication or edit buttons. Check a category filter and clear it.
+2. In the system window, find EF-IN-FREIGHT-2026-V1 (0.42 kg CO₂e / INR). Select **New version**. Keep the copied freight category, region IN, spend-based method, currency INR and illustrative source. Enter DEMO-FREIGHT-V2, version v2, rate 0.35 and effective start 2027-01-01. Keep it enabled with no end date.
+3. Check that a blank reason disables **Review changes**. Enter “Review freight rates”. Review at phone width and cancel. The draft should remain. Filter the other window by the new code and confirm no result. Review again and confirm in the system window.
+4. Reapply the exact code filter in Fixture Industries. Check the new rate and start date. Clear filters and verify the original version still has its original rate and open end.
+5. In the system window open **Edit availability** for the new factor. For an optional stale check, first open the same editor in a duplicate tab. Disable the new factor in the original with a reason and confirm. If using a duplicate, try disabling it there too. Expect a reload request and close the duplicate.
+6. Re-enable the new factor and set the inclusive end to 2027-12-31 with a reason. Verify the code, rate and start cannot be edited in place. Check the saved dates. An end earlier than the start should be rejected.
+7. Check platform **Audit history** for one FACTOR CREATED and two FACTOR UPDATED entries with actor, factor details, availability and reason. Cancelled and rejected attempts add no events. Close both preview windows and allow terminal cleanup.
+
+These are illustrative global factors. Enabled versions apply only within their dates and the latest matching start wins. Activity-based entries are reference data only. Publication does not recalculate previously saved rows.

@@ -60,3 +60,11 @@ Step 5 was verified and pushed at `0ec0759`. [Step 6 owner verification](../READ
 - The calculation basis stays immutable. The API checks the original numeric token, active same-start conflicts and inclusive dates. The existing period-end selector still handles legacy ambiguity. A superseded version stays open unless explicitly changed.
 - The isolated walkthrough uses fresh uploads before, on and after the effective window. It compares both saved rows after lifecycle changes. TC-20 now publishes through the API. The access suite tests simultaneous publication, denied writes, stale changes, failed audit rollback and event scope.
 - Step 7 UI and Step 13 combined TC-08 remain outstanding. No change to report schema 1.3.0, rules, Treasury or historical data.
+
+## Step 7 · Factor administration UI
+
+Step 6 was verified and pushed at 02f8e8f. [Step 7 owner verification](../README.md#phase-1e-step-7--factor-administration-ui) passed. Same registry requirements and decisions as Step 6.
+
+- System and organization administrators can inspect the global registry with category, exact code and availability filters. Only the system administrator can publish or edit availability. Organization scope stays limited to Users & access and Audit history.
+- New version copies basis fields for review and requests a new code, version and start. A reason and explicit confirmation are required. Activity-based metadata is reference only. Old versions stay visible. A stale editor must return to the registry to load current data.
+- Platform audit history displays the actor, factor details, reason and availability evidence. The general audit inspector and combined TC-08 remain Step 13 work. No automatic recalculation or change to business exports.

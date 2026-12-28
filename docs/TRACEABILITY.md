@@ -90,7 +90,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S13 | FR-TRS-02 | P0 | 1D | Filter eligible projects and request quote → correct cost with no inventory or budget change | Step 3 catalog API owner verified. Step 4 filters owner verified. Step 5 quote API owner verified. Step 6 preview owner verified. |
 | S13 | FR-TRS-03 | P0 | 1D | Confirm eligible purchase → atomic deductions, simulated certificate and audit | Step 7 isolated API tests passed. Owner verified. |
 | S14 | FR-TRS-04 | P1 | 1D | Trace catalog and retirement calls → simulated provider adapter handles both | Step 3 catalog adapter owner verified. Step 7 execution adapter owner verified. |
-| S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S14 | FR-ADM-01 | P0 | 1E | Publish replacement factor → preserve historical snapshots | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | Pending |
 | S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | Pending |
 | S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
@@ -124,7 +124,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S17 | US-502 | P0 | 1D | Confirm permitted retirement → unique receipt and atomic accounting | Step 7 isolated API tests passed. Owner verified. |
 | S17 | US-503 | P0 | 1D | Exceed funds or stock → reject without partial changes | Step 7 isolated API tests passed. Owner verified. |
 | S17 | US-504 | P0 | 1D | Exceed remaining footprint → block retirement | Step 7 isolated API tests passed. Owner verified. |
-| S18 | US-601 | P0 | 1E | Publish next factor version → historical rows retain original basis | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S18 | US-601 | P0 | 1E | Publish next factor version → historical rows retain original basis | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S18 | US-602 | P1 | 1E | Edit rules and project catalog → enforce scope and log changes | Pending |
 | S18 | US-603 | P1 | 1E | Submit backreference or pattern over 120 characters → 400 without saving | Pending |
 
@@ -149,7 +149,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S24 | PR-CAL-05 | P1 | 1C | Correct mapping → retain explanation and revised outcome | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S24 | PR-GOV-01 | P0 | 1C | Switch period → KPIs, coverage and backlog update together | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S24 | PR-GOV-02 | P0 | 1D | View simulation → distinguish from emissions calculation | Step 9 owner verified. |
-| S24 | PR-GOV-03 | P0 | 1E | Change platform factors → system role required | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S24 | PR-GOV-03 | P0 | 1E | Change platform factors → system role required | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S24 | PR-GOV-04 | P0 | 1E | Manage tenant users → no global privileges | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S25 | PR-GOV-05 | P1 | 1E | Edit mapping → show scope and audit change | Pending |
 | S25 | PR-UX-01 | P0 | 1A | Navigate pages → organization, period and role remain clear | Pending |
@@ -217,7 +217,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S34 | FR-FAC-03 | P0 | 1B | Change active factor → previous calculation remains intact | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | S35 | FR-FAC-04 | P0 | 1B | Compare views → kg and tonnes labeled consistently | Pending |
 | S35 | FR-FAC-05 | P0 | 1B | Use zero, credit or incompatible basis → prevent unsupported calculation | Pending |
-| S35 | FR-FAC-06 | P1 | 1E | Schedule future factor → inactive before effective period | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S35 | FR-FAC-06 | P1 | 1E | Schedule future factor → inactive before effective period | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S35 | FR-FAC-07 | P1 | 1C | Open aggregate → explain estimation method | Step 6 overview discloses calculation basis. Step 7 source rows expose factor detail |
 | S35 | FR-FAC-08 | P2 | Later | Activity-based overrides | Deferred |
 | S35 | FR-ANL-01 | P0 | 1C | Load overview → show gross, coverage, review and mitigation context | Step 5 API owner verified. Step 6 dashboard owner verified |
@@ -245,7 +245,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-TRS-07 | P1 | 1D | Filter history → retrieve scoped past simulations | Step 8 owner verified. |
 | S37 | FR-TRS-08 | P2 | Later | Verified provider integration | Deferred |
 | S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
-| S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | Pending |
 | S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
 | S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | Pending |
@@ -295,7 +295,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S40 | US-05 | - | 1C | View summary → baseline includes coverage | Step 5 API owner verified. Step 6 dashboard owner verified |
 | S40 | US-06 | - | 1B | Inspect estimate → identify applicable factor | [Step 7 views](RUN_LOG.md#phase-1b-step-7-ledger-views), owner verified f63eac5 |
 | S40 | US-07 | - | 1E | Manage team → restrict to own tenant | Pending |
-| S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, Step 7 UI pending |
+| S40 | US-08 | - | 1E | Replace global factor → effective dates protect history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S40 | US-09 | - | 1D | View confirmation → simulation disclosure visible | Step 6 owner verified. |
 | S40 | US-10 | - | 1C | Open download → estimation limits understandable | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
 | S40 | US-11 | - | 1A | Navigate by keyboard → text explains every status | Pending |

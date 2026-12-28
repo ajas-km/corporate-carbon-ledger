@@ -1,0 +1,19 @@
+.registry, .summary { overflow-wrap: anywhere; min-width: 0; }
+.registry form { margin: 20px 0; grid-template-columns: minmax(0,1fr); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr)); gap: 16px; }
+.grid label, .grid input { min-width: 0; }
+.registry textarea { width: 100%; margin-top: 6px; padding: 12px; border: 1px solid #bdcec8; border-radius: 10px; font: 400 16px/1.5 system-ui; color: inherit; resize: vertical; }
+.summary { display: grid; gap: 5px; margin: 10px 0; }
+.summary strong { color: #006c59; font-variant-numeric: tabular-nums; }
+.summary small { font-size: 14px; }
+.item { gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.actions button:not(:global(.primary)) { border-radius: 9px; padding: 10px 12px; background: #e6f1ea; }
+.registry :disabled { cursor: not-allowed; opacity: 1; background: #e9efeb; color: #475e56; }
+.dialog { width: min(480px,94vw); max-height: 90dvh; border: 0; border-radius: 18px; color: inherit; padding: clamp(18px,4vw,30px); overflow-wrap: anywhere; }
+.dialog::backdrop { background: rgb(9 39 34 / 55%); }
+.dialog .summary { background: #f5f8f6; padding: 12px; border-radius: 10px; }
+@media (max-width: 540px) {
+  .actions { justify-content: flex-start; }
+  .actions button { font-size: 14px; }
+}

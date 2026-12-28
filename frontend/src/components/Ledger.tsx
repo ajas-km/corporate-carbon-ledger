@@ -15,7 +15,7 @@ type Transaction = {
   classification?: { ruleName?: string; priority?: number; score?: number; outcome: string };
   emissionFactorSnapshot?: { factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
 };
-const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
+export const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
   'OFFICE_FACILITIES', 'BUSINESS_TRAVEL', 'PROFESSIONAL_SERVICES', 'UNMAPPED'];
 const labels: Record<string, string> = {
   FREIGHT_LOGISTICS: 'Freight & logistics', RAW_MATERIALS_METALS: 'Raw materials & metals',
@@ -26,7 +26,7 @@ const labels: Record<string, string> = {
   CURRENCY_MISMATCH: 'No applicable factor in this currency', NO_MATCHING_FACTOR: 'No applicable emission factor',
   LOW_CONFIDENCE: 'No qualifying category rule',
 };
-function label(key: string) {
+export function label(key: string) {
   return labels[key] ?? (key.slice(0, 1) + key.slice(1).toLowerCase().replaceAll('_', ' '));
 }
 function reason(row: Transaction) {

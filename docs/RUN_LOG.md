@@ -488,3 +488,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Backend unit tests passed 53/53. The first access check reused an invalidated session. Fresh role accounts now exercise authorization. TC-20 initially sent a full timestamp after moving from direct insertion to HTTP. The fixture now sends a calendar date. Final replica-set suite passed 77/77 with zero skips. Ingestion of 10,000 rows took 1338.4, 1239.6 and 1294.7 ms (median 1294.7 ms). Overview p95 was 110.6 ms for 30,022 rows.
 - Both disposable preview runs passed with 0.35 and 0.50. Observed 42 kg CO2e before start, during deactivation and after expiry, and 35 or 50 kg CO2e on the inclusive boundary. Both saved rows stayed unchanged. Direct and proxied health connected. No frontend changes or browser suite in this API checkpoint.
 - Owner verified Step 6 and authorized commit, push, remote verification and Step 7 only.
+
+## Phase 1E Step 7 — Factor administration UI
+
+- Owner verified Step 6. Committed and pushed 02f8e8f0fde084f6ec7fc1cd4967e61a4bf27387. Live GitHub HEAD matched the clean local branch before Step 7.
+- Frontend typecheck passed. The focused production Edge check initially timed out matching a nested select label. The corrected test uses the accessible combobox role and name. Final test:registry passed 1/1 with no skips. Two isolated sessions covered read-only access, draft cancellation, decimal precision, publication, filtering, stale edits, availability changes, 375px layout and platform audit evidence.
+- Full production test:browser passed 1/1 with no skips including the existing five-role regression checks. Both runs used disposable databases. Direct and proxied health connected. No backend API changes. Unit and replica-set suites were last run at Step 6.
+- Owner verified Step 7 and authorized commit, push, remote verification and Step 8 only.
