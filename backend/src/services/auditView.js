@@ -1,3 +1,5 @@
+import { preferenceKeys } from './reportingSettings.js';
+
 const report = ['reportingPeriod', 'format', 'recordCount', 'filters'];
 const budget = ['allocatedAmount', 'spentAmount', 'remainingAmount', 'currency', 'fiscalYear'];
 const retirement = ['spentAmount', 'remainingAmount', 'availableTonnes', 'remainingFootprint'];
@@ -9,6 +11,7 @@ export const auditFields = [
   'organizationId actorId actorRole actionType targetCollection targetId createdAt',
   'reason beforeSnapshot.role beforeSnapshot.status afterSnapshot.role afterSnapshot.status',
   'beforeSnapshot.mustChangePassword afterSnapshot.mustChangePassword',
+  ...preferenceKeys.flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
   ...balances.map(key => 'beforeSnapshot.' + key),
   ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
   'afterSnapshot.projectSnapshot.projectCode',
@@ -21,6 +24,9 @@ function pick(snapshot, fields) {
 
 export function auditView(event) {
   const { beforeSnapshot: before, afterSnapshot: after, reason, ...entry } = event.toJSON();
+  if (entry.targetCollection === 'organizations' && entry.actionType === 'REPORTING_SETTINGS_UPDATED') {
+    return { ...entry, settings: { before: pick(before, preferenceKeys), after: pick(after, preferenceKeys), reason } };
+  }
   if (entry.targetCollection === 'organizations' &&
       ['ORGANIZATION_SUSPENDED', 'ORGANIZATION_REACTIVATED'].includes(entry.actionType)) {
     return { ...entry, lifecycle: { before: before?.status, after: after?.status, reason } };

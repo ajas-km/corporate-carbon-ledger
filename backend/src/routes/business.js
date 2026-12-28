@@ -1,4 +1,5 @@
 import { auditFields, auditView } from '../services/auditView.js';
+import { reportingInput, reportingSettings } from '../services/reportingSettings.js';
 import { organizations, organizationDetail, setOrganizationStatus } from '../services/organizations.js';
 import { executeRetirement, retirementInput, retirementHistory } from '../services/retirement.js';
 import { previewQuote, quoteInput } from '../services/quote.js';
@@ -75,6 +76,12 @@ business.get('/admin/organizations/:id', authorize('organizations.manage'), asyn
 business.patch('/admin/organizations/:id', authorize('organizations.manage'), async (req, res) => {
   success(req, res, await setOrganizationStatus(req.identity.user, req.sessionVersion,
     objectId(req.params.id), validate(lifecycle, req.body)));
+});
+business.get('/org/reporting-settings', authorize('reportingSettings.manage'), async (req, res) => {
+  success(req, res, await reportingSettings(req.identity.user, req.sessionVersion));
+});
+business.patch('/org/reporting-settings', authorize('reportingSettings.manage'), async (req, res) => {
+  success(req, res, await reportingSettings(req.identity.user, req.sessionVersion, validate(reportingInput, req.body)));
 });
 business.get('/org/current', authorize('organization.read'), async (req, res) => {
   const org = await Organization.findById(req.scope.organizationId).select('-__v').lean();

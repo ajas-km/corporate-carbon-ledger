@@ -1,5 +1,11 @@
 # Project handoff
 
+## Phase 1E · Step 5 owner verified
+
+Steps 1–5 passed owner verification. Step 4 was pushed at 92f5a08. The owner authorized Step 5 commit and push, remote verification and then Step 6 only.
+
+Use [the isolated settings walkthrough](../README.md#phase-1e-step-5--reporting-settings). D54-B and D60-B govern own-organization defaults, profile metadata, locking and confirmation. See the [verification record](PHASE_1E_VERIFICATION.md). No factor changes, recalculation or new reporting schema. Earlier notes below are historical.
+
 ## Phase 1E · Step 4 owner verified
 
 The owner verified Steps 1–4 and authorized Step 4 commit and push followed by Step 5 only. D1–D64 are approved. Preserve regular demo data, credentials and other worktrees. See the [verification record](PHASE_1E_VERIFICATION.md) and [run log](RUN_LOG.md). TC-14 creation and combined TC-08 remain open for Steps 8 and 13. Earlier checkpoint instructions below are historical.

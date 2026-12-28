@@ -103,3 +103,7 @@ The local implementation uses manual handoff with mandatory replacement. The ini
 ## Organization suspension at production scale
 
 D53-B invalidates member sessions with a transactional multi-user update in the local demo. Before production, benchmark large memberships and evaluate organization-wide session revocation with a generation counter. Define notifications and response expectations for screens already open. Preserve historical evidence, read-only investigation and fresh login after reactivation.
+
+## Organization reporting preferences
+
+D54-B keeps the reporting basis fixed once dependent records exist. Before production, define a governed country or currency migration and effective-dated organization metadata if reports must reconstruct the profile at a past date. Validate external legal entity identifiers and framework wording before reliance. The local free-text code and framework hint do not establish legal identity or compliance.

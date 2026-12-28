@@ -421,6 +421,84 @@ test('role and tenant boundaries on the local replica set', async t => {
     assert.equal((await request(fresh, '/admin/audit-logs?actionType=ORGANIZATION_REACTIVATED', 200)).data.length, 1);
     assert.equal(await history(), before);
   });
+  const settings = '/org/reporting-settings';
+  const defaults = { settingsVersion: 0, confirmed: true, reason: 'Update upload defaults', excludeTaxByDefault: false };
+  await t.test('reporting preferences require own scope, strict inputs and explicit confirmation', async () => {
+    for (const actor of [finance, auditor, await account(a, 'SUSTAINABILITY_ANALYST')]) {
+      await request(actor, settings, 403);
+      await request(actor, settings, 403, 'PATCH', defaults);
+    }
+    for (const actor of [admin, system]) {
+      await request(actor, settings + '?organizationId=' + b.id, 403);
+      await request(actor, settings, 403, 'PATCH', { ...defaults, organizationId: b.id });
+    }
+    assert.equal((await request(system, settings, 200)).data.id, platform.id);
+    for (const fields of [{ reason: '  ' }, { confirmed: false }, { country: '12' }, { baseCurrency: 'ABC' },
+      { reportingFrameworkHint: 'OTHER' }, { settingsVersion: undefined }, { excludeTaxByDefault: 'false' },
+      { legalEntityCode: 'a\nb' }, { status: 'SUSPENDED' }, { greenTreasuryBudget: {} }]) {
+      await request(admin, settings, 400, 'PATCH', { ...defaults, ...fields });
+    }
+    assert.equal((await request(admin, settings, 200)).data.settingsVersion, 0);
+  });
+  await t.test('new upload defaults and current report metadata preserve existing batches and calculations', async () => {
+    const tenant = await Organization.create({ name: 'Preferences' });
+    const owner = await account(tenant, 'ORG_ADMIN');
+    const reader = await account(tenant, 'AUDITOR_VIEWER');
+    const input = { ...defaults, country: 'us', baseCurrency: 'USD', legalEntityCode: '  TEST-1  ' };
+    const races = await Promise.all([1, 2].map(() => request(owner, settings, null, 'PATCH', input)));
+    assert.deepEqual(races.map(r => r.status).sort(), [200, 409]);
+    const first = (await request(owner, settings, 200)).data;
+    assert.equal(first.country, 'US');
+    assert.equal(first.legalEntityCode, 'TEST-1');
+    assert.equal(first.settingsVersion, 1);
+    await request(owner, settings, 200, 'PATCH', { ...input, settingsVersion: 1 });
+    const upload = async vendorName => {
+      const result = await request(owner, '/ledger/batches/upload', 201, 'POST', { reportingPeriod: '2026-Q3',
+        rows: [{ txnDate: '2026-07-01', vendorName, rawAmount: 100, taxAmount: 10 }] });
+      return LedgerBatch.findById(result.data.batchId).lean();
+    };
+    const batch = await upload('First vendor');
+    assert.equal(batch.currency, 'USD');
+    assert.equal(batch.excludeTax, false);
+    const old = await LedgerTransaction.findOne({ batchId: batch._id }).lean();
+    assert.equal(old.cleanedAmount, 100);
+    const next = { ...defaults, settingsVersion: 1, excludeTaxByDefault: true, reportingFrameworkHint: 'GENERAL_GHG' };
+    for (const field of [{ country: 'IN' }, { baseCurrency: 'EUR' }]) {
+      const refused = await request(owner, settings, 409, 'PATCH', { ...next, ...field });
+      assert.equal(refused.error.code, 'REPORTING_BASIS_LOCKED');
+    }
+    assert.equal((await request(owner, settings, 200, 'PATCH', next)).data.settingsVersion, 2);
+    const later = await upload('Second vendor');
+    assert.equal(later.excludeTax, true);
+    assert.equal((await LedgerTransaction.findOne({ batchId: later._id })).cleanedAmount, 90);
+    assert.deepEqual(await LedgerBatch.findById(batch._id).lean(), batch);
+    assert.deepEqual(await LedgerTransaction.findById(old._id).lean(), old);
+    const report = await request(reader, '/analytics/export/preview?reportingPeriod=2026-Q3', 200);
+    assert.equal(report.data.organization.reportingFrameworkHint, 'GENERAL_GHG');
+    const audit = '/admin/audit-logs?actionType=REPORTING_SETTINGS_UPDATED';
+    const events = (await request(reader, audit, 200)).data;
+    assert.equal(events.length, 2);
+    assert.equal(events[0].actorId, owner.id);
+    assert.equal(events[0].settings.before.excludeTaxByDefault, false);
+    assert.equal(events[0].settings.after.excludeTaxByDefault, true);
+    assert.equal(events[0].settings.reason, next.reason);
+    assert.equal((await request(admin, audit, 200)).data.length, 0);
+  });
+  await t.test('a configured budget locks the basis even before ingestion and remains independent', async () => {
+    const tenant = await Organization.create({ name: 'Budget only' });
+    const owner = await account(tenant, 'ORG_ADMIN');
+    await request(owner, budgetPath, 200, 'PATCH', { ...initial, allocatedAmount: 0 });
+    const before = (await request(owner, '/org/current', 200)).data.greenTreasuryBudget;
+    await request(owner, settings, 409, 'PATCH', { ...defaults, baseCurrency: 'EUR' });
+    await request(owner, settings, 200, 'PATCH', defaults);
+    assert.deepEqual((await request(owner, '/org/current', 200)).data.greenTreasuryBudget, before);
+  });
+  await t.test('failed reporting settings audit rolls back preferences and version', async t => {
+    const before = (await request(system, settings, 200)).data;
+    t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
+    await request(system, settings, 500, 'PATCH', defaults);
+    assert.deepEqual((await request(system, settings, 200)).data, before);
+  });
   await t.test('failed audit rolls back allocation', async t => {
     t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
     await request(finance, budgetPath, 500, 'PATCH', initial);

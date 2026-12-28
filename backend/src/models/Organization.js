@@ -8,6 +8,7 @@ const schema = new Schema({
   baseCurrency: currency,
   reportingFrameworkHint: choice(['BRSR_ALIGNED', 'CBAM_AWARE', 'GENERAL_GHG'], 'BRSR_ALIGNED'),
   excludeTaxByDefault: { type: Boolean, default: true },
+  settingsVersion: { type: Number, default: 0, min: 0, select: false, validate: Number.isSafeInteger },
   isPlatformOrg: { type: Boolean, default: false },
   statusVersion: { type: Number, default: 0, min: 0, select: false, validate: Number.isSafeInteger },
   status: { ...choice(['ACTIVE', 'SUSPENDED', 'ARCHIVED'], 'ACTIVE'), index: true },

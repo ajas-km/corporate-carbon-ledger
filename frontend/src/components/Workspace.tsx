@@ -1,6 +1,7 @@
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
 import ProvisionUser from './ProvisionUser';
 import Organizations, { type OrganizationDetail } from './Organizations';
+import ReportingSettings, { SettingsChanges, type SettingsEvidence, type UpdateBasis } from './ReportingSettings';
 import AccessEditor, { type Member, roleNames as roles } from './AccessEditor';
 import { useEffect, useState } from 'react';
 import { api, ApiError, Identity, message } from '../lib/api';
@@ -15,6 +16,7 @@ type Event = {
   access?: { before: Partial<Member>; after: Partial<Member>; reason?: string };
   provisioning?: { role: string; status: string; reason?: string };
   lifecycle?: { before: string; after: string; reason: string };
+  settings?: SettingsEvidence;
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -23,10 +25,11 @@ const directories = [
   { label: 'Users & access', permission: 'users.manage', resource: 'users' },
   { label: 'Audit history', permission: 'audit.read', resource: 'audit-logs' },
   { label: 'Organizations', permission: 'organizations.manage', resource: 'organizations' },
+  { label: 'Reporting settings', permission: 'reportingSettings.manage', resource: 'reporting-settings' },
 ] as const;
 type DirectoryOption = typeof directories[number];
 
-function Administration({ sections, identity }: { sections: DirectoryOption[]; identity: Identity }) {
+function Administration({ sections, identity, updateBasis }: { sections: DirectoryOption[]; identity: Identity; updateBasis: UpdateBasis }) {
   const [selected, select] = useState(sections[0].resource);
   const [tenant, setTenant] = useState('');
   const active = sections.find(section => section.resource === selected) ?? sections[0];
@@ -35,7 +38,8 @@ function Administration({ sections, identity }: { sections: DirectoryOption[]; i
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
         onClick={() => select(resource)}>{label}</button>)}
     </div> : <h2>{active.label}</h2>}
-    {active.resource === 'organizations' ? <Organizations open={(id, section) => {
+    {active.resource === 'reporting-settings' ? <ReportingSettings updateBasis={updateBasis}/> :
+      active.resource === 'organizations' ? <Organizations open={(id, section) => {
       setTenant(id);
       select(section);
     }}/> : <>
@@ -124,6 +128,11 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
             {row.provisioning.reason && <small>Reason · {row.provisioning.reason}</small>}
           </>}
+          {row.settings && <>
+            <small>Organization {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>
+            <SettingsChanges before={row.settings.before} after={row.settings.after}/>
+            <small>Reason · {row.settings.reason}</small>
+          </>}
           {row.lifecycle && <>
             <small>Organization {row.targetId} · Changed by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{row.lifecycle.before} → {row.lifecycle.after}</small>
@@ -150,13 +159,13 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
   </section>;
 }
 
-type Props = { identity: Identity; signOut: () => Promise<void>; error: string };
+type Props = { identity: Identity; signOut: () => Promise<void>; error: string; updateBasis: UpdateBasis };
 
 const Treasury = dynamic(() => import('./Treasury'), { loading: () => <p role="status">Loading treasury…</p> });
 const Reports = dynamic(() => import('./Reports'), { loading: () => <p role="status">Loading reports…</p> });
 const Comparison = dynamic(() => import('./Comparison'), { loading: () => <p role="status">Loading comparison…</p> });
 
-export default function Workspace({ identity, signOut, error }: Props) {
+export default function Workspace({ identity, signOut, error, updateBasis }: Props) {
   const { organization, user, permissions } = identity;
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
@@ -200,7 +209,7 @@ export default function Workspace({ identity, signOut, error }: Props) {
           onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
-      </section> : tab === 'Administration' && sections.length > 0 ? <Administration sections={sections} identity={identity}/> : null}
+      </section> : tab === 'Administration' && sections.length > 0 ? <Administration sections={sections} identity={identity} updateBasis={updateBasis}/> : null}
       <footer>Local demo <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;

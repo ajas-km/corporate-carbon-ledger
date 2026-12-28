@@ -71,6 +71,8 @@ export default function Session({ page }: { page: Page }) {
       <a href="/status">System status</a></>}
   </main>;
   if (page === 'dashboard') return identity && <Workspace key={identity.user.id + identity.user.role}
+    updateBasis={(country, baseCurrency) => setIdentity(current => current?.user.id === identity.user.id
+      ? { ...current, organization: { ...current.organization, country, baseCurrency } } : current)}
     identity={identity} signOut={signOut} error={error} />;
   return <AuthForm mode={page} identity={identity} signOut={signOut} notice={error} />;
 }

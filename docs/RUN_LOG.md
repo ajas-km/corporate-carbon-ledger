@@ -473,3 +473,11 @@ Owner verified Step 3. Local and remote feature tips matched at `59921265ad06e32
 - `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 70/70 without skips on disposable databases. Three 10,000-row ingestion runs took 1145.8, 997.5 and 1031.4 ms. Overview p95 was 76.3 ms for 30,022 rows.
 - `npm --prefix frontend run typecheck`, `npm --prefix backend run test:organizations` and `npm --prefix backend run test:browser` passed. Both Edge runs used isolated production builds. `node scripts/check-health.mjs` connected directly and through Next.js.
 - Owner verified Step 4 and authorized commit, push and Step 5 only. No regular demo records or credentials changed.
+
+## Phase 1E Step 5 — Organization reporting preferences
+
+Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched the remote feature branch. Only Step 5 authorized. Read the installed Next.js client and CSS guidance. Implemented own-organization GET/PATCH, audit evidence, reporting basis locks, confirmation and isolated preview.
+
+- `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 74/74, zero skips. Three 10,000-row runs took 3158.8, 1900.7 and 1861.5 ms. Overview p95 was 187.2 ms for 30,022 rows.
+- `npm --prefix frontend run typecheck` and `npm --prefix backend run test:browser` passed. The focused Edge test first waited for an explicit option value where the browser used option text. Reading the labeled control immediately after reload could still read the old draft. Waited for the server response and checked both its saved value and the rendered selection. Final `npm --prefix backend run test:settings` passed 1/1. Both browser suites used isolated production builds.
+- No regular demo records or credentials changed. Owner confirmed Step 5 works as expected and authorized commit, push, remote verification and Step 6 only.

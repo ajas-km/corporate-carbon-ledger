@@ -252,7 +252,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | Pending |
 | S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
-| S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | Pending |
+| S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | [Step 5 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | Pending |
 | S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | Pending |
 | S38 | FR-OAD-05 | P0 | 1E | Demote last active org admin → no change | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |

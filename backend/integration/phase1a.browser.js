@@ -1,6 +1,7 @@
 import { accessibility, treasuryLayout } from './phase1c.accessibility.js';
 import { provisionWalkthrough } from './phase1e.provision.js';
 import { organizationWalkthrough } from './phase1e.organizations.js';
+import { settingsWalkthrough } from './phase1e.settings.js';
 import { exercise } from './phase1c.usability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -151,6 +152,10 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.reload();
     await heading('Overview');
     await heading('Start your emissions estimate');
+    if (process.argv.includes('--preview-settings')) {
+      await settingsWalkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
+      return;
+    }
     if (process.argv.includes('--preview-provision')) {
       await provisionWalkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
       return;
@@ -621,6 +626,11 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await editAlex();
     await fits();
     await click('Cancel');
+    await click('Reporting settings');
+    await page.getByRole('region', { name: 'Organization reporting settings' })
+      .getByRole('heading', { name: 'Carbon Ledger Platform' }).waitFor();
+    await click('Users & access');
+    await page.getByText(/Organization scope/).click();
     await click('Return to platform');
     await page.getByText(adminEmail).waitFor();
     await fits();
@@ -735,6 +745,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
         await fits();
         await click('Administration');
         await heading('Audit history');
+        assert.equal(await page.getByRole('button', { name: 'Reporting settings' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Users & access' }).count(), 0);
         await page.getByText('USER REGISTERED').waitFor();
         await fits();
