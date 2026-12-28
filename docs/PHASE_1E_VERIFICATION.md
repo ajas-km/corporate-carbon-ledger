@@ -95,3 +95,12 @@ Step 9 was owner verified and pushed at f402fa8. [Step 10 owner verification](..
 - Code, identity, currency and issuance cannot change. Both writes require a reason and confirmation. Changes and scoped platform events commit together. The project revision advances on successful retirement as well as administrative changes. A stale stock edit cannot undo a retirement.
 - D58 caps availability at issuance less RETIRED quantities across all organizations. The preview includes a two-organization ceiling, precision near the D43 boundary, failed records, stock exhaustion, concurrent writes, stale quotes, replay after suspension, audit scope and rollback. Prior receipts preserve their original terms.
 - Step 11 owns the project administration UI and its checkout walkthrough. Combined TC-08 remains Step 13 work. No change to export schema 1.3.0.
+
+## Step 11 · Offset project UI and checkout regression
+
+Step 10 was owner verified and pushed at 063596f. [Step 11 owner verification](../README.md#phase-1e-step-11--offset-project-ui-and-checkout-regression) passed. The Step 10 project requirements and decisions apply, including D43, D45–D47, D58, D60 and D61.
+
+- The projects.manage permission controls the global Offset projects directory. It includes hidden records and shows the maximum available tonnes. Creation defaults to Pending review in the UI. Changes require a reason and confirmation. Only price, availability, verification status and activation can be edited after creation. Platform audit history shows the actor, terms and reason.
+- The focused production Edge run used two isolated roles. It checked a 375px form and confirmation, cancellation, invalid precision and stock, publication, pending, suspended, inactive and reactivated listings, filter reset, stale stock rejection and seven successful project events.
+- Fixture Industries began with INR 10,000 and one Q3 batch. The price change invalidated an INR 200 quote. A fresh confirmation at INR 120 for two tonnes recorded INR 240 and left INR 9,760. Stock fell from 10 to 8. The stale editor could not restore stock. The current editor rejected 9 and accepted 5. The original receipt retained INR 120 and INR 240 after reactivation at INR 150.
+- All projects, statuses, stock and charges are simulated. No changes to the backend API, Treasury calculation, receipt or export schema. Combined TC-08 remains Step 13 work.

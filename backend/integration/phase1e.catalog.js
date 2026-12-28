@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { chromium } from 'playwright-core';
+
+export async function projectWalkthrough(origin, storageState, rehearsal) {
+  const browser = await chromium.launch({ channel: 'msedge', headless: rehearsal });
+  try {
+    const admin = await browser.newPage({ baseURL: origin, storageState, viewport: null });
+    const tenant = await browser.newPage({ baseURL: origin, viewport: null });
+    const button = (page, name) => page.getByRole('button', { name, exact: true });
+    const click = name => button(admin, name).click();
+    const buy = name => button(tenant, name).click();
+    const fill = (name, value) => admin.getByRole('textbox', { name, exact: true }).fill(value);
+    const select = (name, value) => admin.getByRole('combobox', { name, exact: true }).selectOption(value);
+    const code = 'DEMO-11';
+    const name = 'Fixture Solar';
+    const item = admin.getByRole('article', { name: code, exact: true });
+    const catalog = tenant.getByRole('region', { name: 'Simulated project catalog' });
+    const quote = button(catalog, 'Preview quote for ' + name);
+    const modal = tenant.getByRole('dialog');
+    const fits = async () => assert.ok(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    async function edit() {
+      await button(item, 'Edit terms').click();
+      await admin.getByRole('heading', { name: 'Edit project terms' }).waitFor();
+    }
+    async function save(reason) {
+      await fill('Reason for change', reason);
+      await click('Review changes');
+      await click('Confirm changes');
+      await admin.getByText(/DEMO-11 saved/).waitFor();
+    }
+    async function refreshCatalog(count) {
+      const response = tenant.waitForResponse(r => r.url().endsWith('/treasury/projects'));
+      await button(catalog, 'Reset filters').click();
+      await response;
+      await catalog.getByText(count + ' projects', { exact: true }).waitFor();
+    }
+    async function review(cost) {
+      await modal.getByLabel('Reporting period').selectOption('2026-Q3');
+      await modal.getByLabel('Quantity (tCO₂e)').fill('2');
+      await buy('Calculate quote');
+      await modal.getByText('Simulated cost INR ' + cost + '.00', { exact: true }).waitFor();
+      await buy('Review simulation');
+      await button(tenant, 'Confirm simulated retirement').waitFor();
+    }
+    await tenant.goto('/login');
+    await tenant.getByText('Create a workspace').click();
+    await tenant.getByRole('heading', { name: 'Create a workspace' }).waitFor();
+    const values = { fullName: 'Fixture Owner', organizationName: 'Fixture Industries',
+      email: 'owner@example.org', password: 'Demo9' + randomUUID() };
+    for (const [key, value] of Object.entries(values)) await tenant.locator('input[name="' + key + '"]').fill(value);
+    await buy('Create workspace');
+    await tenant.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+    await buy('Upload file');
+    await tenant.getByLabel('Source').selectOption('sample');
+    await buy('Upload ledger');
+    await tenant.getByText('836.1695 tCO₂e', { exact: true }).waitFor();
+    await buy('Administration');
+    await button(tenant, 'Mapping rules').waitFor();
+    assert.equal(await button(tenant, 'Offset projects').count(), 0);
+    await buy('Treasury');
+    await buy('Set budget');
+    await tenant.getByLabel('Allocation', { exact: true }).fill('10000');
+    await tenant.getByLabel('Fiscal year', { exact: true }).fill('FY2026-27');
+    await buy('Save budget');
+    await tenant.getByText('Budget saved.').waitFor();
+    await catalog.getByText('3 projects', { exact: true }).waitFor();
+    await admin.goto('/dashboard');
+    await click('Administration');
+    await click('Offset projects');
+    await admin.getByRole('article', { name: 'PRJ-VCS-2041' }).waitFor();
+    await admin.bringToFront();
+    if (!rehearsal) {
+      await Promise.all([admin, tenant].map(page => page.waitForEvent('close', { timeout: 0 })));
+      return;
+    }
+    await click('Create project');
+    await fill('Project code', code);
+    await fill('Project name', name);
+    await select('Project type', 'CLEAN_ENERGY');
+    await fill('Country', 'India');
+    await fill('Vintage year', '2025');
+    await fill('Issued tonnes', '10');
+    await fill('Available tonnes', '11');
+    await fill('Price per tonne', '100');
+    assert.ok(await button(admin, 'Review changes').isDisabled());
+    await fill('Reason for change', 'Create solar fixture');
+    await click('Review changes');
+    await admin.getByText(/Availability cannot exceed 10/).waitFor();
+    await fill('Available tonnes', '10');
+    await fill('Price per tonne', '100.001');
+    await click('Review changes');
+    await admin.getByText(/up to two decimals/).waitFor();
+    await fill('Price per tonne', '100');
+    await admin.setViewportSize({ width: 375, height: 812 });
+    await fits();
+    await click('Review changes');
+    const dialog = admin.getByRole('dialog');
+    await dialog.getByText('Hidden from Treasury').waitFor();
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await click('Cancel');
+    await dialog.waitFor({ state: 'hidden' });
+    await save('Create solar fixture');
+    await item.getByText('Hidden').waitFor();
+    await fits();
+    await refreshCatalog(3);
+    assert.equal(await quote.count(), 0);
+    await select('Filter by verification', 'PENDING_REVIEW');
+    await click('Apply filters');
+    await admin.getByText('1 project', { exact: true }).waitFor();
+    await edit();
+    assert.equal(await admin.getByRole('textbox', { name: 'Issued tonnes' }).count(), 0);
+    await select('Verification', 'VERIFIED');
+    await save('Verify solar fixture');
+    await item.getByText('Listed').waitFor();
+    await refreshCatalog(4);
+    await quote.click();
+    await review(200);
+    await edit();
+    await fill('Price per tonne (INR)', '120');
+    await save('Change simulated price');
+    await item.getByText('INR 120.00 per tonne').waitFor();
+    await buy('Confirm simulated retirement');
+    await modal.getByRole('alert').filter({ hasText: /Calculate a fresh quote/ }).waitFor();
+    assert.equal(await button(tenant, 'Confirm simulated retirement').count(), 0);
+    await review(240);
+    await edit();
+    await buy('Confirm simulated retirement');
+    await modal.getByRole('heading', { name: 'Simulated retirement receipt' }).waitFor();
+    await modal.getByText('INR 240.00', { exact: true }).waitFor();
+    await buy('Close receipt');
+    await tenant.getByText('₹9,760.00', { exact: true }).waitFor();
+    await fill('Available tonnes', '9');
+    await fill('Reason for change', 'Old stock edit');
+    await click('Review changes');
+    await click('Confirm changes');
+    await admin.getByText(/Reload the project/).waitFor();
+    await click('Discard');
+    await item.getByText(/8 tCO₂e available/).waitFor();
+    await edit();
+    await fill('Available tonnes', '9');
+    await fill('Reason for change', 'Reduce simulated stock');
+    await click('Review changes');
+    await admin.getByText(/Availability cannot exceed 8/).waitFor();
+    await fill('Available tonnes', '5');
+    await save('Reduce simulated stock');
+    await item.getByText(/5 tCO₂e available/).waitFor();
+    await edit();
+    await select('Verification', 'SUSPENDED');
+    await save('Suspend solar fixture');
+    await item.getByText('Hidden').waitFor();
+    await refreshCatalog(3);
+    await edit();
+    await select('Verification', 'VERIFIED');
+    await select('Status', 'no');
+    await save('Keep project inactive');
+    await item.getByText(/Verified · Inactive/).waitFor();
+    await refreshCatalog(3);
+    await edit();
+    await select('Status', 'yes');
+    await fill('Price per tonne (INR)', '150');
+    await save('Reactivate solar fixture');
+    await item.getByText('Listed').waitFor();
+    await refreshCatalog(4);
+    await quote.waitFor();
+    await tenant.getByRole('button', { name: /^View receipt / }).click();
+    await modal.getByText('INR 120.00', { exact: true }).waitFor();
+    await modal.getByText('INR 240.00', { exact: true }).waitFor();
+    await buy('Close receipt');
+    await fill('Exact project code', 'NO-MATCH');
+    await click('Apply filters');
+    await admin.getByText('No matching projects.').waitFor();
+    await click('Clear filters');
+    await item.waitFor();
+    await click('Audit history');
+    await admin.getByText('Reason · Reactivate solar fixture').waitFor();
+    assert.equal(await admin.getByText('PROJECT UPDATED', { exact: true }).count(), 6);
+    assert.equal(await admin.getByText('Reason · Create solar fixture').count(), 1);
+    assert.equal(await admin.getByText(/Old stock edit/).count(), 0);
+    await fits();
+  } finally {
+    await browser.close();
+  }
+}

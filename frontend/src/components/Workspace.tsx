@@ -1,3 +1,4 @@
+import ProjectAdmin, { ProjectChanges, type ProjectEvidence } from './ProjectAdmin';
 import MappingRules, { RuleChanges, type RuleEvidence } from './MappingRules';
 import Factors, { FactorChanges, type FactorEvidence } from './Factors';
 import TreasuryAudit, { type TreasuryChange } from './TreasuryAudit';
@@ -21,6 +22,7 @@ type Event = {
   settings?: SettingsEvidence;
   factor?: FactorEvidence;
   rule?: RuleEvidence;
+  project?: ProjectEvidence;
   treasury?: TreasuryChange;
   report?: { reportingPeriod: string; format: string; recordCount: number; filters?: { mappedCategory?: string; vendorKey?: string } };
   _id: string; actionType: string; targetCollection: string; createdAt: string };
@@ -32,6 +34,7 @@ const directories = [
   { label: 'Reporting settings', permission: 'reportingSettings.manage', resource: 'reporting-settings' },
   { label: 'Emission factors', permission: 'factors.read', resource: 'emission-factors' },
   { label: 'Mapping rules', permission: 'rules.manage', resource: 'mapping-rules' },
+  { label: 'Offset projects', permission: 'projects.manage', resource: 'projects' },
 ] as const;
 type DirectoryOption = typeof directories[number];
 
@@ -44,7 +47,8 @@ function Administration({ sections, identity, updateBasis, batches }: { batches:
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
         onClick={() => select(resource)}>{label}</button>)}
     </div> : <h2>{active.label}</h2>}
-    {active.resource === 'mapping-rules' ? <MappingRules platform={identity.user.role === 'SYSTEM_ADMIN'}
+    {active.resource === 'projects' ? <ProjectAdmin/> :
+      active.resource === 'mapping-rules' ? <MappingRules platform={identity.user.role === 'SYSTEM_ADMIN'}
       organization={identity.organization.name} batches={identity.permissions.includes('ledger.recalculate') ? batches : undefined}/> :
       active.resource === 'emission-factors' ? <Factors manage={identity.permissions.includes('factors.manage')}/> :
       active.resource === 'reporting-settings' ? <ReportingSettings updateBasis={updateBasis}/> :
@@ -136,6 +140,11 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
             <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
             {row.provisioning.reason && <small>Reason · {row.provisioning.reason}</small>}
+          </>}
+          {row.project && <>
+            <small>Simulated project · {roles[row.actorRole]} · {row.actorId}</small>
+            <ProjectChanges before={row.project.before} after={row.project.after}/>
+            <small>Reason · {row.project.reason}</small>
           </>}
           {row.rule && <>
             <small>{roles[row.actorRole]} · {row.actorId}</small>

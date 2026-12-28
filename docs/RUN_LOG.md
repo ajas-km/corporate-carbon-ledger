@@ -517,3 +517,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - The initial schema count still expected 35 secondary indexes. Added the project/status index to the expected total of 36 and retained per-index checks. A subsequent run overlapping the Edge regression recorded 5632.2, 1566.5 and 1895.1 ms for 10,000 rows, failing the first upload's five-second target. The threshold was unchanged.
 - Final standalone test:db passed 86/86, zero skips. All three 10,000-row runs passed at 1643.6, 1515.3 and 1246.1 ms. Median 1515.3 ms. Overview p95 was 107.6 ms on 30,022 rows. The sample remained 836.1695 tCO₂e.
 - Owner verified Step 10 and authorized commit, push, remote verification and Step 11 only.
+
+## Phase 1E Step 11 — Offset project UI and checkout regression
+
+- Owner verified Step 10. Committed and pushed 063596f8553c0d9e82aec0549a153769ba2a0c69. GitHub matched clean local HEAD before Step 11 began.
+- Frontend typecheck passed. Focused production Edge test:catalog passed 1/1 with zero skips. The two-window test exercised project administration at 375px, Treasury visibility, stale checkout, the INR 240 receipt, INR 9,760 balance, retirement-aware inventory limit, stale editor protection and scoped project evidence.
+- Full production test:browser passed 1/1 with zero skips, including the five-role checks and existing Treasury regressions. Both suites used disposable databases. Direct and proxied health connected. No backend API changes. Backend unit and database suites were last run at Step 10.
+- The project form starts pending review and defaults to the simulated registry. Owner verified Step 11. The isolated preview exited successfully. Owner authorized commit, push, remote verification and Step 12 only.

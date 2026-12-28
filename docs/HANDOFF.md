@@ -1,5 +1,9 @@
 # Project handoff
 
+## Phase 1E · Step 11 owner verified
+
+Owner verified the isolated catalog and checkout walkthrough and authorized commit, push, remote verification and Step 12 only. Combined TC-08 remains due in Step 13. Earlier notes below are historical.
+
 ## Phase 1E · Step 10 owner verified
 
 Step 9 was owner verified and pushed at f402fa8ac6835c53193028018a5073242005d705. Live GitHub HEAD matched the clean local branch before Step 10. The owner verified Step 10 and authorized commit, push, remote verification and Step 11 only. The project UI and combined TC-08 are still open. Earlier notes below are historical.
