@@ -14,6 +14,12 @@ test('Treasury audit hides unrelated fields and preserves missing historical bal
   assert.deepEqual(auditView(event), entry);
 });
 
+test('Report filter evidence omits unrelated nested fields', () => {
+  const event = { toJSON: () => ({ targetCollection: 'reports', actionType: 'REPORT_GENERATED',
+    afterSnapshot: { filters: { mappedCategory: 'PACKAGING', vendorKey: 'supplier', privateNote: 'hidden' } } }) };
+  assert.deepEqual(auditView(event).report.filters, { mappedCategory: 'PACKAGING', vendorKey: 'supplier' });
+});
+
 test('Report audit retains its own metadata without treasury snapshots', () => {
   const event = { toJSON: () => ({ targetCollection: 'reports', beforeSnapshot: null,
     afterSnapshot: { format: 'csv', recordCount: 5, spentAmount: 500, retirementCode: 'hidden' } }) };

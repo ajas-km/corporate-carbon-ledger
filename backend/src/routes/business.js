@@ -31,11 +31,14 @@ const pagination = z.strictObject({
   limit: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int().max(100)).default(25),
   organizationId: id.optional(),
 });
+// Date-only filters include the entire UTC day. Timestamps retain their exact instant.
+const auditDate = (end = false) => z.union([z.iso.date(), z.iso.datetime({ offset: true })])
+  .transform(value => new Date(end && value.length === 10 ? value + 'T23:59:59.999Z' : value));
 const auditQuery = pagination.extend({
   actorId: id.optional(), actionType: z.string().trim().max(60).optional(),
   targetCollection: z.string().trim().max(60).optional(),
-  from: z.string().pipe(z.coerce.date()).optional(), to: z.string().pipe(z.coerce.date()).optional(),
-});
+  from: auditDate().optional(), to: auditDate(true).optional(),
+}).refine(q => !q.from || !q.to || q.from <= q.to, 'Start date must not follow end date.');
 const reissue = z.strictObject({
   confirmed: z.literal(true),
   reason: z.string().trim().min(1, 'Enter a reason for this access change.').max(500),

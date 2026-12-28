@@ -73,7 +73,7 @@ export async function settingsWalkthrough(origin, storageState, rehearsal) {
     assert.ok(await currency.isDisabled() && await page.getByLabel('Country code').isDisabled());
     assert.ok(await tax.isEnabled());
     await click('Audit history');
-    await page.getByText('REPORTING SETTINGS UPDATED').waitFor();
+    await page.getByText('REPORTING SETTINGS UPDATED', { exact: true }).waitFor();
     await page.getByText('Reason · Update upload preferences').waitFor();
     assert.equal(await page.getByText(/Outdated edit/).count(), 0);
   } finally {

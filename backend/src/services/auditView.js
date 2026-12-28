@@ -4,6 +4,8 @@ import { ruleKeys } from './mappingRules.js';
 import { factorKeys } from './factors.js';
 import { preferenceKeys } from './reportingSettings.js';
 
+const decisionKeys = ['transactionId', 'mappedCategory', 'calculationStatus', 'decisionReason'];
+const batchKeys = ['batchCode', 'reportingPeriod', 'status', 'changedRows', 'forceReclassify', 'reason'];
 const report = ['reportingPeriod', 'format', 'recordCount', 'filters'];
 const budget = ['allocatedAmount', 'spentAmount', 'remainingAmount', 'currency', 'fiscalYear'];
 const retirement = ['spentAmount', 'remainingAmount', 'availableTonnes', 'remainingFootprint'];
@@ -16,6 +18,8 @@ export const auditFields = [...new Set([
   'reason beforeSnapshot.role beforeSnapshot.status afterSnapshot.role afterSnapshot.status',
   'beforeSnapshot.mustChangePassword afterSnapshot.mustChangePassword',
   ...[...preferenceKeys, ...factorKeys, ...ruleKeys, ...projectKeys, ...policyKeys].flatMap(key => ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
+  ...[...decisionKeys, ...batchKeys, 'summary.totalRows', 'summary.needsReviewRows'].flatMap(key =>
+    ['beforeSnapshot.' + key, 'afterSnapshot.' + key]),
   ...balances.map(key => 'beforeSnapshot.' + key),
   ...new Set([...balances, ...report, ...receipt].map(key => 'afterSnapshot.' + key)),
   'afterSnapshot.projectSnapshot.projectCode',
@@ -57,7 +61,25 @@ export function auditView(event) {
     const keys = ['role', 'status'];
     return { ...entry, access: { before: pick(before, keys), after: pick(after, keys), reason } };
   }
-  if (entry.targetCollection === 'reports') return { ...entry, report: pick(after, report) };
+  if (entry.targetCollection === 'reports') {
+    const details = pick(after, report);
+    if (details.filters) details.filters = pick(details.filters, ['mappedCategory', 'vendorKey']);
+    return { ...entry, report: details };
+  }
+  if (entry.targetCollection === 'ledger_batches' && ['BATCH_UPLOADED', 'BATCH_RECALCULATED'].includes(entry.actionType)) {
+    const summary = state => ({ ...pick(state, batchKeys), ...pick(state?.summary, ['totalRows', 'needsReviewRows']) });
+    return { ...entry, batch: { before: before ? summary(before) : null, after: summary(after) } };
+  }
+  const bulk = entry.targetCollection === 'ledger_batches' && ['BULK_CATEGORIZE', 'BULK_EXCLUDE'].includes(entry.actionType);
+  const individual = entry.targetCollection === 'ledger_transactions' &&
+    ['TRANSACTION_RECLASSIFIED', 'TRANSACTION_EXCLUDED', 'TRANSACTION_DEFERRED'].includes(entry.actionType);
+  if (bulk || individual) {
+    const previous = bulk ? (Array.isArray(before) ? before : []) : [before];
+    const next = bulk ? (Array.isArray(after) ? after : []) : [after];
+    return { ...entry, decisions: next.map((item, index) => ({
+      before: pick(previous[index], decisionKeys), after: pick(item, decisionKeys),
+    })) };
+  }
   if (entry.actionType === 'OFFSET_RETIRED' && entry.targetCollection === 'offset_retirements') {
     return { ...entry, treasury: {
       kind: 'retirement', simulated: true, projectCode: after?.projectSnapshot?.projectCode,

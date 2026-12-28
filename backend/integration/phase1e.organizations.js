@@ -69,7 +69,7 @@ export async function organizationWalkthrough(origin, storageState, rehearsal) {
     await admin.getByText(email).waitFor();
     assert.equal(await button(admin, 'Create user').count(), 0);
     await click('Audit history');
-    await admin.getByText('ORGANIZATION SUSPENDED').waitFor();
+    await admin.getByText('ORGANIZATION SUSPENDED', { exact: true }).waitFor();
     await admin.getByText('Reason · Pause for review').waitFor();
     await click('Organizations');
     await admin.setViewportSize({ width: 375, height: 812 });
@@ -85,8 +85,8 @@ export async function organizationWalkthrough(origin, storageState, rehearsal) {
     await heading('Overview');
     await button(tenant, 'Administration').click();
     await button(tenant, 'Audit history').click();
-    await tenant.getByText('ORGANIZATION REACTIVATED').waitFor();
-    await tenant.getByText('ORGANIZATION SUSPENDED').waitFor();
+    await tenant.getByText('ORGANIZATION REACTIVATED', { exact: true }).waitFor();
+    await tenant.getByText('ORGANIZATION SUSPENDED', { exact: true }).waitFor();
     assert.equal(await tenant.getByText(/Cancelled pause/).count(), 0);
   } finally {
     await browser.close();

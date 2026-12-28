@@ -1,3 +1,4 @@
+import { auditWalkthrough } from './phase1e.audit.js';
 import { governanceWalkthrough } from './phase1e.governance.js';
 import { projectWalkthrough } from './phase1e.catalog.js';
 import { ruleWalkthrough } from './phase1e.mapping.js';
@@ -135,7 +136,8 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     const mapping = process.argv.includes('--preview-mapping');
     const catalogPreview = process.argv.includes('--preview-catalog');
     const governance = process.argv.includes('--preview-governance');
-    if (governance || catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
+    const auditPreview = process.argv.includes('--preview-audit');
+    if (auditPreview || governance || catalogPreview || mapping || registry || process.argv.includes('--preview-organizations')) {
       await signIn(adminEmail, password);
       await heading('Change your password');
       const replacement = 'New9' + randomUUID();
@@ -144,7 +146,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
       await fill('confirm', replacement);
       await click('Update password');
       await heading('Overview');
-      const walkthrough = governance ? governanceWalkthrough : catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
+      const walkthrough = auditPreview ? auditWalkthrough : governance ? governanceWalkthrough : catalogPreview ? projectWalkthrough : mapping ? ruleWalkthrough : registry ? factorWalkthrough : organizationWalkthrough;
       await walkthrough(origin, await page.context().storageState(), process.argv.includes('--rehearse'));
       return;
     }
@@ -602,10 +604,10 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.getByText('owner@example.org').waitFor();
     assert.equal(await page.getByText(adminEmail).count(), 0);
     await click('Audit history');
-    await page.getByText('USER REGISTERED').waitFor();
+    await page.getByText('USER REGISTERED', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Users & access' }).press('Enter');
     await page.getByText('owner@example.org').waitFor();
-    assert.equal(await page.getByText('USER REGISTERED').count(), 0);
+    assert.equal(await page.getByText('USER REGISTERED', { exact: true }).count(), 0);
     await signOut();
     await page.goto('/dashboard');
     await heading('Welcome back');
@@ -644,7 +646,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
     await page.getByText(adminEmail).waitFor();
     await fits();
     await click('Audit history');
-    await page.getByRole('region', { name: 'Audit history' }).getByText('SEED CREATED').first().waitFor();
+    await page.getByRole('region', { name: 'Audit history' }).getByText('SEED CREATED', { exact: true }).first().waitFor();
     await fits();
     await signOut();
     await signIn(adminEmail, password);
@@ -759,7 +761,7 @@ test('Phases 1A–1E · Edge → Next.js rewrite → Express → Docker replica 
         assert.equal(await page.getByRole('button', { name: 'Emission factors' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Reporting settings' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Users & access' }).count(), 0);
-        await page.getByText('USER REGISTERED').waitFor();
+        await page.getByText('USER REGISTERED', { exact: true }).waitFor();
         await fits();
       } else {
         await click('Ledger');

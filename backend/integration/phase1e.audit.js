@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { chromium } from 'playwright-core';
+
+export async function auditWalkthrough(origin, storageState, rehearsal) {
+  const browser = await chromium.launch({ channel: 'msedge', headless: rehearsal });
+  try {
+    const admin = await browser.newPage({ baseURL: origin, storageState, viewport: null });
+    const tenant = await browser.newPage({ baseURL: origin, viewport: null });
+    const button = (page, name) => page.getByRole('button', { name, exact: true });
+    const click = name => button(admin, name).click();
+    const buy = name => button(tenant, name).click();
+    await tenant.goto('/login');
+    await tenant.getByText('Create a workspace').click();
+    const values = { fullName: 'Fixture Owner', organizationName: 'Fixture Industries',
+      email: 'owner@example.org', password: 'Demo9' + randomUUID() };
+    for (const [key, value] of Object.entries(values)) await tenant.locator('input[name="' + key + '"]').fill(value);
+    await buy('Create workspace');
+    await buy('Upload file');
+    await tenant.getByLabel('Source').selectOption('sample');
+    await buy('Upload ledger');
+    await tenant.getByText('836.1695 tCO₂e', { exact: true }).waitFor();
+    await buy('Treasury');
+    await buy('Set budget');
+    await tenant.getByLabel('Allocation', { exact: true }).fill('10000');
+    await tenant.getByLabel('Fiscal year', { exact: true }).fill('FY2026-27');
+    await buy('Save budget');
+    await tenant.getByText('Budget saved.').waitFor();
+
+    // TC-08 exercises both real application paths in the same disposable database.
+    await admin.goto('/dashboard');
+    await click('Administration');
+    await click('Emission factors');
+    const code = 'EF-IN-FREIGHT-2026-V1';
+    const factorRow = admin.getByRole('article', { name: code, exact: true });
+    await button(factorRow, 'Edit availability').click();
+    await admin.getByRole('combobox', { name: 'Availability', exact: true }).selectOption('disabled');
+    await admin.getByLabel('Reason for change').fill('Review freight baseline');
+    await click('Review changes');
+    await click('Confirm changes');
+    await factorRow.getByText(/Disabled/).waitFor();
+    await buy('Preview quote for Sundarbans & Coastal Mangrove Restoration');
+    const modal = tenant.getByRole('dialog');
+    await modal.getByLabel('Reporting period').selectOption('2026-Q3');
+    await modal.getByLabel('Quantity (tCO₂e)').fill('2');
+    await buy('Calculate quote');
+    await buy('Review simulation');
+    await buy('Confirm simulated retirement');
+    await modal.getByRole('heading', { name: 'Simulated retirement receipt' }).waitFor();
+    await buy('Close receipt');
+    await buy('Administration');
+    await buy('Audit history');
+    await tenant.getByText('Simulated retirement', { exact: true }).waitFor();
+    await click('Audit history');
+    await admin.getByText('Reason · Review freight baseline').waitFor();
+
+    const path = '/api/v1/admin/audit-logs?';
+    const get = async (page, query, status = 200) => {
+      const response = await page.request.get(path + query);
+      assert.equal(response.status(), status);
+      return (await response.json()).data;
+    };
+    const identity = async page => (await (await page.request.get('/api/v1/auth/me')).json()).data;
+    const owner = await identity(tenant);
+    const system = await identity(admin);
+    const scope = 'organizationId=' + owner.organization.id;
+    const factorQuery = 'actionType=FACTOR_UPDATED';
+    const retirementQuery = 'actionType=OFFSET_RETIRED';
+    const [factor] = await get(admin, factorQuery);
+    const [retired] = await get(admin, scope + '&' + retirementQuery);
+    for (const [event, who, area] of [[factor, system, 'emission_factors'], [retired, owner, 'offset_retirements']]) {
+      assert.equal(event.actorId, who.user.id);
+      assert.equal(event.actorRole, who.user.role);
+      assert.equal(event.organizationId, who.organization.id);
+      assert.equal(event.targetCollection, area);
+      assert.match(event.targetId, /^[a-f0-9]{24}$/);
+      assert.ok(Number.isFinite(Date.parse(event.createdAt)));
+      assert.doesNotMatch(JSON.stringify(event), /beforeSnapshot|afterSnapshot|ipAddress|userAgent|passwordHash|beneficiaryName|requestDigest/);
+    }
+    assert.equal(factor.factor.before.factorCode, code);
+    assert.equal(factor.factor.before.isActive, true);
+    assert.equal(factor.factor.after.isActive, false);
+    assert.equal(retired.treasury.before.remainingAmount, 10000);
+    assert.equal(retired.treasury.after.remainingAmount, 7700);
+    assert.equal(retired.treasury.before.availableTonnes, 3200);
+    assert.equal(retired.treasury.after.availableTonnes, 3198);
+    assert.deepEqual(await get(tenant, retirementQuery), [retired]);
+    assert.deepEqual(await get(tenant, factorQuery), []);
+    assert.deepEqual(await get(admin, retirementQuery), []);
+    await get(tenant, 'organizationId=' + system.organization.id, 403);
+    await get(admin, 'from=2026-02-30', 400);
+    await get(admin, 'from=2026-04-01&to=2026-03-31', 400);
+    const date = factor.createdAt.slice(0, 10);
+    const query = factorQuery + '&from=' + date + '&to=' + date + '&actorId=' + factor.actorId + '&targetCollection=emission_factors';
+    assert.deepEqual(await get(admin, query), [factor]);
+    assert.deepEqual(await get(admin, query + '&page=2&limit=1'), []);
+    await admin.bringToFront();
+    if (!rehearsal) {
+      await Promise.all([admin, tenant].map(page => page.waitForEvent('close', { timeout: 0 })));
+      return;
+    }
+    await admin.setViewportSize({ width: 375, height: 812 });
+    await admin.getByLabel('From (UTC)').fill(date);
+    await admin.getByLabel('Through (UTC)').fill(date);
+    await admin.getByLabel('Actor ID').fill(factor.actorId);
+    await admin.getByLabel('Action type').selectOption('FACTOR_UPDATED');
+    await admin.getByLabel('Affected area').selectOption('emission_factors');
+    await click('Apply filters');
+    await admin.getByText('1 matching event', { exact: true }).waitFor();
+    await admin.getByText('Inspect event', { exact: true }).click();
+    await admin.getByText('Target · ' + factor.targetId).waitFor();
+    assert.ok(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await admin.getByLabel('Affected area').selectOption('users');
+    await click('Apply filters');
+    await admin.getByText('No matching events.').waitFor();
+    await click('Clear filters');
+    await admin.getByText('SEED CREATED', { exact: true }).first().waitFor();
+    await admin.getByText(/Organization scope/).click();
+    await admin.getByLabel('Organization ID').fill(owner.organization.id);
+    await click('Apply scope');
+    await admin.getByText('Simulated retirement', { exact: true }).click();
+    await admin.getByText(retired.targetId, { exact: true }).waitFor();
+    await admin.getByText('INR 7,700.00', { exact: true }).waitFor();
+    await click('Return to platform');
+    await admin.getByText('Reason · Review freight baseline').waitFor();
+  } finally {
+    await browser.close();
+  }
+}

@@ -569,6 +569,37 @@ test('role and tenant boundaries on the local replica set', async t => {
     await request(system, registry, 201, 'POST', { ...publication, factorCode: 'ACTIVITY',
       methodologyType: 'ACTIVITY_BASED', currencyOrUnit: 'kWh' });
   });
+  await t.test('audit inspector keeps filtered pages scoped and suppresses private snapshot fields', async () => {
+    const org = await Organization.create({ name: 'Audit fixture' });
+    const viewer = await account(org, 'AUDITOR_VIEWER');
+    const reviewer = await account(org, 'ORG_ADMIN');
+    const meta = { organizationId: org._id, actorId: reviewer.id, actorRole: 'ORG_ADMIN',
+      targetCollection: 'ledger_batches', targetId: new mongoose.Types.ObjectId().toString(), ipAddress: 'private', userAgent: 'private' };
+    const before = { transactionId: new mongoose.Types.ObjectId().toString(), mappedCategory: 'UNMAPPED', calculationStatus: 'NEEDS_REVIEW' };
+    const after = { ...before, mappedCategory: 'PACKAGING', calculationStatus: 'CALCULATED', decisionReason: 'OTHER' };
+    for (const hour of ['00:00:00.000', '23:59:59.999']) {
+      await AuditLog.create({ ...meta, actionType: 'BULK_CATEGORIZE', createdAt: new Date('2026-08-01T' + hour + 'Z'),
+        beforeSnapshot: [{ ...before, reviewNote: 'private' }], afterSnapshot: [{ ...after, reviewNote: 'private' }] });
+    }
+    await AuditLog.create({ ...meta, actionType: 'BATCH_RECALCULATED',
+      beforeSnapshot: { summary: { needsReviewRows: 1 } },
+      afterSnapshot: { actorName: 'private', changedRows: 1, reason: 'Refresh estimates',
+        summary: { needsReviewRows: 0, totalRows: 2, spendByCurrency: ['private'] } } });
+    const path = '/admin/audit-logs?';
+    const query = path + 'from=2026-08-01&to=2026-08-01&actionType=BULK_CATEGORIZE&targetCollection=ledger_batches&actorId=' + reviewer.id + '&limit=1';
+    const first = await request(viewer, query, 200);
+    const second = await request(viewer, query + '&page=2', 200);
+    assert.equal(first.meta.pagination.total, 2);
+    assert.ok(first.data[0].createdAt > second.data[0].createdAt);
+    assert.deepEqual(first.data[0].decisions, [{ before, after }]);
+    assert.deepEqual((await request(other, query, 200)).data, []);
+    await request(viewer, path + 'organizationId=' + a.id, 403);
+    const [run] = (await request(system, path + 'organizationId=' + org.id + '&actionType=BATCH_RECALCULATED', 200)).data;
+    assert.equal(run.batch.before.needsReviewRows, 1);
+    assert.equal(run.batch.after.needsReviewRows, 0);
+    assert.equal(run.batch.after.reason, 'Refresh estimates');
+    assert.doesNotMatch(JSON.stringify([run, first.data, second.data]), /private|reviewNote|beforeSnapshot|afterSnapshot/);
+  });
   await t.test('factor publication and lifecycle fail atomically when audit fails', async t => {
     t.mock.method(AuditLog.prototype, 'save', async () => { throw new Error('forced failure'); });
     const original = await EmissionFactor.findOne({ factorCode: 'TEST-CLOUD-V1' }).lean();

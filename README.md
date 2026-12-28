@@ -793,3 +793,13 @@ Keep Docker running. Run `npm --prefix backend run preview:governance` at the re
 5. Platform **Audit history** should show one PLATFORM SETTINGS UPDATED event, actor, reason and changes from 7 to 8 and 30 to 10. Close both windows to clean up.
 
 The organization administrator follows up with the sustainability reviewer on overdue rows, then escalates unresolved work to the product lead. Warnings do not change classification or send messages. The preview uses a row imported seven UTC calendar days ago. Restart the preview if the UTC date changes during the walkthrough.
+
+## Phase 1E Step 13 — Audit inspector and combined TC-08
+
+Keep Docker running. Use `npm --prefix backend run preview:audit` at the repository root. Allow setup to finish before interacting with the two Edge windows. The isolated scenario imports the sample, disables the freight factor, then simulates a two-tonne retirement in Fixture Industries. Both windows open Audit history. No additional changes are needed.
+
+1. In the platform window, find FACTOR UPDATED. Expect governed configuration, EF-IN-FREIGHT-2026-V1, Enabled → Disabled and “Review freight baseline”. Expand **Inspect event**. Check the administrator role and ID, event time, affected factor ID and audit reference.
+2. Copy the actor ID alone. Apply it with **Factor updated**, **Emission factors**, and a UTC date range covering the event. Expect one result. Set **Affected area** to **User accounts** and apply again. Expect no matches. Try a reversed date range. Clear filters and check the full list returns. Check the filters and expanded event at phone width.
+3. In Fixture Industries, expand **Simulated retirement**. Expect manual decision, organization administrator, target, timestamp, certificate, 2026-Q3, two tonnes at INR 1,150, cost INR 2,300, available budget INR 10,000 → 7,700 and inventory 3,200 → 3,198. Check **Batch uploaded** shows product processing. Filtering for **Factor updated** should return no matches. Clear filters.
+4. In the platform window filter for **Offset retired**. Expect no matches. Choose **Organizations** → **Details** for Fixture Industries → **View audit history**. Check the scope and compare the same simulated retirement and audit reference. Expand **Organization scope** and choose **Return to platform**. Confirm the factor update returns and the tenant retirement disappears.
+5. Close both original windows to clean up. All data in this preview is disposable.

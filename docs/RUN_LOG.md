@@ -531,3 +531,10 @@ Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched
 - Added platform warning settings, scoped overdue indicators, active factor date notices, platform audit evidence and controlled internal disclosure v1.0.0. Owner verified Step 12 and the isolated preview exited successfully.
 - First focused run rejected test PATCH requests missing Origin. Supplied the isolated web origin in the harness. Application origin checks unchanged. Final production test:governance and test:browser passed 1/1 each with zero skips. Focused checks include two roles, 375px, stale and invalid writes, one audit entry, inclusive dates and Overview disclosure.
 - Frontend typecheck and backend unit tests passed (53/53). Standalone test:db passed 86/86 with zero skips. Three 10,000-row uploads took 1716.6, 1436.6 and 1225.6 ms. Overview p95 was 109.3 ms for 30,022 rows. No performance threshold changes.
+
+## Phase 1E Step 13 — Audit inspector and combined TC-08
+
+- Owner verified Step 12. The preview exited cleanly. Pushed 8b264a6ab1a5157372637581714b6862bfd82843 and matched local HEAD, upstream and GitHub before Step 13.
+- Focused test:audit passed 1/1 with zero skips. The same production Edge scenario disabled the freight factor and simulated two tonnes for INR 2,300. It checked both scoped audit responses, IDs, timestamps, before/after evidence, denied scope override and mobile filters.
+- The browser regression initially matched both the action option and event text. Exact event labels resolved the ambiguity. Full test:browser passed 1/1 with zero skips. Standalone test:db passed 87/87 including UTC boundaries, paging, scope and private field checks. All three 10,000-row uploads passed in 2590.4, 2064.9 and 2079.0 ms.
+- Typecheck passed. A unit test caught missing report metadata when the action type was absent. Restored compatibility and tested the nested report filter allowlist. Final backend unit tests passed 54/54. Owner verified Step 13 and the isolated preview exited cleanly.

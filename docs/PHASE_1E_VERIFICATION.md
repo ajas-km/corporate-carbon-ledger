@@ -112,3 +112,11 @@ Owner verification [walkthrough](../README.md#phase-1e-step-12--platform-setting
 - GET and PATCH `/api/v1/admin/platform-settings` require platformSettings.manage. PATCH accepts only reviewDays, factorDays, policyVersion, confirmed true and a nonblank reason up to 500 characters. Positive whole days up to 365 are supported. Defaults 7 and 30 require no migration. Stale versions return 409. A real change commits with platform audit evidence in one transaction.
 - Active start and end dates include today and both window boundaries in UTC. Review counts use the authenticated organization and current filters across all pages. The warning begins on the import date plus the configured days, measured at UTC midnight. Reopen the queue to refresh. No automatic delivery.
 - Disclosure v1.0.0 centralizes the existing two unconditional report statements. Context-specific warnings remain conditional. Overview and platform settings show the external approval dependency. Export schema 1.3.0 is unchanged.
+
+## Step 13 · Audit inspector and combined TC-08
+
+Owner [walkthrough](../README.md#phase-1e-step-13--audit-inspector-and-combined-tc-08) passed. Standalone pp. 37–38, engineering pp. 24, 32, 34 and 50, D24, D40 and D61-B.
+
+- Audit history accepts an inclusive UTC event date range, actor ID, action type and affected area. ISO timestamps with offsets retain exact instants. Applied filters survive pagination. A new organization scope resets the directory. System administrators explicitly select one organization. Organization administrators and auditors remain in their own scope.
+- Expand event evidence for the actor, target and audit reference. Batch summaries show processing outcomes. Individual and bulk decisions expose recorded categories, calculation states and reason codes without free-text reviewer notes. Reports retain only known filter fields. No business export changes.
+- The focused production Edge rehearsal exercises factor availability and retirement through the UI, then reads both via GET /api/v1/admin/audit-logs in their authorized scopes. It checks identity, timestamps, targets, snapshots, denied scope overrides, invalid dates, filter combinations, empty results, scope changes and 375px layout. This is the combined TC-08 check. Full local acceptance remains Step 14.

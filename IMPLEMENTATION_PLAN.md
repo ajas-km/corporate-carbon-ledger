@@ -180,7 +180,7 @@ Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separ
 10. Offset project administration API — owner verified.
 11. Offset project UI and checkout regression — owner verified.
 12. Platform configuration and governance indicators — owner verified.
-13. Audit inspector and combined TC-08 evidence.
+13. Audit inspector and combined TC-08 evidence — owner verified.
 14. Full local acceptance, traceability, demonstration and setup rehearsal.
 
 Remaining exit requirements

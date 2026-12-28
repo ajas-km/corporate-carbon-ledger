@@ -1,3 +1,4 @@
+import { AuditFilters, AuditEvidenceView, type AuditEvidence } from './AuditInspector';
 import PlatformSettings, { PolicyChanges, type PolicyEvidence } from './PlatformSettings';
 import ProjectAdmin, { ProjectChanges, type ProjectEvidence } from './ProjectAdmin';
 import MappingRules, { RuleChanges, type RuleEvidence } from './MappingRules';
@@ -14,7 +15,7 @@ import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
 import Ledger, { Review, PendingCount } from './Ledger';
 
-type Event = {
+type Event = AuditEvidence & {
   actorId: string; actorRole: string;
   targetId: string;
   access?: { before: Partial<Member>; after: Partial<Member>; reason?: string };
@@ -80,6 +81,8 @@ function Administration({ sections, identity, updateBasis, batches }: { batches:
 
 function Directory({ section, identity, tenant }: { section: DirectoryOption; identity: Identity; tenant: string }) {
   const { resource, label } = section;
+  const [filters, setFilters] = useState('');
+  const [total, setTotal] = useState(0);
   const scope = tenant ? '&organizationId=' + tenant : '';
   const [revision, refresh] = useState(0);
   const [notice, setNotice] = useState('');
@@ -98,12 +101,13 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
     setRows(undefined);
     setError('');
     Promise.all([
-      api<(Member | Event)[]>('admin/' + resource + '?page=' + page + scope, undefined, controller.signal),
+      api<(Member | Event)[]>('admin/' + resource + '?page=' + page + scope + (filters ? '&' + filters : ''), undefined, controller.signal),
       tenant ? api<OrganizationDetail>('admin/organizations/' + tenant, undefined, controller.signal) : undefined,
     ]).then(([result, details]) => {
         if (controller.signal.aborted) return;
         setTarget(details?.data);
         setRows(result.data);
+        setTotal(result.meta.pagination?.total ?? 0);
         setPages(result.meta.pagination?.totalPages || 0);
       }).catch(err => {
         if (controller.signal.aborted) return;
@@ -111,8 +115,14 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
         else setError(message(err));
       });
     return () => controller.abort();
-  }, [resource, page, scope, revision]);
+  }, [resource, page, scope, revision, filters]);
   return <section className="panel" aria-label={label}>
+    {resource === 'audit-logs' && <>
+      <AuditFilters scope={tenant ? (target?.name ?? 'Selected organization') + ' · ' + tenant :
+        (identity.user.role === 'SYSTEM_ADMIN' ? 'Platform · ' : '') + identity.organization.name}
+        apply={query => { setFilters(query); setPage(1); refresh(v => v + 1); }}/>
+      {rows && <p role="status">{total} matching {total === 1 ? 'event' : 'events'}</p>}
+    </>}
     {target && <p>{target.name} · {target.status}{!editable && ' · Read-only'}</p>}
     {resource === 'users' && <div className="record">
       <b>{tenant ? 'Organization ' + tenant : identity.organization.name}</b>
@@ -121,7 +131,7 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
         refresh={() => { setPage(1); refreshMembers(); }}/>}
     </div>}
     {notice && <p role="status">{notice}</p>}
-    {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? 'No records yet.' :
+    {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {label.toLowerCase()}…</p> : !rows.length ? (filters ? 'No matching events.' : 'No records yet.') :
       rows.map(row => 'email' in row ? <div key={row.id} className="record">
         <div><b>{row.fullName}{row.id === identity.user.id && ' (you)'}</b><small>{row.email}</small>
           <small>Last login · {row.lastLoginAt ? new Date(row.lastLoginAt).toLocaleString() : 'Never'}</small>
@@ -137,9 +147,9 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
               setRows(current => current?.map(item => item === row ? updated : item));
               setNotice('Access updated for ' + updated.fullName + '.');
             }}/>}
-      </div> : row.treasury ? <TreasuryAudit key={row._id} change={row.treasury} id={row._id}
+      </div> : row.treasury ? <TreasuryAudit target={row.targetId} key={row._id} change={row.treasury} id={row._id}
         actor={row.actorId} role={roles[row.actorRole] ?? row.actorRole} date={row.createdAt}/> : <div key={row._id} className="record">
-        <div><b>{row.actionType.replaceAll('_', ' ')}</b><small>{row.targetCollection.replaceAll('_', ' ')}</small>
+        <div><b>{row.actionType.replaceAll('_', ' ')}</b><AuditEvidenceView event={row} role={roles[row.actorRole] ?? row.actorRole}/>
           {row.provisioning && <>
             <small>Account {row.targetId} · Issued by {roles[row.actorRole]} ({row.actorId})</small>
             <small>{roles[row.provisioning.role]} · Password change required at issuance</small>
@@ -185,9 +195,9 @@ function Directory({ section, identity, tenant }: { section: DirectoryOption; id
               row.report.format.toUpperCase(), row.report.recordCount + ' transactions'].filter(Boolean).join(' · ')}</small>
             <small>{row.actorRole} · {row.actorId}</small>
           </>}</div>
-        <time>{new Date(row.createdAt).toLocaleString()}</time>
+        <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString()}</time>
       </div>)}
-    {pages > 1 && <div className="record">
+    {rows && pages > 1 && <div className="record">
       <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
       {page} / {pages}
       <button disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>

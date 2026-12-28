@@ -1,6 +1,6 @@
 # Phase 1 verification matrix
 
-[Phase 1E Step 1](PHASE_1E_VERIFICATION.md) provides partial PR-UX-01/02, PR-ACC-02/03, PR-SEC-07 and FR-OAD-04 evidence for permission-based navigation and scoped directory reads. Owner verified Step 1. Full administration acceptance remains open. TC-14 passed Step 8 automated and owner checks. Combined TC-08 is due in Step 13.
+[Phase 1E Step 1](PHASE_1E_VERIFICATION.md) provides partial PR-UX-01/02, PR-ACC-02/03, PR-SEC-07 and FR-OAD-04 evidence for permission-based navigation and scoped directory reads. Owner verified Step 1. Full administration acceptance remains open. TC-14 passed Step 8 automated and owner checks. Combined TC-08 passed the Step 13 automated rehearsal and owner verification.
 
 [Phase 1B PR #2](https://github.com/ajas-km/corporate-carbon-ledger/pull/2) was squash-merged into main at `35d6894` on 2026-12-22 with owner approval. TC-11 passed for individual decisions. TC-18 export passed in Phase 1C Step 9. TC-14 creation and runtime are covered by the Phase 1E Step 8 API checks.
 
@@ -94,7 +94,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S14 | FR-ADM-02 | P1 | 1E | Edit scoped category and exclusion rules → validate patterns and priority | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
 | S14 | FR-ADM-03 | P1 | 1E | Change simulated catalog as system admin → eligible listings update | [Step 10 project API](PHASE_1E_VERIFICATION.md), owner verified, [Step 11 UI and checkout](PHASE_1E_VERIFICATION.md) owner verified |
 | S14 | FR-ADM-04 | P0 | 1E | Create and change user roles → enforce tenant and last-admin limits | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
-| S14 | FR-ADM-05 | P1 | 1E | Inspect change history → scoped immutable events show before and after | Pending |
+| S14 | FR-ADM-05 | P1 | 1E | Inspect change history → scoped immutable events show before and after | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
 
 ## Role and workflow stories
 
@@ -247,21 +247,21 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S37 | FR-SAD-01 | P0 | 1E | Manage organizations and users → platform-only access with audit | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-02 | P0 | 1E | Edit global factor metadata → governed availability and history | [Step 6 API](PHASE_1E_VERIFICATION.md), owner verified, [Step 7 UI](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-03 | P0 | 1E | Change global rules and catalog → tenant roles cannot override platform settings | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified, [Step 10 project API](PHASE_1E_VERIFICATION.md) owner verified, [Step 11 UI and checkout](PHASE_1E_VERIFICATION.md) owner verified |
-| S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | Pending |
+| S37 | FR-SAD-04 | P0 | 1E | Investigate platform event → authorized cross-tenant audit access | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-05 | P0 | 1E | Change platform setting → controlled and recorded | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 | S37 | FR-SAD-06 | P1 | 1E | Suspend organization → block access and retain history | [Step 4 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S37 | FR-SAD-07 | P1 | 1E | Inspect expiring settings → identify items due for review | [Step 12](PHASE_1E_VERIFICATION.md) owner verified |
 | S38 | FR-OAD-01 | P0 | 1E | Attempt global role grant as org admin → denied | [Steps 2–3 access and provisioning](PHASE_1E_VERIFICATION.md), Step 3 owner verified |
 | S38 | FR-OAD-02 | P0 | 1E | Edit reporting settings → changes restricted to own organization | [Step 5 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S38 | FR-OAD-03 | P0 | 1E | Edit local rule → other tenants unaffected | [Step 8 rule API](PHASE_1E_VERIFICATION.md), owner verified. Step 9 UI owner verified |
-| S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | Pending |
+| S38 | FR-OAD-04 | P0 | 1E | Inspect organization audit → no foreign records | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
 | S38 | FR-OAD-05 | P0 | 1E | Demote last active org admin → no change | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S38 | FR-OAD-06 | P1 | 1C | View tenant quality indicators → backlog matches review queue | Step 5 API owner verified. Step 6 dashboard owner verified |
-| S38 | FR-AUD-01 | P0 | 1E | Perform material actions → identify actor, target and changes | Pending |
-| S38 | FR-AUD-02 | P0 | 1E | Inspect event → readable description of impact | Pending |
-| S38 | FR-AUD-03 | P0 | 1E | Inspect routine audit → mask unnecessary sensitive values | Pending |
-| S38 | FR-AUD-04 | P1 | 1E | Filter by period, actor, action and target → matching events only | Pending |
-| S38 | FR-AUD-05 | P1 | 1E | Compare manual, configuration and automated actions → provenance distinguishable | Pending |
+| S38 | FR-AUD-01 | P0 | 1E | Perform material actions → identify actor, target and changes | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
+| S38 | FR-AUD-02 | P0 | 1E | Inspect event → readable description of impact | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
+| S38 | FR-AUD-03 | P0 | 1E | Inspect routine audit → mask unnecessary sensitive values | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
+| S38 | FR-AUD-04 | P1 | 1E | Filter by period, actor, action and target → matching events only | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
+| S38 | FR-AUD-05 | P1 | 1E | Compare manual, configuration and automated actions → provenance distinguishable | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
 
 ## Business rules
 
@@ -310,7 +310,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S45 | PR-SEC-03 | P0 | 1A | Sign out → clear session and show confirmation | Pending |
 | S45 | PR-SEC-04 | P0 | 1A | Disable account → clear access notice | Pending |
 | S45 | PR-SEC-05 | P0 | 1A | Inspect lists and errors → minimize sensitive fields | Pending |
-| S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | [Access and credential events](PHASE_1E_VERIFICATION.md), full audit review pending |
+| S46 | PR-SEC-06 | P0 | 1E | Inspect governance history → material access events recorded | [Access and credential events](PHASE_1E_VERIFICATION.md), Step 13 inspector owner verified |
 | S46 | PR-SEC-07 | P1 | 1E | Review memberships → roles and active status visible | [Step 2 automated and owner verified](PHASE_1E_VERIFICATION.md) |
 | S46 | PR-SEC-08 | P1 | 1C | Export sensitive scope → show privacy warning before download | Step 9 implemented and owner verified |
 | S46 | PR-CMP-01 | P0 | 1C | Inspect estimates → no automatic assurance claim | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
@@ -332,7 +332,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | E50 | TC-05 | - | 1D | Exceed inventory or funds → neither changes | Step 7 isolated API tests passed. Owner verified. |
 | E50 | TC-06 | - | 1D | Retire valid quantity → stock, budget, receipt and audit commit together with unchanged gross | Step 7 isolated API tests passed. Owner verified. |
 | E50 | TC-07 | - | 1C | Query overview after retirement → gross, retired and remaining reconcile | Step 9 API execution passed with 420.5 gross, 100 retired, 320.5 remaining and INR 1,385,000 left. Owner verified |
-| E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | Pending |
+| E50 | TC-08 | - | 1E | Update factor and retire → both events have actor and snapshots | [Step 13](PHASE_1E_VERIFICATION.md) owner verified |
 | E50 | TC-09 | - | 1C | Request foreign batch or row → 404 without disclosure | [Passed at Step 5](RUN_LOG.md#step-5-role-based-access-control) |
 | E50 | TC-10 | - | 1B | Replay CSV → all duplicates. Repeat row twice within fresh file → two distinct calculations | [Step 6 passed](RUN_LOG.md#step-6-calculation-and-persistence) |
 | E50 | TC-11 | - | 1B | Categorize −5000 → reject. Exclude → permitted | Passed individual categorization rejection and exclusion. Bulk categorization rejection and exclusion passed in Step 3 |
@@ -366,7 +366,7 @@ Engineering pages 27–30 and standalone page 37, D43–D45 and D47. The quote s
 
 ## Phase 1D correction 1D-R2
 
-Standalone pages 27 and 37, PR-RPT-04 and FR-TRS-05. Authorized readers can expand simulated budget and retirement events to compare recorded balances and identify the actor, time and references. The API selects event-specific fields. Tests cover missing historical evidence, scoped access and mobile presentation. Engineering page 50 TC-08 still requires the Phase 1E factor update scenario.
+Standalone pages 27 and 37, PR-RPT-04 and FR-TRS-05. Authorized readers can expand simulated budget and retirement events to compare recorded balances and identify the actor, time and references. The API selects event-specific fields. Tests cover missing historical evidence, scoped access and mobile presentation. Engineering page 50 TC-08 now has combined Step 13 evidence.
 
 ## Phase 1D correction 1D-R3
 
