@@ -1,3 +1,4 @@
+import { AuditTime, provenance } from './AuditInspector';
 import { formatTonnes } from './emissions';
 import styles from './TreasuryAudit.module.css';
 
@@ -16,7 +17,8 @@ const tonnes = (n?: number) => n == null ? missing : formatTonnes(n, 9) + ' tCO�
 const money = (n?: number, currency?: string) => n == null ? missing :
   [currency, n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })].filter(Boolean).join(' ');
 
-export default function TreasuryAudit({ change, id, actor, role, date }: {
+export default function TreasuryAudit({ change, id, actor, role, date, target }: {
+  target: string;
   change: TreasuryChange; id: string; actor: string; role: string; date: string;
 }) {
   const retired = change.kind === 'retirement';
@@ -35,11 +37,13 @@ export default function TreasuryAudit({ change, id, actor, role, date }: {
     <summary>
       <strong>{retired ? 'Simulated retirement' : 'Simulated budget update'}</strong>
       <small>{retired ? change.retirementCode : after.fiscalYear} · {role}</small>
-      <time dateTime={date}>{new Date(date).toLocaleString()}</time>
+      <AuditTime date={date}/>
     </summary>
     <div className={styles.body}>
       <p>Simulation only. No real payment or registry retirement.</p>
       <dl>
+        <dt>Origin</dt><dd>{provenance(retired ? 'OFFSET_RETIRED' : 'BUDGET_UPDATED')}</dd>
+        <dt>Target</dt><dd>{target}</dd>
         <dt>Actor</dt><dd>{role} · {actor}</dd>
         <dt>Audit reference</dt><dd>{id}</dd>
         {retired && <>

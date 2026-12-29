@@ -1,5 +1,67 @@
 # Project handoff
 
+## Phase 1E · Draft PR #7 review
+
+The owner verified Corrections 1–6 and confirmed that `test:mapping` and all 25 engineering cases passed in clean acceptance. See [Correction 6](PHASE_1E_VERIFICATION.md#correction-6). Authorization covers the Correction 6 commit and push only. Verify the feature branch and PR head, then stop. Keep PR #7 in draft and unmerged. Earlier checkpoint instructions are historical.
+
+## Phase 1E · All 14 checkpoints owner verified
+
+The owner confirmed [Step 14 local acceptance](LOCAL_ACCEPTANCE.md) and authorized the final checkpoint commit, push, remote verification and draft PR against main. Stop for review. No merge or deployment authorized. See the [run log](RUN_LOG.md#phase-1e-step-14--local-acceptance) and [remaining production work](PRODUCTION_UPGRADES.md). Earlier notes are historical.
+
+## Phase 1E · Step 13 owner verified
+
+Owner verified the audit inspector and combined TC-08 and authorized commit, push, remote verification and Step 14 only. Earlier notes below are historical.
+
+## Phase 1E · Step 12 owner verified
+
+Owner verified the isolated governance walkthrough and authorized commit, push, remote verification and Step 13 only. Earlier notes below are historical.
+
+## Phase 1E · Step 11 owner verified
+
+Owner verified the isolated catalog and checkout walkthrough and authorized commit, push, remote verification and Step 12 only. Combined TC-08 remains due in Step 13. Earlier notes below are historical.
+
+## Phase 1E · Step 10 owner verified
+
+Step 9 was owner verified and pushed at f402fa8ac6835c53193028018a5073242005d705. Live GitHub HEAD matched the clean local branch before Step 10. The owner verified Step 10 and authorized commit, push, remote verification and Step 11 only. The project UI and combined TC-08 are still open. Earlier notes below are historical.
+
+## Phase 1E · Step 9 owner verified
+
+The owner verified Step 8. GitHub matched the clean local feature branch at ee51ba0062f889c462a1e2af506aca190bf12d05 before Step 9 started. The owner verified Step 9 and authorized commit, push, remote verification and Step 10 only. Combined TC-08 remains due in Step 13. Earlier notes below are historical.
+
+## Phase 1E · Step 8 owner verified
+
+The owner verified Step 7. The push to feat/phase-1e-admin-acceptance was verified against GitHub at 33ed9a5e8eab0406c6437b2a5d7c8cf0e6aeec6b before Step 8. The owner verified Step 8 and authorized commit, push, remote verification and Step 9 only. Combined TC-08 is still due in Step 13. Earlier checkpoint notes below are historical.
+
+## Phase 1E · Step 7 owner verified
+
+Step 6 was owner verified and pushed at 02f8e8f0fde084f6ec7fc1cd4967e61a4bf27387. Live GitHub HEAD matched before Step 7 began. The owner verified Step 7 and authorized commit, push, remote verification and Step 8 only. TC-14 and combined TC-08 remain open. The sections below are historical.
+
+## Phase 1E · Step 6 owner verified
+
+Step 5 was owner verified and pushed to feat/phase-1e-admin-acceptance at 0ec07598f79bd924f211f39cdd7a2d57a4fc29b9. The live remote matched local HEAD before Step 6 began. The owner verified Step 6 and authorized commit, push, remote verification and Step 7 only. Combined TC-08 remains open. Earlier notes below are historical.
+
+## Phase 1E · Step 5 owner verified
+
+Steps 1–5 passed owner verification. Step 4 was pushed at 92f5a08. The owner authorized Step 5 commit and push, remote verification and then Step 6 only.
+
+Use [the isolated settings walkthrough](../README.md#phase-1e-step-5--reporting-settings). D54-B and D60-B govern own-organization defaults, profile metadata, locking and confirmation. See the [verification record](PHASE_1E_VERIFICATION.md). No factor changes, recalculation or new reporting schema. Earlier notes below are historical.
+
+## Phase 1E · Step 4 owner verified
+
+The owner verified Steps 1–4 and authorized Step 4 commit and push followed by Step 5 only. D1–D64 are approved. Preserve regular demo data, credentials and other worktrees. See the [verification record](PHASE_1E_VERIFICATION.md) and [run log](RUN_LOG.md). TC-14 creation and combined TC-08 remain open for Steps 8 and 13. Earlier checkpoint instructions below are historical.
+
+## Phase 1E · Step 3 owner verified
+
+Step 2 commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` matched the remote Phase 1E branch. Step 3 was manually verified on `feat/phase-1e-admin-acceptance`. Use the README Step 3 walkthrough and `npm --prefix backend run preview:provision` with disposable accounts. Never put credentials in the handoff. Owner authorized Step 3 commit and push followed by Step 4 only. TC-14 and TC-08 remain open.
+
+## Phase 1E · Step 2 owner verified
+
+Step 1 pushed and verified on origin at `28eb2fc1dc0513c956fd2c7da740d476c3566eed`. Step 2 was manually verified on `feat/phase-1e-admin-acceptance`. The access editor and styles are included in the Step 2 commit. Use the README Step 2 walkthrough with `npm --prefix backend run preview:access`. Owner authorized Step 2 commit and push followed by Step 3 only. No regular demo changes.
+
+## Phase 1E · Step 1 owner verified
+
+GitHub confirmed PR #6 squash-merged at `e2eae6c0430372270344258b10f8203a84271c77`, tree identical to `7c701a4`. Local and remote main matched before branching. The owner approved D50-B through D64-B and the 14-step plan. Owner verified Step 1 and authorized its commit and push, then Step 2 only on `feat/phase-1e-admin-acceptance`, including the new [verification record](PHASE_1E_VERIFICATION.md). Use the README preview. Stop after Step 2 for owner verification. TC-14 and TC-08 remain open. Earlier pause instructions below are historical.
+
 ## Phase 1D · all four corrections owner verified
 
 All ten original checkpoints passed owner verification. [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) was opened from `feat/phase-1d-green-treasury` at `c0ae989`. The owner approved four corrections, one at a time. 1D-R1 was owner verified and pushed at `1ad9119`. 1D-R2 was owner verified and pushed at `aa8ea16`. 1D-R3 was owner verified and pushed at `363338b`. The owner verified 1D-R4 and authorized commit, push and a second review. See the README two-tab walkthrough and [verification record](PHASE_1D_VERIFICATION.md). R4 was pushed at `0ace2e0`. The owner approved the two follow-ups. The PR description is updated. The owner verified the refresh fix and approved a squash merge into main. Check the linked PR for the final merge SHA. Verify the merged tree against the preserved feature tip. Stop before Phase 1E until the owner explicitly approves it. Preserve demo data and use disposable databases.

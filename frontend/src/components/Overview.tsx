@@ -25,7 +25,7 @@ export type OverviewData = {
   greenTreasury: null | {
     currency: string; fiscalYear: string | null; allocatedBudget: number; spentBudget: number; remainingBudget: number;
   };
-  methodology: { limitation: string };
+  methodology: { limitation: string; disclosureVersion: string; approval: string };
 };
 export type Destination = 'sample' | 'file' | 'transactions' | 'review' | 'batches';
 type Props = {
@@ -164,6 +164,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
           <p>tCO₂e means tonnes of carbon dioxide equivalent. Spend coverage is the percentage of eligible spend
             included in the estimate, measured separately for each currency.</p>
           <p>Cleaned spend × illustrative emission factors. {data.methodology.limitation} Simulated retirements leave gross emissions unchanged.</p>
+          {data.methodology.approval && <p>Disclosure v{data.methodology.disclosureVersion} · {data.methodology.approval}</p>}
         </aside>
       </>}
   </div>;

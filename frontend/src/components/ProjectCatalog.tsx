@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import styles from './ProjectCatalog.module.css';
 
-const registries: Record<string, string> = {
+export const registries: Record<string, string> = {
   VERRA_VCS: 'Verra VCS', GOLD_STANDARD: 'Gold Standard', ACR: 'ACR',
   CAR: 'CAR', PURO_EARTH: 'Puro.earth', SIMULATED_VERIFIED: 'Simulated registry',
 };
-const types: Record<string, string> = {
+export const types: Record<string, string> = {
   REFORESTATION_NATURE: 'Reforestation and nature', CLEAN_ENERGY: 'Clean energy',
   METHANE_CAPTURE: 'Methane capture', CLEAN_COOKSTOVES: 'Clean cookstoves', TECH_REMOVAL: 'Technology removal',
 };

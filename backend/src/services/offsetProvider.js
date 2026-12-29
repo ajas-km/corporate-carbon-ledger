@@ -1,3 +1,4 @@
+import { listLocalProjects, saveLocalProject } from './projectAdmin.js';
 import { ApiError } from '../middleware/http.js';
 import { z } from 'zod';
 import { OffsetProject } from '../models/index.js';
@@ -13,6 +14,14 @@ export const projectFilters = z.strictObject({
 const eligible = { isActive: true, verificationStatus: 'VERIFIED', providerSource: 'SEED_CATALOG' };
 
 class MockCatalogProvider {
+  listAdminProjects(query) {
+    return listLocalProjects(query);
+  }
+
+  saveProject(actor, version, input, id) {
+    return saveLocalProject(actor, version, input, id);
+  }
+
   async getProject(id, session, executing) {
     const project = await OffsetProject.findOne({ _id: id, providerSource: eligible.providerSource })
       .select('projectCode name registry projectType country region vintageYear currency pricePerTonne availableTonnes isActive verificationStatus')
@@ -28,7 +37,7 @@ class MockCatalogProvider {
     const result = await OffsetProject.updateOne({
       ...eligible, _id: project._id, pricePerTonne: quote.pricePerTonne, currency: quote.currency,
       availableTonnes: { $eq: quote.availableTonnes, $gte: quote.tonnesToRetire },
-    }, { $set: { availableTonnes: quote.availableTonnesAfter } }, { session, runValidators: true });
+    }, { $set: { availableTonnes: quote.availableTonnesAfter }, $inc: { projectVersion: 1 } }, { session, runValidators: true });
     if (result.modifiedCount !== 1) throw new ApiError(409, 'STALE_QUOTE', 'Refresh the project quote.');
   }
 
@@ -56,6 +65,14 @@ class MockCatalogProvider {
 export class OffsetProviderService {
   constructor(provider) {
     this.provider = provider;
+  }
+
+  listAdminProjects(query) {
+    return this.provider.listAdminProjects(query);
+  }
+
+  saveProject(actor, version, input, id) {
+    return this.provider.saveProject(actor, version, input, id);
   }
 
   getProject(id, session, executing = false) {

@@ -4,6 +4,8 @@ import { amount, categories, choice, currency, exclusions, optionalText, period,
 const snapshot = new Schema({
   factorId: reference('EmissionFactor'),
   factorCode: text,
+  effectiveFrom: Date,
+  effectiveTo: Date,
   version: text,
   valueKgCo2ePerUnit: amount,
   unit: text,
@@ -19,7 +21,8 @@ const schema = new Schema({
   rowNumber: { type: Number, min: 1, max: 25000 },
   classification: {
     type: new Schema({
-      outcome: choice(['MATCHED', 'BELOW_THRESHOLD', 'NO_MATCH']),
+      outcome: choice(['MATCHED', 'BELOW_THRESHOLD', 'NO_MATCH', 'EXCLUDED']),
+      ruleVersion: { type: Number, min: 0 }, scope: String, targetCategory: String,
       ruleId: reference('CategoryMappingRule', false), ruleName: String, priority: Number,
       score: Number, field: String, patternType: String,
     }, { _id: false }),

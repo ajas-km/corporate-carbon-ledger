@@ -434,3 +434,147 @@ Owner verified 1D-R3. The remote feature branch matched 363338b. Added six produ
 ## Phase 1D post-review refresh
 
 Owner verified R4 at 0ace2e0. Updated draft PR #6 description and verified its head and draft status. Closing a rejected confirmation now refreshes Treasury, including after recalculation. TypeScript and the production Edge suite passed. Tested Cancel after an allocation change and Escape after a footprint correction. The owner verified the refresh fix and authorized commit, push and squash merge of PR #6. Phase 1E awaits separate approval.
+
+## Phase 1E Step 1 — Administration navigation and permissions
+
+Verified remote main and local main at e2eae6c, then created feat/phase-1e-admin-acceptance. Owner approved D50–D64 and Step 1 only. Read installed Next.js client boundary and CSS guidance. Reused the scoped Team and Audit history views under Administration and added permission definitions for later resources.
+
+- `npm --prefix backend test` passed 53/53.
+- `node --test backend/integration/access.test.js` passed 14/14 including the five-role directory matrix on a disposable replica-set database.
+- `npm --prefix frontend run typecheck` passed.
+- `npm --prefix backend run test:browser` passed 1/1 including isolated production build, Next.js proxy, Edge desktop/mobile, reporting and Treasury regression.
+- `npm --prefix backend run preview:admin -- --rehearse` passed 1/1 after adding the headless walkthrough check. All five preview sessions opened with the expected role. No regular demo data or credentials changed.
+
+[Verification](PHASE_1E_VERIFICATION.md) passed owner walkthrough. Owner authorized Step 1 commit and push followed by Step 2 only.
+
+## Phase 1E Step 2 — Existing user access
+
+Owner verified Step 1. Commit `28eb2fc1dc0513c956fd2c7da740d476c3566eed` matched GitHub after push. Only Step 2 authorized. Read the installed Next.js client and CSS Modules guidance. Added scoped edit controls, confirmation and rationale, seed-only elevation protection, version checks and safe access audit evidence. No migration or regular demo writes.
+
+- Targeted replica-set access suite 16/16. Full `npm --prefix backend run test:db` passed 64/64 with zero skips on disposable databases. Three 10,000-row ingestion runs took 2271.7, 1292.5 and 2196.8 ms. Overview p95 was 103.3 ms for 30,022 rows.
+- `npm --prefix backend test` passed 53/53. `npm --prefix frontend run typecheck` passed.
+- Initial Edge run timed out on exact label matching. Used the named combobox and mounted dialog contents only while open. The next run found the single-page browser context could not create a second page. Used a separate context with the same disposable session. Final `npm --prefix backend run test:browser` passed 1/1 including isolated production build, five roles, access changes, operational and Treasury regression.
+- `npm --prefix backend run preview:access -- --rehearse` passed 1/1 for both isolated administrator sessions. Owner verification is separate.
+
+[Step 2 verification](PHASE_1E_VERIFICATION.md) passed owner review. Owner authorized commit, push and Step 3 only.
+
+## Phase 1E Step 3 — Employee provisioning and reissue
+
+Owner verified Step 2. Commit `07362bfb1a731b0ae40bca7c6e778577e86ac042` pushed and verified against the remote feature tip. Step 3 only authorized. Reviewed the installed Next.js client directive and CSS Modules guidance. Implemented scoped user creation and confirmed credential reissue, one-time handoff, safe audit presentation and separate preview sessions.
+
+- `npm --prefix backend test` passed 53/53. First database run reused an invalidated analyst session and received 401. Used a fresh active analyst for the 403 permission check. Rerun of `npm --prefix backend run test:db` passed 67/67 without skips. Three 10,000-row uploads under 5 s, median 988.6 ms. Overview p95 84.3 ms on 30,022 rows.
+- `npm --prefix frontend run typecheck` passed. `npm --prefix backend run test:provision` and `npm --prefix backend run test:browser` each passed 1/1 with isolated production builds and Edge. No regular demo records or credentials changed.
+- Owner verified Step 3 and authorized commit, push and Step 4 only.
+
+## Phase 1E Step 4 — Organization management and suspension
+
+Owner verified Step 3. Local and remote feature tips matched at `59921265ad06e3220ed9540d637234c6c18e983b`. Only Step 4 authorized. Reviewed installed Next.js client and CSS guidance. Added system-only directory, membership overview, scoped investigation links, confirmed versioned suspension/reactivation, audit evidence, session invalidation and transaction-time access checks. Existing organizations require no bulk migration.
+
+- `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 70/70 without skips on disposable databases. Three 10,000-row ingestion runs took 1145.8, 997.5 and 1031.4 ms. Overview p95 was 76.3 ms for 30,022 rows.
+- `npm --prefix frontend run typecheck`, `npm --prefix backend run test:organizations` and `npm --prefix backend run test:browser` passed. Both Edge runs used isolated production builds. `node scripts/check-health.mjs` connected directly and through Next.js.
+- Owner verified Step 4 and authorized commit, push and Step 5 only. No regular demo records or credentials changed.
+
+## Phase 1E Step 5 — Organization reporting preferences
+
+Owner verified Step 4. Commit `92f5a085990e92f7da1dbab06a25ac607ac1c3f9` matched the remote feature branch. Only Step 5 authorized. Read the installed Next.js client and CSS guidance. Implemented own-organization GET/PATCH, audit evidence, reporting basis locks, confirmation and isolated preview.
+
+- `npm --prefix backend test` passed 53/53. `npm --prefix backend run test:db` passed 74/74, zero skips. Three 10,000-row runs took 3158.8, 1900.7 and 1861.5 ms. Overview p95 was 187.2 ms for 30,022 rows.
+- `npm --prefix frontend run typecheck` and `npm --prefix backend run test:browser` passed. The focused Edge test first waited for an explicit option value where the browser used option text. Reading the labeled control immediately after reload could still read the old draft. Waited for the server response and checked both its saved value and the rendered selection. Final `npm --prefix backend run test:settings` passed 1/1. Both browser suites used isolated production builds.
+- No regular demo records or credentials changed. Owner confirmed Step 5 works as expected and authorized commit, push, remote verification and Step 6 only.
+
+## Phase 1E Step 6 — Emission factor API
+
+- Owner verified Step 5. Committed and pushed 0ec07598f79bd924f211f39cdd7a2d57a4fc29b9. GitHub and local HEAD matched before Step 6. Relevant original S14/18/24/34/35/37/40 and E10/20/23/50/51 text matched local extracts after whitespace normalization.
+- Backend unit tests passed 53/53. The first access check reused an invalidated session. Fresh role accounts now exercise authorization. TC-20 initially sent a full timestamp after moving from direct insertion to HTTP. The fixture now sends a calendar date. Final replica-set suite passed 77/77 with zero skips. Ingestion of 10,000 rows took 1338.4, 1239.6 and 1294.7 ms (median 1294.7 ms). Overview p95 was 110.6 ms for 30,022 rows.
+- Both disposable preview runs passed with 0.35 and 0.50. Observed 42 kg CO2e before start, during deactivation and after expiry, and 35 or 50 kg CO2e on the inclusive boundary. Both saved rows stayed unchanged. Direct and proxied health connected. No frontend changes or browser suite in this API checkpoint.
+- Owner verified Step 6 and authorized commit, push, remote verification and Step 7 only.
+
+## Phase 1E Step 7 — Factor administration UI
+
+- Owner verified Step 6. Committed and pushed 02f8e8f0fde084f6ec7fc1cd4967e61a4bf27387. Live GitHub HEAD matched the clean local branch before Step 7.
+- Frontend typecheck passed. The focused production Edge check initially timed out matching a nested select label. The corrected test uses the accessible combobox role and name. Final test:registry passed 1/1 with no skips. Two isolated sessions covered read-only access, draft cancellation, decimal precision, publication, filtering, stale edits, availability changes, 375px layout and platform audit evidence.
+- Full production test:browser passed 1/1 with no skips including the existing five-role regression checks. Both runs used disposable databases. Direct and proxied health connected. No backend API changes. Unit and replica-set suites were last run at Step 6.
+- Owner verified Step 7 and authorized commit, push, remote verification and Step 8 only.
+
+## Phase 1E Step 8 — Mapping rule API and TC-14
+
+- Owner verified Step 7. Committed and pushed 33ed9a5e8eab0406c6437b2a5d7c8cf0e6aeec6b. GitHub matched local HEAD before Step 8. S14/18/34/37/38 and E9/10/13/21/23/31/38/39/50/55 matched the original PDFs after whitespace normalization.
+- Backend unit suite passed 53/53. Final replica-set suite passed 81/81 with zero skips. TC-14 rejected unsupported syntax through HTTP and classified 100 KiB with the stored nested repetition in 1.34 ms including compilation. The focused preview passed 5/5 with 2.54 ms measured separately. Scope, priority, rollback, concurrency and historical evidence checks passed.
+- Three 10,000-row runs took 1509.5, 1328.3 and 1306.8 ms. Median 1328.3 ms. Overview p95 was 125.4 ms at 30,022 rows. Direct and proxied health connected. Tests used disposable databases. No frontend edits or Edge run in this API checkpoint.
+- Owner verified Step 8 and authorized commit, push, remote verification and Step 9 only.
+
+## Phase 1E Step 9 — Mapping rules and explicit recalculation
+
+- Owner verified Step 8. Committed and pushed ee51ba0062f889c462a1e2af506aca190bf12d05. GitHub matched local HEAD before Step 9.
+- Frontend typecheck passed. Production Edge test:mapping passed 1/1 with zero skips on isolated data. Two roles, 375px layout, global exclusion, read-only global access, invalid regex, draft cancellation, exact account mapping, explicit preview/close/confirm, stale edit, inactive filtering and history passed. The sample moved from 836.1695 to 852.4055 tCO₂e only after confirmation. Deactivation left the revised total intact and the reverse preview showed 836.1695.
+- Shared decimal input validation was extracted from the factor screen. Production test:registry and test:browser both passed 1/1 with zero skips. Both health endpoints connected. Backend unit and database suites were last run in Step 8. No backend API changes.
+- Owner verified Step 9 and authorized commit, push, remote verification and Step 10 only.
+
+## Phase 1E Step 10 — Simulated offset project API
+
+- Owner verified Step 9. Committed and pushed f402fa8ac6835c53193028018a5073242005d705. Live GitHub and local HEAD matched before Step 10. S14/18/37 and E5/10/11/13/21/23/32 matched the original PDFs after whitespace normalization.
+- Backend unit tests passed 53/53. The isolated project preview passed 6/6. It exercised shared inventory, the D43 numeric boundary, failed retirements, checkout conflicts, price changes, receipt replay and audit rollback. Production Edge test:browser passed 1/1 including five roles and Treasury regression. Direct and proxied health connected.
+- The initial schema count still expected 35 secondary indexes. Added the project/status index to the expected total of 36 and retained per-index checks. A subsequent run overlapping the Edge regression recorded 5632.2, 1566.5 and 1895.1 ms for 10,000 rows, failing the first upload's five-second target. The threshold was unchanged.
+- Final standalone test:db passed 86/86, zero skips. All three 10,000-row runs passed at 1643.6, 1515.3 and 1246.1 ms. Median 1515.3 ms. Overview p95 was 107.6 ms on 30,022 rows. The sample remained 836.1695 tCO₂e.
+- Owner verified Step 10 and authorized commit, push, remote verification and Step 11 only.
+
+## Phase 1E Step 11 — Offset project UI and checkout regression
+
+- Owner verified Step 10. Committed and pushed 063596f8553c0d9e82aec0549a153769ba2a0c69. GitHub matched clean local HEAD before Step 11 began.
+- Frontend typecheck passed. Focused production Edge test:catalog passed 1/1 with zero skips. The two-window test exercised project administration at 375px, Treasury visibility, stale checkout, the INR 240 receipt, INR 9,760 balance, retirement-aware inventory limit, stale editor protection and scoped project evidence.
+- Full production test:browser passed 1/1 with zero skips, including the five-role checks and existing Treasury regressions. Both suites used disposable databases. Direct and proxied health connected. No backend API changes. Backend unit and database suites were last run at Step 10.
+- The project form starts pending review and defaults to the simulated registry. Owner verified Step 11. The isolated preview exited successfully. Owner authorized commit, push, remote verification and Step 12 only.
+
+## Phase 1E Step 12 — Platform settings and governance
+
+- Owner verified Step 11. Pushed 0df8fdf6164d0d3c520aa09b75d2f9025be7d26c and matched local HEAD, tracking and live GitHub with a clean tree before Step 12.
+- Added platform warning settings, scoped overdue indicators, active factor date notices, platform audit evidence and controlled internal disclosure v1.0.0. Owner verified Step 12 and the isolated preview exited successfully.
+- First focused run rejected test PATCH requests missing Origin. Supplied the isolated web origin in the harness. Application origin checks unchanged. Final production test:governance and test:browser passed 1/1 each with zero skips. Focused checks include two roles, 375px, stale and invalid writes, one audit entry, inclusive dates and Overview disclosure.
+- Frontend typecheck and backend unit tests passed (53/53). Standalone test:db passed 86/86 with zero skips. Three 10,000-row uploads took 1716.6, 1436.6 and 1225.6 ms. Overview p95 was 109.3 ms for 30,022 rows. No performance threshold changes.
+
+## Phase 1E Step 13 — Audit inspector and combined TC-08
+
+- Owner verified Step 12. The preview exited cleanly. Pushed 8b264a6ab1a5157372637581714b6862bfd82843 and matched local HEAD, upstream and GitHub before Step 13.
+- Focused test:audit passed 1/1 with zero skips. The same production Edge scenario disabled the freight factor and simulated two tonnes for INR 2,300. It checked both scoped audit responses, IDs, timestamps, before/after evidence, denied scope override and mobile filters.
+- The browser regression initially matched both the action option and event text. Exact event labels resolved the ambiguity. Full test:browser passed 1/1 with zero skips. Standalone test:db passed 87/87 including UTC boundaries, paging, scope and private field checks. All three 10,000-row uploads passed in 2590.4, 2064.9 and 2079.0 ms.
+- Typecheck passed. A unit test caught missing report metadata when the action type was absent. Restored compatibility and tested the nested report filter allowlist. Final backend unit tests passed 54/54. Owner verified Step 13 and the isolated preview exited cleanly.
+
+## Phase 1E Step 14 — Local acceptance
+
+- The owner verified Step 13 and the two-window preview exited successfully. Committed 18 files and pushed a4113025e577481fdc06f638b9031cdc1073c92c. Local HEAD, upstream and live GitHub agreed before Step 14 and the worktree was clean.
+- Compared text from both original private PDFs with every local page extract after whitespace normalization. All 49 standalone and 60 engineering pages matched. The traceability matrix includes AC-01 through AC-18 and TC-01 through TC-25. The owner subsequently verified the five-role walkthrough.
+- Local Node 24.12.0 and npm 11.6.2, Docker MongoDB 8 replica set rs0 and Edge. The normal service and frontend proxy both returned connected. The clean run used temporary sources, fresh npm ci installs, isolated databases and production Next.js builds. Seed functions were tested against disposable records. The persistent demo seed CLI was not run.
+- Fresh typechecking initially lacked the generated Next.js declarations. Added next typegen. The scoped audit paging fixture originally reused an account subject to a concurrent suspension test. Switched to an independent foreign auditor. The rehearsal now waits for registration before filling the form and scopes category selection to the decision dialog.
+- Typecheck passed. Backend unit 54/54, replica-set integration 88/88. Three independent 10,000-row samples took 1845.6, 1378.5 and 1281.2 ms. Overview p95 was 123.3 ms over 30,022 rows. Persisted TC-14 evaluation including compilation took 1.43 ms on 100 KiB. TC-08 passed through the production rewrite.
+- The 30,000-row benchmark passed all 13 paths after warmup. P95 in ms for ledger transactions 106.9, batches 25.2, pending queue 30.1, review history 17.4, overview 207.9, categories 89.9, vendors 129.9, comparison 347.7, export preview 183.0, organization 20.4, projects 25.5, retirement history 33.6 and quote 91.4. CSV, JSON and ZIP generation completed in 2627.7, 2394.1 and 2213.2 ms respectively. Thresholds unchanged.
+- Both npm audits reported zero critical findings. Backend tar high and re2 moderate are documented in PRODUCTION_UPGRADES.md. Frontend zero findings. No dependency or lockfile changes.
+- Final clean acceptance command exited 0. TC-01–TC-25 all passed with zero skips. Full Edge regression and five-role rehearsal each passed 1/1. Eight views at five widths, keyboard and grayscale checks passed.
+- Owner confirmed Step 14 manual verification. The isolated five-window preview exited successfully with zero skips. All 14 checkpoints are owner verified. Draft PR review is next.
+
+## Phase 1E PR #7 · Correction 1
+
+Owner verified the [historical rule evidence walkthrough](PHASE_1E_VERIFICATION.md#correction-1). Unit 54/54, isolated database 88/88, frontend typecheck, production Edge mapping and full browser suites (1/1 each) and diff checks passed. Final 10,000-row uploads took 1786.7, 1436.2 and 1546.8 ms. No skips. Audit export 1.3.0 retains its existing shape.
+
+## Phase 1E PR #7 · Correction 2
+
+Owner verified the [queue summary and age](PHASE_1E_VERIFICATION.md#correction-2). Unit 54/54, isolated database 88/88, typecheck, production Edge governance and full regression (1/1 each), manual preview exit and diff checks passed. The 30,000-row benchmark passed all 13 paths with queue p95 26.5 ms. Uploads of 10,000 rows took 2074.8, 1350.6 and 1501.0 ms.
+
+## Phase 1E PR #7 · Correction 3
+
+Owner verified [audit detail and UTC timestamps](PHASE_1E_VERIFICATION.md#correction-3). Unit 54/54, isolated database 88/88, typecheck, production Edge audit and full regression (1/1 each), manual preview exit and diff checks passed. The three 10,000-row uploads took 1922.5, 1314.2 and 1263.3 ms. No skips.
+
+## Phase 1E PR #7 · Correction 4
+
+Owner verified the five-role preview. Runner self-tests 4/4. Clean acceptance passed both installs, typecheck, unit 54/54, isolated database 88/88, all 13 benchmark paths, eight focused Edge suites, full browser regression and five-role rehearsal with zero skips. TC-01–TC-25 passed. Queue p95 was 28.8 ms and comparison was slowest at 262.0 ms. Both audits reported zero critical issues. Backend tar high and re2 moderate remain open. No dependency changes.
+
+## Phase 1E PR #7 · Correction 5
+
+- Recorded approved D65-B. Session permissions govern platform user administration, audit access and private review and recalculation evidence. Tenant grants remain unchanged.
+- Earlier Correction 5 checks passed with 55/55 unit tests, 89/89 isolated database tests, frontend typecheck and separate Edge suites `test:audit`, `test:browser` and `test:acceptance` (1/1 each, no skips). The full clean acceptance command and 13-path benchmark last ran for Correction 4.
+- The sandboxed Edge launch failed during startup. The owner subsequently confirmed all four preview windows passed and authorized documentation, commit and push. Correction 6 and merge remain pending separate approval.
+
+## Phase 1E PR #7 · Correction 6
+
+- Reused the UTC audit formatter for mapping-rule summaries. Targeted rule checks passed 5/5. Rendering checks passed in UTC, Asia/Kolkata and America/Los_Angeles.
+- The sandbox run passed typecheck, 55 unit tests, 89 database tests and the 13-path benchmark before Edge startup failed. All four acceptance runner checks passed separately. Dependency audits reported one moderate and one high backend finding, no critical findings and no frontend findings. Dependencies were unchanged.
+- The owner confirmed the successful Edge mapping regression, all 25 engineering cases in clean acceptance and manual verification. Commit and push authorized. No merge authorized.

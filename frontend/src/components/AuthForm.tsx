@@ -22,9 +22,10 @@ type Props = {
   identity: Identity | null;
   signOut: () => Promise<void>;
   notice: string;
+  signedOut: boolean;
 };
 
-export default function AuthForm({ mode, identity, signOut, notice }: Props) {
+export default function AuthForm({ mode, identity, signOut, notice, signedOut }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const joining = mode === 'register';
@@ -62,6 +63,7 @@ export default function AuthForm({ mode, identity, signOut, notice }: Props) {
     <div className="pane">
       <div className="formWrap">
         <h1>{title}</h1>
+        {signedOut && mode === 'login' && !error && !notice && <p role="status">You have signed out.</p>}
         <p className="intro">{joining ? 'Register your organization as its first administrator.'
           : changing ? (forced ? 'Replace your temporary password to continue.' : 'Choose a new password for your account.')
           : 'Sign in to your organization’s workspace.'}</p>

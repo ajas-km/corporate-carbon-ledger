@@ -147,7 +147,7 @@ Approved sequence (D42–D49). Verify each checkpoint separately.
 7. Atomic retirement, retry protection and concurrency tests — owner verified.
 8. Execution UI, history and simulated receipts — owner verified.
 9. Analytics and exports including TC-07 — automated API verification passed, owner verified.
-10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 approved for squash merge. Phase 1E awaits approval.
+10. [Regression and documentation](docs/PHASE_1D_VERIFICATION.md) — owner verified. PR #6 squash-merged at `e2eae6c`. Phase 1E plan and D50–D64 approved.
 
 Phase completion checklist
 
@@ -166,12 +166,33 @@ Gate — TC-05, 06, 15, 16. Exercise simultaneous requests and forced failure. N
 
 ### 1E · Administration and local acceptance
 
-- [ ] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
+Approved sequence under [D50–D64](docs/DECISIONS.md). Each step requires separate authorization, owner verification and approval before commit, push or advancement.
 
-- [ ] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
-- [ ] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.
-- [ ] Run all 25 PRD cases against a replica set with zero skips, plus standalone acceptance scenarios, end-to-end role workflows, performance checks against §23, accessibility checks and dependency audit. Resolve critical findings and record results.
-- [ ] Document fresh setup, seed commands, sample walkthrough, role-specific instructions, limitations and deployment configuration examples. Rehearse from a clean local database without touching existing data.
+1. Administration navigation and permission foundation — [owner verified](docs/PHASE_1E_VERIFICATION.md).
+2. Existing user access management — owner verified.
+3. Employee provisioning and temporary password reissue — owner verified and pushed at `5992126`.
+4. Organization management and suspension — owner verified and pushed at `92f5a08`.
+5. Organization reporting preferences — owner verified.
+6. Emission factor registry and versioning API — owner verified.
+7. Factor administration UI — owner verified.
+8. Mapping rule API and TC-14 — owner verified.
+9. Rule UI and explicit recalculation integration — owner verified.
+10. Offset project administration API — owner verified.
+11. Offset project UI and checkout regression — owner verified.
+12. Platform configuration and governance indicators — owner verified.
+13. Audit inspector and combined TC-08 evidence — owner verified.
+14. [Full local acceptance, traceability, demonstration and setup rehearsal](docs/LOCAL_ACCEPTANCE.md) — owner verified.
+
+Local exit requirements
+
+- [x] Prevent conflicting active factor versions for the same category, region, currency, methodology and start date (D18).
+
+- [x] Build versioned factor, mapping rule and project management. Verify historical calculation evidence survives changes.
+- [x] Build scoped user administration, access review and audit viewer. Verify last-admin protection, role restrictions and immutable history.
+- [x] Run all 25 PRD cases against a replica set with zero skips, plus standalone acceptance scenarios, end-to-end role workflows, performance checks against §23, accessibility checks and dependency audit. Resolve critical findings and record results.
+- [x] Document fresh setup, seed commands, sample walkthrough, role-specific instructions, limitations and deployment configuration examples. Rehearse from a clean local database without touching existing data.
+
+- [x] Owner confirmed the Step 14 five-role walkthrough. No independent accessibility certification is claimed.
 
 **Local sign-off** requires evidence for every P0/P1 row, reconciled sample values, all tests passing and owner walkthrough. Hosting is deferred by request.
 

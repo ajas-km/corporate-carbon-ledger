@@ -17,6 +17,7 @@ const schema = new Schema({
   exclusionReason: { type: String, enum: exclusions, required() { return this.ruleKind === 'EXCLUSION'; } },
   confidenceScore: { type: Number, min: 0, max: 1, default: 0.9, required: true },
   isActive: active,
+  ruleVersion: { type: Number, default: 0 },
   createdBy: reference('User', false),
 }, { timestamps: true, collection: 'category_mapping_rules' });
 schema.pre('validate', function () {

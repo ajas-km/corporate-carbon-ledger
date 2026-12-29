@@ -1,8 +1,6 @@
-import { permissionsFor } from '../config/permissions.js';
-
 // Project the response only. Stored evidence and preview hashes always use full snapshots.
-export function reviewView(user, data) {
-  if (permissionsFor(user).includes('audit.read')) return data;
+export function reviewView(identity, data) {
+  if (identity.permissions.includes('audit.read')) return data;
   return operational(data);
 }
 

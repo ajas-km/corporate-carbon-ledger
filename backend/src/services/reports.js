@@ -1,3 +1,4 @@
+import { disclosure } from '../config/disclosures.js';
 import mongoose from 'mongoose';
 import { AuditLog, LedgerBatch, LedgerTransaction, OffsetRetirement, Organization, TransactionHistory } from '../models/index.js';
 import { forbidden } from '../middleware/access.js';
@@ -7,6 +8,21 @@ import { evidence } from './evidence.js';
 const fields = 'reportingPeriod externalTxnId txnDate vendorName description accountCode rawAmount taxAmount cleanedAmount currency calculationStatus exclusionReason reviewReason mappedCategory mappingSource mappingConfidence estimatedEmissionsKgCo2e estimatedEmissionsTonnesCo2e dataQualityTier';
 const certificates = 'reportingPeriod retirementCode certificateSerial tonnesRetired retiredAt pricePerTonneSnapshot totalCost currency beneficiaryName';
 const pick = (row, keys) => Object.fromEntries(keys.split(' ').map(key => [key, row[key] ?? null]));
+
+// Keep audit export 1.3.0 stable when internal factor and rule snapshots evolve.
+function reportEvidence(row) {
+  const result = evidence(row);
+  if (result.classification?.outcome === 'EXCLUDED') delete result.classification;
+  else if (result.classification) {
+    const { ruleVersion, scope, targetCategory, ...original } = result.classification;
+    result.classification = original;
+  }
+  if (result.emissionFactorSnapshot) {
+    const { effectiveFrom, effectiveTo, ...basis } = result.emissionFactorSnapshot;
+    result.emissionFactorSnapshot = basis;
+  }
+  return result;
+}
 
 async function governance(organizationId, rows, batches, filtered, session) {
   const history = await TransactionHistory.find({ organizationId, transactionId: { $in: rows.map(r => r._id) } })
@@ -18,7 +34,7 @@ async function governance(organizationId, rows, batches, filtered, session) {
     const event = events.get(String(h.auditId));
     return { ...pick(h, 'transactionId batchId invoice action actorId actorName createdAt auditId recalculationReason'),
       actorRole: event?.actorRole ?? null, eventType: event?.actionType ?? null,
-      before: evidence(h.before), after: evidence(h.after) };
+      before: reportEvidence(h.before), after: reportEvidence(h.after) };
   });
   // Only include batch-wide totals for whole periods. Never disclose other vendors via a filtered report.
   const runs = await AuditLog.find({ organizationId, actionType: 'BATCH_RECALCULATED', targetCollection: 'ledger_batches',
@@ -104,8 +120,7 @@ export async function report(scope, user, query, audit, preview = false) {
       methodology: { basis: 'SPEND_BASED', formula: 'Cleaned spend × historical kg CO2e per currency unit',
         taxTreatment: 'Tax deduction follows each batch setting. Excluded and unresolved rows do not contribute.',
         factorSources: [...new Set(transactions.map(t => t.emissionFactor?.sourceName).filter(Boolean))] },
-      disclosures: ['Internal estimates only. Replace illustrative factors before external use. No assurance or certification.',
-        'Gross emissions and retirements are shown separately. Simulated certificates are not registry verified. Prices can affect estimates. Currencies are kept separate.',
+      disclosures: [...disclosure.text,
         ...excessPeriods.map(p => p.reportingPeriod + ' simulated retirements exceed current gross by ' +
           p.excessTonnes + ' tCO2e. Historical receipts are preserved. No further retirement is available for this period.'),
         ...(budget ? ['Budget is the current organization balance, independent of the ledger period.'] : []),

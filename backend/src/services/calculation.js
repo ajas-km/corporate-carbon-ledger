@@ -36,6 +36,7 @@ export function calculateRows(batch, country, factors) {
       ...row, calculationStatus: 'CALCULATED', estimatedEmissionsKgCo2e: kg,
       estimatedEmissionsTonnesCo2e: round(kg / 1000, 9),
       emissionFactorSnapshot: {
+        effectiveFrom: f.effectiveFrom, effectiveTo: f.effectiveTo ?? null,
         factorId: f._id, factorCode: f.factorCode, version: f.version, sourceName: f.sourceName,
         valueKgCo2ePerUnit: f.factorValueKgCo2e, unit: 'kg_co2e_per_' + row.currency.toLowerCase(),
       },

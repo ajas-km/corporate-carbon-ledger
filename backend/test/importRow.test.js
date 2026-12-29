@@ -16,14 +16,17 @@ const pending = { ...base, cleanedAmount: 100, isExcluded: false, exclusionReaso
 const calculated = { ...pending, calculationStatus: 'CALCULATED', reviewReason: 'NONE',
   mappedCategory: 'FREIGHT_LOGISTICS', mappingSource: 'RULE_ENGINE', mappingConfidence: 0.92,
   classification: { outcome: 'MATCHED', ruleId: new Types.ObjectId().toString(), ruleName: 'Cargo',
-    priority: 1, field: 'DESCRIPTION', patternType: 'KEYWORD_ANY', score: 0.92 },
+    priority: 1, field: 'DESCRIPTION', patternType: 'KEYWORD_ANY', score: 0.92,
+    scope: 'GLOBAL', ruleVersion: 0, targetCategory: 'FREIGHT_LOGISTICS' },
   estimatedEmissionsKgCo2e: 42, estimatedEmissionsTonnesCo2e: 0.042,
   emissionFactorSnapshot: { factorId: new Types.ObjectId(), factorCode: 'TEST', version: '1',
     valueKgCo2ePerUnit: 0.42, unit: 'kg_co2e_per_inr', sourceName: 'Demo' } };
 
 test('bulk import produces the same document as Mongoose for each outcome', async () => {
   const now = new Date();
-  for (const row of [base, pending, calculated]) {
+  const { score, targetCategory, ...match } = calculated.classification;
+  const exclusion = { ...base, exclusionReason: 'TAX_OR_DUTY', classification: { ...match, outcome: 'EXCLUDED' } };
+  for (const row of [base, pending, calculated, exclusion]) {
     const actual = prepareImportRow(row, batch, 1, now);
     const model = new LedgerTransaction({ ...row, _id: actual._id, __v: 0, createdAt: now, updatedAt: now,
       reportingPeriod: batch.reportingPeriod, batchId: batch._id, organizationId: batch.organizationId, rowNumber: 1 });
@@ -34,6 +37,8 @@ test('bulk import produces the same document as Mongoose for each outcome', asyn
 
 test('bulk validation rejects inconsistent, incomplete and manual records before insertion', () => {
   for (const row of [{ ...base, isExcluded: false }, { ...pending, estimatedEmissionsKgCo2e: 1 },
+    { ...base, exclusionReason: 'TAX_OR_DUTY' }, { ...base, classification: calculated.classification },
+    { ...calculated, classification: { ...calculated.classification, ruleVersion: undefined } },
     { ...calculated, rawAmount: -1 }, { ...calculated, emissionFactorSnapshot: undefined },
     { ...calculated, mappingSource: 'MANUAL_REVIEW' }, { ...pending, reviewReason: 'NONE' },
     { ...calculated, mappedCategory: 'UNMAPPED' }, { ...base, rawAmount: Infinity }]) {

@@ -1,3 +1,5 @@
+import { verifyProjects } from './phase1e.projects.js';
+import { verifyRules } from './phase1e.rules.js';
 import { verifyRetirements } from './retirement.js';
 import projects from '../src/seed/offsetProjects.json' with { type: 'json' };
 import { unzipSync } from 'fflate';
@@ -86,6 +88,19 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const json = await res.json();
     assert.equal(res.status, status, json.error?.code);
     return json;
+  }
+
+  const ruleFixture = { request, admin, other, system, finance, analyst, auditor, meta };
+  const projectFixture = { account, request, post, upload, meta, row, system, admin, finance, analyst, auditor };
+  if (process.argv.includes('--preview-projects')) return verifyProjects(t, { ...projectFixture, show: true });
+  if (process.argv.includes('--preview-rules')) return verifyRules(t, { ...ruleFixture, show: true });
+
+  if (process.argv.includes('--preview-factors')) {
+    const { verifyFactors } = await import('./phase1e.factors.js');
+    const rate = Number(process.argv.find(arg => arg.startsWith('--rate='))?.slice(7) ?? '0.35');
+    assert.ok(Number.isFinite(rate) && rate >= 0 && rate < 2 ** 46, 'Provide a nonnegative preview rate below 2^46.');
+    await verifyFactors({ request, system, admin, rate, show: true });
+    return;
   }
 
   const treasury = process.argv.includes('--benchmark-1d');
@@ -196,12 +211,32 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(credit.reviewReason, 'ZERO_OR_NEGATIVE_SPEND');
     assert.equal(credit.estimatedEmissionsKgCo2e, 0);
     assert.equal(data.summary.estimatedEmissionsKgCo2e, 25);
+    const queue = '/ledger/transactions?calculationStatus=NEEDS_REVIEW&limit=1&batchId=' + data.batchId;
+    const cutoff = new Date(Math.floor(Date.now() / 86400000) * 86400000 - 6 * 86400000);
+    await LedgerTransaction.collection.updateOne({ _id: fee._id }, { $set: { createdAt: new Date(cutoff - 1) } });
+    await LedgerTransaction.collection.updateOne({ _id: credit._id }, { $set: { createdAt: cutoff } });
+    const summary = async (actor, suffix = '') => (await request(actor, queue + suffix, 200)).meta;
+    const second = await summary(auditor, '&page=2&vendor=Demo');
+    assert.equal(second.pagination.total, 2);
+    assert.equal(second.reviewWarning.cutoff, cutoff.toISOString());
+    assert.equal(second.reviewWarning.overdue, 1);
+    assert.deepEqual(second.reviewWarning.reasons, [
+      { reason: 'LOW_CONFIDENCE', count: 1 }, { reason: 'ZERO_OR_NEGATIVE_SPEND', count: 1 },
+    ]);
+    const filtered = await summary(admin, '&search=courier');
+    assert.equal(filtered.reviewWarning.overdue, 0);
+    assert.deepEqual(filtered.reviewWarning.reasons, [{ reason: 'ZERO_OR_NEGATIVE_SPEND', count: 1 }]);
+    assert.deepEqual((await summary(other)).reviewWarning.reasons, []);
+    assert.deepEqual((await summary(admin, '&batchCode=missing')).reviewWarning.reasons, []);
   });
 
-  await t.test('simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
+  await t.test('TC-10 simultaneous identical uploads count emissions once and preserve in-file repeats', async () => {
     const results = await Promise.all([finance, analyst].map(actor => post(actor, upload, { ...meta, rows: [row, row] })));
     assert.deepEqual(results.map(r => r.data.summary.calculatedRows).sort(), [0, 2]);
     assert.equal(results.reduce((sum, r) => sum + r.data.summary.estimatedEmissionsKgCo2e, 0), 84);
+    const fresh = results.find(result => result.data.summary.calculatedRows === 2);
+    const fingerprints = await LedgerTransaction.distinct('rowFingerprint', { batchId: fresh.data.batchId });
+    assert.equal(fingerprints.length, 2);
     const separate = await post(other, upload, { ...meta, rows: [row] });
     assert.equal(separate.data.summary.calculatedRows, 1);
   });
@@ -426,6 +461,10 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     restricted(saved);
     const audit = await AuditLog.findOne(auditFilter);
     assert.equal(audit.afterSnapshot.length, 15);
+    const detail = '/admin/audit-logs/' + audit.id + '/decisions/';
+    assert.deepEqual((await request(auditor, detail + rows[14].id, 200)).data, { reviewNote: input.reviewNote });
+    await request(auditor, detail + rows[15].id, 404);
+    await request(analyst, detail + rows[0].id, 403);
     assert.equal((await request(auditor, '/ledger/review-history', 200)).data[0].after.reviewNote, input.reviewNote);
     assert.equal(await models.TransactionHistory.countDocuments({ ...filter, auditId: audit._id,
       actorId: analyst.id, 'after.reviewNote': input.reviewNote }), 15);
@@ -450,6 +489,9 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const check = await post(admin, url + '/preview', body, 200);
     await request(admin, url, 200, 'PATCH', { ...body, previewId: check.data.previewId });
     const original = await stored();
+    assert.equal(original[0].classification.outcome, 'EXCLUDED');
+    assert.equal(String(original[0].classification.ruleId), rule.id);
+    assert.equal(original[1].classification, undefined);
     rule.isActive = false;
     await rule.save();
     const path = '/ledger/batches/' + data.batchId + '/recalculate';
@@ -508,7 +550,13 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     const exportPath = '/analytics/export' + period + '&format=';
     const audit = JSON.parse(await download(viewer, '/audit/export' + period + '&format=json'));
     assert.equal(audit.metrics.grossEstimatedEmissionsTonnesCo2e, expected);
-    assert.equal(audit.decisions.find(d => d.invoice === 'INV-1006').after.mappedCategory, 'PROFESSIONAL_SERVICES');
+    const reviewed = audit.decisions.find(d => d.invoice === 'INV-1006').after;
+    assert.equal(reviewed.mappedCategory, 'PROFESSIONAL_SERVICES');
+    assert.equal(audit.exportSchemaVersion, '1.3.0');
+    assert.ok(reviewed.emissionFactorSnapshot);
+    assert.equal('effectiveFrom' in reviewed.emissionFactorSnapshot, false);
+    assert.doesNotMatch(JSON.stringify(audit.decisions), /"ruleVersion"|"targetCategory"|"outcome":"EXCLUDED"/);
+    assert.equal('effectiveTo' in reviewed.emissionFactorSnapshot, false);
     assert.equal(audit.recalculations.length, 2);
     const standard = JSON.parse(await download(viewer, exportPath + 'json'));
     assert.deepEqual(standard.metrics, audit.metrics);
@@ -918,7 +966,7 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal((await get('categories')).reduce((n, g) => n + g.totalKgCo2e, 0), 836269.5);
   });
 
-  await t.test('mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
+  await t.test('TC-12 mixed spend, ambiguous factors, missing currency and saved historical evidence', async () => {
     await EmissionFactor.create({ ...factors[0], factorCode: 'TIED', effectiveFrom: new Date('2026-01-01'), factorValueKgCo2e: 0.38 });
     const rows = [{ ...row, externalTxnId: 'tie' }, { ...row, currency: 'USD' }, { ...row, vendorName: 'Steel' }];
     const { data } = await post(other, upload, { ...meta, rows });
@@ -936,7 +984,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
   });
 
   await t.test('TC-20 later factor resolves a tie for new uploads without changing earlier snapshots', async () => {
-    await EmissionFactor.create({ ...factors[0], factorCode: 'FREIGHT-V2', effectiveFrom: new Date('2026-09-30'),
+    await post(system, '/admin/emission-factors', { ...factors[0], confirmed: true, reason: 'New freight rate',
+      factorCode: 'FREIGHT-V2', effectiveFrom: '2026-09-30',
       factorValueKgCo2e: 0.35, version: 'v2' });
     const { data } = await post(admin, upload, { ...meta, rows: [{ ...row, externalTxnId: 'new-factor' }] });
     const latest = await LedgerTransaction.findOne({ batchId: data.batchId });
@@ -944,5 +993,8 @@ test('Phase 1B ledger integration and atomic persistence', async t => {
     assert.equal(latest.estimatedEmissionsKgCo2e, 35);
     const historic = await LedgerTransaction.findOne({ externalTxnId: 'INV-1001', calculationStatus: 'CALCULATED' });
     assert.equal(historic.emissionFactorSnapshot.valueKgCo2ePerUnit, 0.42);
+    assert.equal(new Date(historic.emissionFactorSnapshot.effectiveFrom).toISOString().slice(0, 10), '2026-01-01');
   });
+  await verifyRules(t, ruleFixture);
+  await verifyProjects(t, projectFixture);
 });

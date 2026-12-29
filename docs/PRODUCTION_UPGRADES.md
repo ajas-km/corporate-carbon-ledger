@@ -47,7 +47,7 @@ Step 6 serializes same-organization imports using a transactional organization v
 
 ## Factor governance and upload performance
 
-Phase 1E must prevent ambiguous factor creation (D18). Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
+Phase 1E Step 6 serializes registry writes through the seeded platform organization to prevent active ties (D18). Before production, enforce the single-platform invariant, review legacy conflicts and add database-level protection for out-of-band writers. Before onboarding customers, validate period-end boundaries, require provenance for published versions and monitor unresolved conflicts. Benchmark real-world file shapes and concurrent workloads. The Step 8 local benchmark uses 10,000 distinct synthetic invoices. Check import validation parity whenever the transaction schema changes. Review the pinned Multer dependency during routine dependency updates.
 
 ## Ledger read performance
 
@@ -87,3 +87,41 @@ The local provider participates in the MongoDB transaction. Before integrating a
 ## Treasury reporting
 
 Before production, measure All time reconciliation with many populated periods and receipt histories. Preserve period-specific excess warnings and the distinction between a current budget and historical activity. Reconcile legacy receipts against independently verified historical metadata before relying on their catalog references.
+
+## Administration and review escalation
+
+D63-B keeps escalation in the local app with documented human follow-up. Before automated delivery, define notification recipients, ownership, delivery retries and privacy controls. Review identity recovery and privileged account provisioning separately before deployment. Step 1 only groups existing read views and defines permission names.
+
+## User access administration
+
+The local editor uses the existing user document version and an explicit organization ID for cross-tenant system administrators. Before production, assess stronger reauthentication for privilege changes, alerts to affected users and access review retention. Keep privileged grants controlled. Never include credentials in rationale. Current sessions resolve live roles and suspended sessions cannot resume after reactivation.
+
+## Phase 1E Step 3 · Temporary credentials
+
+The local implementation uses manual handoff with mandatory replacement. The initial response is the only disclosure. No email delivery, separate temporary-password expiry or identity verification service is implemented. Until replaced, reissued or suspended, a temporary password can authenticate a restricted session. Before deployment, replace manual transfer with verified invitations and time-limited recovery, define administrator recovery safeguards and review privileged action notifications. Keep secrets out of logs and evidence.
+
+## Organization suspension at production scale
+
+D53-B invalidates member sessions with a transactional multi-user update in the local demo. Before production, benchmark large memberships and evaluate organization-wide session revocation with a generation counter. Define notifications and response expectations for screens already open. Preserve historical evidence, read-only investigation and fresh login after reactivation.
+
+## Organization reporting preferences
+
+D54-B keeps the reporting basis fixed once dependent records exist. Before production, define a governed country or currency migration and effective-dated organization metadata if reports must reconstruct the profile at a past date. Validate external legal entity identifiers and framework wording before reliance. The local free-text code and framework hint do not establish legal identity or compliance.
+
+## Mapping rule administration
+
+Step 8 uses the current rule set and records revisions in scoped audit events. Before production, benchmark active rule counts and aggregate RE2 compilation cost at expected tenant volumes. Evaluate change approvals, scheduled releases and point-in-time rule-set reconstruction if customers require them. Keep scope enforcement and save-time pattern validation on the server.
+
+## Simulated project administration
+
+The Step 10 administrative API and retirement service share a MongoDB project revision. The catalog uses a project/status index for completed retirement totals. Before live supply, reconcile issuance and serial ranges with authorized provider records, review legacy precision and stock discrepancies, and plan index rollout and reconciliation monitoring. Validate external reservation, settlement, reversal and retry semantics before enabling any real transactions. Local verification statuses are illustrative only.
+
+## Platform warnings and disclosure governance
+
+Step 12 uses import age and UTC dates. Before production, validate organizational time zones, escalation windows, re-entry rules, notice volume and query performance. Document actual review ownership and delivery controls before automation. Disclosure v1.0.0 records internal demo wording only. Obtain documented source, methodology, data coverage, legal, wording and applicable registry approvals before external use. Establish approval history, effective dates and archival linkage to report versions before publishing new templates.
+
+## Step 14 local acceptance follow-up
+
+The backend lockfile audit reported a high finding for tar 7.5.24 under node-gyp and a moderate finding for re2 1.24.1. The frontend had no reported findings. Keep the lockfiles pinned until a reviewed update can be tested on clean Windows installs, including native RE2 loading, TC-13/14 and the full demo. Resolve these before production use. Zero critical findings is the local acceptance threshold.
+
+Earlier factor snapshots lack lifecycle dates. Do not backfill from mutable current catalog values. Require verifiable archived evidence before any historical enrichment. The local seven-row sample does not validate classification coverage on representative customer ledgers. Human accessibility review, production monitoring and backup recovery remain separate checks.

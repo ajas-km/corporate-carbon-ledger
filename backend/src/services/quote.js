@@ -27,6 +27,12 @@ export function quoteCost(price, tonnes) {
   return Number(cents) / 100;
 }
 
+function remainingStock(available, quantity) {
+  // Preserve older fractional balances without rounding them up to a hundredth.
+  if (!/^\d+(?:\.\d{1,2})?$/.test(String(available))) return Number((available - quantity).toFixed(9));
+  return (minorUnits(available) - minorUnits(quantity)) / 100;
+}
+
 export async function previewQuote(scope, input) {
   return mongoose.connection.transaction(async session => {
     const { quote } = await evaluateQuote(scope, input, session);
@@ -63,7 +69,7 @@ export async function evaluateQuote(scope, { projectId, reportingPeriod, tonnesT
     projectId, projectCode, reportingPeriod, pricePerTonne, currency, tonnesToRetire, totalCost,
     isAffordable, hasInventory, withinFootprint, eligible: !blockers.length, blockers,
     budgetRemaining: budget.remainingAmount, budgetRemainingAfter: isAffordable ? balance / 100 : null,
-    availableTonnes, availableTonnesAfter: hasInventory ? Number((availableTonnes - tonnesToRetire).toFixed(9)) : null,
+    availableTonnes, availableTonnesAfter: hasInventory ? remainingStock(availableTonnes, tonnesToRetire) : null,
     remainingUnoffsetTonnes: remaining,
     remainingUnoffsetTonnesAfter: withinFootprint ? Number((remaining - tonnesToRetire).toFixed(9)) : null,
   };

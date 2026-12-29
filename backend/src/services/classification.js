@@ -1,5 +1,5 @@
 import { cleanLedger } from './cleaning.js';
-import { activeRules, firstMatch, prepareRules } from './ruleMatching.js';
+import { activeRules, firstMatch, prepareRules, ruleEvidence } from './ruleMatching.js';
 
 const minimumConfidence = 0.75;
 
@@ -10,11 +10,8 @@ export function classifyRows(rows, rules) {
     if (row.calculationStatus || row.isExcluded) return row;
     const rule = firstMatch(row, prepared);
     const accepted = rule && rule.confidenceScore >= minimumConfidence;
-    const classification = rule ? {
-      outcome: accepted ? 'MATCHED' : 'BELOW_THRESHOLD',
-      ruleId: String(rule._id), ruleName: rule.ruleName, priority: rule.priority,
-      score: rule.confidenceScore, field: rule.matchField, patternType: rule.patternType,
-    } : { outcome: 'NO_MATCH' };
+    const classification = rule ? ruleEvidence(rule, accepted ? 'MATCHED' : 'BELOW_THRESHOLD')
+      : { outcome: 'NO_MATCH' };
 
     if (!accepted) return {
       ...row, classification, mappedCategory: 'UNMAPPED', mappingConfidence: 0, mappingSource: 'NONE',

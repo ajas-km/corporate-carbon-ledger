@@ -2,7 +2,7 @@
 
 An internship project for estimating Scope 3 emissions from spending records and exploring simulated carbon offset retirements.
 
-**Status** — Phases 1A, 1B and 1C are complete for the local demo. [Phase 1C PR #4](https://github.com/ajas-km/corporate-carbon-ledger/pull/4) was squash-merged into main at `60a17b3` on 2026-12-23 with owner approval. All ten checkpoints and D38–D41 corrections passed owner verification. Phase 1D Step 1 was owner verified and pushed (90e43d9, verification 44a1716). D42–D49 approved. Step 2 verified and pushed at c1c1d86. Step 3 verified and pushed at 4c37539. Step 4 verified and pushed at b3e1437. Step 5 verified and pushed at b8bf2c5. Step 6 owner verified and pushed at 5037dcb. Step 7 owner verified and pushed at 59155c1. Step 8 verified and pushed at ef520d3. Step 9 owner verified and pushed at 9f1335b. [Step 10 verification](docs/PHASE_1D_VERIFICATION.md) passed owner review. The owner verified all four corrections and the post-review refresh fix and approved [PR #6](https://github.com/ajas-km/corporate-carbon-ledger/pull/6) for squash merge. Phase 1E awaits approval. The [verification matrix](docs/TRACEABILITY.md), [MVP decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md) track scope. See the [implementation plan](IMPLEMENTATION_PLAN.md) for milestones and acceptance tests.
+**Status** — Phases 1A–1D merged. All 14 Phase 1E checkpoints passed owner verification. Phase 1E is awaiting draft PR review. See the [five-role walkthrough](docs/LOCAL_ACCEPTANCE.md), [verification matrix](docs/TRACEABILITY.md), [decisions](docs/DECISIONS.md) and [production upgrades](docs/PRODUCTION_UPGRADES.md).
 
 See the [development run log](docs/RUN_LOG.md) for results, retries and outstanding checks.
 
@@ -23,6 +23,8 @@ Before starting the API, copy backend/.env.example to backend/.env **only if abs
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 ```
+
+For a fresh local demo only, set SEED_ADMIN_EMAIL and a private temporary SEED_ADMIN_PASSWORD in backend/.env. Run `npm --prefix backend run seed:admin` followed by `npm --prefix backend run seed:catalog`. Replace the temporary password at first sign-in. The isolated acceptance commands below use separate generated accounts and need no normal demo seed.
 
 In separate terminals from the root run:
 
@@ -85,7 +87,7 @@ Only system administrators can select another organization with the organization
 
 Open [Sign in](http://127.0.0.1:3000/login) or [Create a workspace](http://127.0.0.1:3000/register). Register with synthetic data to enter the workspace as its first organization administrator. The seeded platform administrator must replace the temporary password on first login. After changing it, use the new password on future visits. Running the seed again does not restore the original password.
 
-The protected overview shows the active organization and role. Team and Audit history provide read-only lists where permitted. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
+The protected overview shows the active organization and role. Administration contains Users & access and Audit history where permitted. Earlier walkthrough references to Team or Audit history now refer to these sections. My account links to password changes. The upcoming feature descriptions are previews. Ledger now accepts illustrative uploads and returns saved batch results.
 
 ## Database models
 
@@ -253,7 +255,7 @@ Expect 19 passing tests, no failures or skips, 836.1695 tCO₂e, 89.52% coverage
 
 Each measured multipart CSV uses unique invoice IDs, 100 vendors, two categories, 31 dates and varied amounts. Timing starts after CSV generation and includes multipart preparation, authenticated local HTTP processing, transaction commit and receipt of the response. Post-commit count and audit assertions run outside the timer. The separate 25,000-row case checks capacity. The benchmark excludes browser rendering and is not a production throughput guarantee.
 
-The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. Admin rule creation remains due in Phase 1E.
+The full regression commands remain npm --prefix backend test, npm --prefix backend run test:db, npm --prefix backend run test:browser and npm --prefix frontend run typecheck. These suites overlap. The focused check covers the currently available portions of TC-11 and TC-14. Manual review and TC-18 export checks passed in Phase 1C. The Phase 1E Step 8 preview below checks TC-14 through the rule creation API.
 
 ## Phase 1C Step 1 · historical checks before Step 2
 
@@ -593,3 +595,243 @@ The automated browser suite also changes project terms, eligibility and invoice 
 ## Phase 1D post-review refresh check
 
 Use a fresh disposable preview and follow steps 1–3 of the 1D-R4 walkthrough above. After the first tab rejects the old quote, click Cancel. Without reloading or switching tabs, verify the first tab now shows INR 1,510,000 allocated, INR 312,000 spent and INR 1,198,000 available. Expect one existing receipt and 3,200 Sundarbans tonnes. No new retirement is needed. Close the second tab first, then the original preview.
+
+## Phase 1E Step 1 — Administration navigation
+
+With Docker MongoDB running, use `npm --prefix backend run preview:admin` from the repository root. It builds a separate production frontend, starts a temporary API and uses a disposable replica-set database. No regular account or password is needed. Keep the terminal running. Close each preview window to advance. Allow time for automated fixture setup between windows and wait for the command to finish cleanup.
+
+1. **Organization administrator** — Open Administration. Users & access shows the Fixture Industries owner. Switch to Audit history and find USER REGISTERED. Use Tab and Enter to return to Users & access. Verify the active section and organization are clear.
+2. **System administrator** — Verify the platform account list and seed audit activity. The tenant owner must be absent. Narrow the window and switch sections again.
+3. **Auditor** — Administration opens directly to Audit history. No user directory or management controls appear.
+4. **Treasury manager** and **sustainability analyst** — Each should have no Administration, Team or Audit history sidebar entry. Check Overview, Ledger, Treasury, Reports and My account remain reachable.
+5. For both administrators check that leaving Administration and returning opens Users & access again. There are no separate Team or Audit history sidebar links. Editing controls were added in Step 2.
+
+Record owner results separately from automated checks. See [Phase 1E verification](docs/PHASE_1E_VERIFICATION.md).
+
+## Phase 1E Step 2 — User access management
+
+Run `npm --prefix backend run preview:access` with Docker running. Use only the two temporary Edge windows. Keep the terminal open and copy its **Temporary organization ID for access review**. The normal demo and its credentials are separate. Close the first preview to advance and close the second to finish cleanup.
+
+1. **Organization administrator** — Open Administration → Users & access. Check Fixture Industries, your account, Alex Morgan, the role, status and last login. Alex starts as an active sustainability analyst. There is no platform role option for Alex.
+2. **Cancel** — Edit Alex, select Auditor and leave the reason blank. Review change stays disabled. Add a reason, review the current and proposed values, then cancel. Refresh users. Alex remains an analyst.
+3. **Stale edit** — Duplicate the dashboard tab and open Administration in both. In one tab change Alex to Auditor with a short reason and confirm. In the older tab attempt to suspend Alex with a reason. Expect an access-changed message. Cancel and refresh users to see the new role. Close the duplicate tab.
+4. **Status** — Suspend Alex, confirm and refresh. Reactivate Alex and confirm. Inspect Audit history for USER ACCESS UPDATED with both states, the reason and actor. Cancelled and stale edits must have no event.
+5. **Last administrator** — Try suspending your own account while Alex is an auditor. Confirm with a reason. Expect a refusal to remove the last active administrator. Close with Escape and check that the owner stays active.
+6. **System administrator** — Close the first window. In the second, open Administration. Verify the platform account is separate. Expand Organization scope, enter the temporary ID and apply. Verify Alex is visible. Change Alex back to Sustainability analyst, inspect the selected audit scope and return to platform. Check mobile width. Scope applies only to these two directories.
+
+This checkpoint covers existing accounts. Role changes apply on the next authenticated request. Reload another signed-in workspace to refresh navigation. Suspension invalidates prior sessions and reactivation requires fresh sign-in. Omit sensitive information from reasons, which are visible to authorized audit readers.
+
+API clients must read `accessVersion` from GET /api/v1/admin/users and include it with `confirmed: true`, a nonblank `reason` (up to 500 characters) and a changed role or status in PATCH /api/v1/admin/users/:userId. Only system administrators can supply the optional organizationId query parameter. Re-read after a 409 STALE_ACCESS response.
+
+## Phase 1E Step 3 — Employee provisioning
+
+With Docker running, use `npm --prefix backend run preview:provision` from the project root. Keep the terminal open. A temporary production build opens two Edge windows with separate cookies, one for the administrator and one for employee sign-in. Use illustrative identities and unique test passwords. Do not record or share credentials in screenshots, audit reasons or verification notes.
+
+1. In Users & access select **Create user**. Enter Sam Taylor and `sam@example.org`, select Sustainability analyst and verify System administrator is absent. Review the account, cancel and verify no user appeared.
+2. Repeat and confirm creation. Use the displayed temporary password in the employee window. Select **Done** in the administrator window. Check that the user is active with Password change required. No password can be retrieved from the list. An attempt to create the same email with different capitalization should fail.
+3. In the employee window verify the mandatory password screen. Reload and confirm the workspace remains blocked. Replace the password with a different test password following the form instructions. Verify Overview opens without Administration. Sign out, verify the temporary password fails, then sign back in with the replacement.
+4. In the administrator window **Refresh users** after the employee password change. The pending flag should clear. Choose **Reissue password** for Sam. Review is disabled for a blank reason. Give a short non-sensitive explanation, review and cancel. Reload the employee window and verify the session still works.
+5. Reissue again and confirm. Reload the employee window and verify sign-in is required. The previous password must fail. Use the new temporary password and verify mandatory replacement repeats. Close the administrator handoff with Escape. Check the dialog at phone width too.
+6. In Audit history check USER PROVISIONED and TEMPORARY PASSWORD REISSUED with actor, target and reissue rationale. No password or hash should appear. Verify no self-reissue control. Close both preview windows and wait for cleanup.
+
+POST /api/v1/admin/users accepts fullName, email and role. Only system administrators can supply an explicit organizationId. POST /api/v1/admin/users/:userId/reset-password takes confirmed=true, reason and accessVersion from the latest user list. Both return a safe user record and temporaryPassword once on success. Transfer it privately. If interrupted, refresh the directory and reissue if necessary. No email delivery. Reissue is for other active, non-system accounts in the selected active organization. Use My account for your own password.
+
+## Phase 1E Step 4 — Organization management
+
+Run `npm --prefix backend run preview:organizations` from the repository root with Docker running. Keep the terminal open. A separate production build and disposable database serve two Edge windows with independent sessions. Use test credentials only. The first window is signed in as system administrator. The second opens registration.
+
+1. Register **Lifecycle Industries** in the second window using an illustrative email and your own temporary test password. Remember it for fresh login. Verify Administration has no Organizations section. Load the sample ledger for 2026-Q3 with INR and tax excluded. Note the batch and 836.1695 tCO₂e.
+2. In the platform window open Administration → Organizations and **Refresh organizations**. Inspect Carbon Ledger Platform. It is protected, with no suspension action. Open Lifecycle Industries details and verify its ID, country, currency and member counts.
+3. A blank reason disables suspension. Add a reason, select **Suspend organization**, check the proposed change and cancel. The tenant should still work on refresh.
+4. Repeat with a non-sensitive reason and **Confirm suspension**. Reload the tenant window. Expect a sign-in screen and a suspension notice. Signing in while suspended must fail. Existing open pages are rechecked on the next request or visibility refresh. There is no live push notification.
+5. Reopen the suspended organization details. **View users** shows a read-only list. Audit history for that scope shows ORGANIZATION SUSPENDED with actor, target, reason and status change. No event for cancellation. This selection grants no access to the tenant ledger or Treasury.
+6. Return to Organizations. At phone width open the details, enter a reason, select **Reactivate organization** and **Confirm reactivation**. Reload the tenant window. It must remain signed out until a fresh login. Sign in again with the same credentials. Check the original batch, totals, membership and both lifecycle events in Audit history.
+7. Close both Edge windows and wait for the command to finish cleanup. Do not enter test credentials in verification notes.
+
+Only SYSTEM_ADMIN may GET /api/v1/admin/organizations (page and limit), GET /api/v1/admin/organizations/:id and PATCH that ID with status ACTIVE or SUSPENDED, confirmed=true, a 1–500 character trimmed reason and the statusVersion returned by details. Reopen stale details after HTTP 409. No organization deletion or reporting settings edits are provided here.
+
+## Phase 1E Step 5 — Reporting settings
+
+Keep Docker running and execute `npm --prefix backend run preview:settings` at the repository root. The preview opens a new disposable organization administrator session on Administration → Reporting settings. Do not use regular demo data. Close the original preview window last to clean up.
+
+1. Check Fixture Industries, IN, INR, Exclude tax and BRSR aligned. Set the legal entity code to DEMO-5, choose General GHG, USD and Include tax. Leave country at IN for the sample exercise. Review changes stays disabled with a blank reason.
+2. Give a non-sensitive reason. Review the before and after values at phone width. Cancel, then Reload settings. Confirm the saved defaults remain unchanged.
+3. Optional stale check — duplicate the browser tab, navigate to Administration → Reporting settings in the duplicate and leave it open. Repeat the changes in the original and confirm. Attempt another change in the older tab. Expect a conflict and a request to reload settings. Close the duplicate.
+4. Check My account for IN and USD. Open Overview → Upload file. Expect USD and Include tax. Select the sample instead. The sample explicitly uses INR and excludes tax. Upload and check 836.1695 tCO₂e.
+5. Reopen Reporting settings. Country and base currency are now locked. The framework hint, code and tax preference remain editable. Change the tax default back to Exclude tax with a reason and confirm. Check that the prior batch still shows its original values and that new file uploads default to Exclude tax.
+6. Check Audit history for REPORTING SETTINGS UPDATED, actor, organization, changed values and reason. Cancelled or rejected edits create no event. Close the preview and allow cleanup.
+
+GET and PATCH /api/v1/org/reporting-settings are limited to administrators in their own organization. The system administrator's selected user/audit scope does not apply. PATCH requires settingsVersion, confirmed=true, a trimmed reason of 1–500 characters and one or more allowed preferences. New file forms use the saved defaults, which can be overridden per upload. Country and base currency lock on the first ledger batch, configured Treasury budget (including a zero allocation with fiscal year) or simulated retirement. Treasury budget currency remains independently administered. Reporting framework hints describe current metadata on newly generated reports, including those covering historical periods. Legal entity code is profile metadata. The organization name remains fixed. No existing ledger rows, receipts or previously downloaded files are rewritten.
+
+## Phase 1E Step 6 — Emission factor API
+
+Keep Docker running. From the repository root run each command separately in PowerShell. This terminal walkthrough uses a new temporary MongoDB database, a local API on a random port and generated sessions for each run. Let each run finish so the harness can remove its database. No sign-in or regular demo data is needed.
+
+```powershell
+npm --prefix backend run preview:factors
+npm --prefix backend run preview:factors -- --rate=0.50
+```
+
+Read the **Registry |** lines. Each upload represents INR 100 of freight. The new version starts on September 30, 2026. The applicable date is the reporting period end.
+
+| Check | Default rate 0.35 | Rate 0.50 |
+| --- | --- | --- |
+| Original Q3 and July before start | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+| New Q3 on start | v2, 35 kg CO2e | v2, 50 kg CO2e |
+| Disabled | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+| Reactivated on inclusive end | v2, 35 kg CO2e | v2, 50 kg CO2e |
+| October after end | v1.0, 42 kg CO2e | v1.0, 42 kg CO2e |
+
+Expect 403 for the organization administrator write, 201 for system publication, 400 for an in-place rate edit and 409 for both a conflicting start and a stale edit. Check that the predecessor stays open and both stored rows stay unchanged. Look for one FACTOR_CREATED and two FACTOR_UPDATED events with SYSTEM_ADMIN and the revision reason. Each run should end with one pass and zero failures. Factor screens are Step 7.
+
+### Registry contract
+
+- Both administrator roles can GET `/api/v1/admin/emission-factors` with page, limit (maximum 100), exact factorCode, category and isActive filters. Results include disabled and scheduled versions by default. Active alone does not imply applicability to a period.
+- SYSTEM_ADMIN can POST a unique factorCode, category, region, currencyOrUnit, factorValueKgCo2e, version, sourceName and effectiveFrom. Optional fields are methodologyType (defaults to SPEND_BASED), effectiveTo (defaults to null) and isActive (defaults to true). Dates use YYYY-MM-DD inclusive UTC. Spend-based currency must be INR, USD or EUR. Activity-based metadata does not enable activity calculations.
+- SYSTEM_ADMIN can PATCH the same path with /{factorId} appended. Send the latest lifecycleVersion and isActive or effectiveTo, or both. Use null to reopen the end date. Publish a separate code for revised basis or start dates. Both write operations require confirmed=true and a trimmed reason of 1–500 characters. Registry operations reject organization overrides.
+- The most recent applicable start wins. Equal active starts for the same category, methodology, region and currency/unit conflict. Closing or disabling a newer version can make an older open version applicable again. No implicit predecessor change, ledger rewrite or automatic recalculation occurs.
+
+## Phase 1E Step 7 — Factor administration UI
+
+With Docker running, use `npm --prefix backend run preview:registry` from the repository root. Allow the production build to finish. Two Edge windows open on Administration → Emission factors with disposable sessions. Keep both open during verification. No credentials are needed.
+
+1. Find **Publish factor** in the system administrator window. Fixture Industries should show **Read only** with no publication or edit buttons. Check a category filter and clear it.
+2. In the system window, find EF-IN-FREIGHT-2026-V1 (0.42 kg CO₂e / INR). Select **New version**. Keep the copied freight category, region IN, spend-based method, currency INR and illustrative source. Enter DEMO-FREIGHT-V2, version v2, rate 0.35 and effective start 2027-01-01. Keep it enabled with no end date.
+3. Check that a blank reason disables **Review changes**. Enter “Review freight rates”. Review at phone width and cancel. The draft should remain. Filter the other window by the new code and confirm no result. Review again and confirm in the system window.
+4. Reapply the exact code filter in Fixture Industries. Check the new rate and start date. Clear filters and verify the original version still has its original rate and open end.
+5. In the system window open **Edit availability** for the new factor. For an optional stale check, first open the same editor in a duplicate tab. Disable the new factor in the original with a reason and confirm. If using a duplicate, try disabling it there too. Expect a reload request and close the duplicate.
+6. Re-enable the new factor and set the inclusive end to 2027-12-31 with a reason. Verify the code, rate and start cannot be edited in place. Check the saved dates. An end earlier than the start should be rejected.
+7. Check platform **Audit history** for one FACTOR CREATED and two FACTOR UPDATED entries with actor, factor details, availability and reason. Cancelled and rejected attempts add no events. Close both preview windows and allow terminal cleanup.
+
+These are illustrative global factors. Enabled versions apply only within their dates and the latest matching start wins. Activity-based entries are reference data only. Publication does not recalculate previously saved rows.
+
+
+## Phase 1E Step 8 — Mapping rule API
+
+Keep Docker running and use `npm --prefix backend run preview:rules` from the repository root. This terminal walkthrough starts a local API on a random port with generated sessions and a disposable replica-set database. No login or regular demo data is needed. Let the process finish for cleanup. Step 9 covers the browser interface.
+
+Read the **Rules |** lines. Check that TC-14 rejects a backreference, an overlength pattern and an invalid expression with 400 VALIDATION_ERROR and no writes. Nested repetition should return 201. The measured 100 KiB classification includes compilation of the saved pattern and should take less than 50 ms. It excludes HTTP and database latency.
+
+The fixture sends new Pilot Supply invoices to two organizations. The global packaging rule starts at priority 5. The first organization's travel rule starts at 5 too.
+
+| Preview label | Expected result | Explanation |
+| --- | --- | --- |
+| local-tie | BUSINESS_TRAVEL | The local rule wins the tie |
+| other-organization | PACKAGING | Only the global rule applies |
+| lower-precedence | PACKAGING | Local priority changes to 6 |
+| higher-precedence | BUSINESS_TRAVEL | Local priority changes to 4 |
+| disabled | PACKAGING | Disabled local rule is ignored |
+| exact-code | TAX_OR_DUTY | The local rule becomes an account code exclusion |
+| other-with-code | PACKAGING | The exclusion stays local |
+| exclusion-before-category | TAX_OR_DUTY | Exclusions still run before categories when the global priority changes to 1 |
+
+Expect 403 for denied roles and organization overrides, 404 for edits outside the writable scope, and 409 for stale revisions. Check the saved row is unchanged. The named local rule has five events and the global rule has two. The other organization sees neither history. Concurrent edits should return one 200 and one 409. Two deliberate audit failures return 500 and roll back both attempted writes. Look for five passes, zero failures and zero skips.
+
+### Mapping rule contract
+
+- GET `/api/v1/admin/mapping-rules` accepts page, limit (1–100), scope (GLOBAL or ORGANIZATION), ruleKind and isActive. SYSTEM_ADMIN administers global rules. ORG_ADMIN sees global defaults read-only alongside editable own-organization rules. Scope is derived from the session. Organization ID overrides are rejected.
+- Rules are listed in evaluation order, including disabled entries unless filtered. Exclusions precede categories. Within each kind lower priority numbers run first, then local before global, then ascending record ID. Disabled rules are skipped. The first category match below 0.75 goes to review.
+- POST to the same path with ruleName, keywordsOrPattern (1–50 strings of 1–120 characters), and either targetCategory for CATEGORY or exclusionReason for EXCLUSION. Defaults are CATEGORY, priority 100 (range 1–10000), matchField VENDOR_AND_DESC, patternType KEYWORD_ANY, confidenceScore 0.9 (range 0–1) and isActive true. EXACT_CODE requires ACCOUNT_CODE. REGEX uses the same RE2 validation and matching engine as ingestion.
+- PATCH `/api/v1/admin/mapping-rules/{ruleId}` requires the current ruleVersion and at least one rule field. The API validates the merged rule. When changing kind, supply the new outcome. The old outcome is removed. A stale version returns 409 STALE_RULE.
+- Both writes require confirmed=true and a trimmed reason of 1–500 characters. Changes take effect on save (effectiveAt). RULE_CREATED and RULE_UPDATED record scoped actor, reason and snapshots atomically. Unchanged saves emit no event. Changes affect future uploads and explicit recalculation only. No automatic ledger rewrite occurs.
+
+## Phase 1E Step 9 — Mapping rules and explicit recalculation
+
+Transaction details and decision history show the rule evidence saved at processing time. New category and automatic exclusion matches include the rule ID, scope, revision, name, priority, field and pattern type. Category matches also record the proposed target and confidence. Older records may lack details. Editing or disabling a rule does not backfill them. See [Correction 1](docs/PHASE_1E_VERIFICATION.md#correction-1).
+
+Keep Docker running. From the repository root run `npm --prefix backend run preview:mapping`. Allow the isolated production build to finish. Two Edge windows open on Administration → Mapping rules. The preview creates a temporary platform session, a Fixture Industries administrator and one Fixture Industries Q3 sample batch. No regular accounts or demo uploads are needed. Close both original windows at the end to allow cleanup.
+
+1. Compare the platform and Fixture Industries windows. The system administrator can edit global rules. Fixture Industries sees those rules as read-only. Check that exclusions appear before categories and lower priority numbers come first in each group.
+2. In the platform window create **Demo exclusion**. Choose Exclusion, Any keyword, Vendor and description, and Non-emission transfer. Enter `fixture transfer` as the only pattern, leave priority 100 and provide a reason. Review the global scope and confirm. In Fixture Industries filter by Global and check that the new rule is read-only. Switch to Organization and expect an empty list.
+3. In Fixture Industries create **Apex services**. Keep Category and enter priority 5. Select Regular expression (RE2), enter `(a)\1` and choose Professional services. With a blank reason, Review changes should be disabled. Provide a reason, review and confirm. The unsupported pattern should be rejected without creating a rule.
+4. In the same draft select Exact account code. The match field should be locked to Account code. Replace the pattern with `5990`, keep confidence 0.9 and Active, and enter “Route Apex invoices” as the reason. Review at phone width, cancel and check the draft remains. Review again and confirm. Check the organization scope and record the effective time in `YYYY-MM-DD HH:mm:ss UTC` format. After editing, compare revision 0 in the creation event and the Before snapshot of the update with that saved time. See [Correction 6](docs/PHASE_1E_VERIFICATION.md#correction-6). Refresh the platform window and reopen Mapping rules to confirm the local rule is absent.
+5. In Fixture Industries select **Open ledger batches →**. The original sample should still show 836.1695 tCO₂e. Choose **Recalculate batch**, keep **Preserve manual categories** and select **Preview recalculation**. Expect 852.4055 tCO₂e, calculated rows 5 → 6, pending 1 → 0 and excluded 1 → 1. Close the preview without confirming and check the original total. Preview again and confirm once. The saved result should show 852.4055 tCO₂e and zero pending.
+6. Return to Administration → Mapping rules. Edit Apex services, set Inactive, give a reason and confirm. For the optional stale check, open the same editor in another tab before the change and attempt to save there afterwards. Expect a reload request. Check the inactive filter and organization audit history for RULE CREATED and RULE UPDATED, actor, reason and the before/after values. The rejected pattern, cancellation and stale save should add no events.
+7. Reopen the batch through Mapping rules. Confirm 852.4055 tCO₂e remains saved and the prior run appears in recalculation history. Preview the inactive rule's effect (852.4055 → 836.1695 tCO₂e) and close without confirming. Close extra tabs and both original windows.
+
+The example classifies invoice INV-1006 with a cleaned spend of INR 180,400 at 0.09 kg CO₂e per INR, adding 16.236 tCO₂e. Explicit recalculation uses current rules and period-end factors in the signed-in workspace only. Manual categories are preserved by default. The advanced replacement option still requires a separate reason and confirmation. Excluded rows remain excluded.
+
+## Phase 1E Step 10 — Simulated offset project API
+
+Keep Docker running. From the repository root run `npm --prefix backend run preview:projects`. This terminal walkthrough uses a local HTTP API, generated sessions, illustrative data and a temporary replica-set database. No account credentials are required. Let the command finish so the database is removed. The administration screen is Step 11.
+
+Read the **Projects |** lines and check these outcomes.
+
+1. Non-system roles and organization overrides receive 403. A nonlocal provider record is inaccessible (404). Invalid prices, quantities and precision receive 400.
+2. DEMO-10 starts pending and hidden from Treasury. Verification makes it visible. Changing INR 100 to INR 120 per tonne invalidates the first quote (409).
+3. Two organizations retire 2.25 and 0.75 simulated tonnes out of 10 issued. The shared ceiling is 7 tonnes. A request for 7.01 fails with 422. Reducing availability to 4.50 and restoring it to 7 succeeds.
+4. Suspended and inactive projects disappear from Treasury. Reactivation lists the project at INR 150. Retrying the original confirmation returns its INR 270 receipt at the original rate without deducting again. Expect eight project events for DEMO-10 in platform history and zero in tenant history.
+5. A 0.01-tonne deduction near the maximum supported inventory preserves hundredths. A failed retirement does not count against the ceiling. Zero stock blocks checkout.
+6. A simultaneous stock edit and retirement produce one commit and one conflict. Two deliberately failed audit writes return 500 and roll back the attempted creation and edit. Expect six passes, zero failures and zero skips.
+
+### Simulated project contract
+
+- SYSTEM_ADMIN only. GET `/api/v1/admin/projects` lists local projects including pending, suspended and inactive records. Optional filters include exact projectCode, verificationStatus, isActive, page and limit (1–100). Each result includes projectVersion, maximumAvailableTonnes and offsetProviderMode LOCAL_MOCK. No tenant receipt details are exposed.
+- POST to that path with projectCode, name, registry, projectType, country, vintageYear (2015–2035), pricePerTonne, totalIssuedTonnes and availableTonnes. Optional fields are region, description, currency (INR by default), verificationStatus (VERIFIED by default) and isActive (true by default). The provider is fixed to the local simulator. Opening availability cannot exceed issuance. Prices start at 0.01. Quantities are nonnegative. Use ordinary decimal tokens below 2^46 with at most two decimal places.
+- PATCH `/api/v1/admin/projects/{projectId}` requires the current projectVersion and one or more of pricePerTonne, availableTonnes, verificationStatus or isActive. Verification statuses are VERIFIED, PENDING_REVIEW and SUSPENDED. Identity, currency and issuance are fixed. Explicit stock increases may restore withheld supply only up to issuance less completed retirements across all organizations.
+- Both writes require confirmed=true and a trimmed reason of 1–500 characters. Changes and PROJECT_CREATED or PROJECT_UPDATED audit evidence commit together. Unchanged saves add no event. Each changed save or successful retirement advances the project revision. Reload on 409 STALE_PROJECT. Excess availability returns 422 PROJECT_STOCK_LIMIT.
+- Treasury continues to list active verified local projects. Availability is checked at quote and execution. No checkout reserves inventory. All registry labels, charges, receipts and verification statuses are simulated.
+
+## Phase 1E Step 11 — Offset project UI and checkout regression
+
+Keep Docker running and use `npm --prefix backend run preview:catalog` at the repository root. Let the production build finish. The two Edge windows use temporary accounts and an isolated database. The platform window opens Administration → Offset projects. Fixture Industries opens Treasury with a Q3 sample, three listed projects and an INR 10,000 budget. If checking its Administration menu, confirm the organization has no Offset projects button, then return to Treasury. Do not use your normal demo account.
+
+1. In the platform window click **Create project**. Use DEMO-11, Fixture Solar, Simulated registry, Clean energy, India, 2025, INR, issued 10, available 10 and price 100. Keep **Pending review** and **Active**. Check the empty reason disables review. Enter “Create solar fixture”. Try availability 11 and price 100.001 separately, then restore 10 and 100. Both invalid inputs should block review.
+2. Review at phone width. Cancel and confirm the draft remains. Review again and confirm. The pending project is hidden. In Treasury click **Reset filters** to fetch the current catalog. Three listings remain. In the platform window filter by Pending review and select **Edit terms**. Identity, currency and issuance are fixed. Change verification to **Verified**, enter a reason, review and confirm. Refresh Treasury with **Reset filters** after each catalog edit.
+3. In Fixture Industries preview Fixture Solar for 2026-Q3 and 2 tonnes. Calculate the INR 200 quote and choose **Review simulation**. Keep that dialog open. In the platform window change the price to 120, give a reason and confirm. Attempt to confirm the original retirement. Expect a fresh quote request with no charge or receipt.
+4. Recalculate the quote at INR 120 and check INR 240 total. Choose **Review simulation**. Before confirming, open **Edit terms** for DEMO-11 in the platform window and leave it open. Now confirm the simulated retirement in Fixture Industries. Check the receipt and close it. Expect INR 9,760 remaining and 8 tonnes in stock.
+5. In the outdated platform editor, attempt to save 9 available tonnes with a reason. Expect a reload request. Click **Discard** and reopen the editor. The maximum is 8. A new attempt at 9 must fail before confirmation. Save 5 instead. Check the inventory limit remains 8.
+6. Suspend the project and refresh Treasury. It disappears. Change it to Verified and Inactive in one edit. It stays hidden. Reactivate at INR 150. It returns with 5 tonnes. Reopen the earlier receipt through Retirement history and check that the recorded price remains INR 120 and the cost INR 240.
+7. In the platform window try an unknown exact project code and clear filters. Open **Audit history** and check the simulated project, actor, changed values and reasons. For this sequence expect one PROJECT CREATED and six PROJECT UPDATED events. Cancelled, invalid and stale attempts add none. Close both original windows and allow terminal cleanup.
+
+The form starts pending to make listing an explicit choice. Only active, verified simulations appear in Treasury. Zero stock prevents checkout. Catalog changes do not rewrite historical receipts or reserve stock. No external verification or payment occurs.
+
+## Phase 1E Step 12 — Platform settings and governance
+
+The review queue summarizes pending reasons across all pages matching the applied filters. Age and warnings use UTC calendar days from import and the server time at retrieval. Same-day rows show elapsed minutes or hours. [Correction 2](docs/PHASE_1E_VERIFICATION.md#correction-2) covers the cutoff walkthrough.
+
+Keep Docker running. Run `npm --prefix backend run preview:governance` at the repository root and wait for both isolated Edge windows. Use the temporary accounts only.
+
+1. In **Platform settings**, check 7 review days and 30 factor days. NOTICE-DEMO starts in 10 days and ends in 30. Both dates should appear. NOTICE-INACTIVE should be absent. Check the scope, source and approval limits of disclosure v1.0.0.
+2. In Fixture Industries, **Review** shows one pending row and one overdue. Check the reporting impact and manual follow-up instructions. **Administration** should have no Platform settings button. Return to Review.
+3. Change review days to 8. With an empty reason, review stays disabled. Enter “Check warnings”. Try 0, 366 and 1.5 separately in factor days. Each should prevent confirmation. Restore factor days to 10. Review at phone width, cancel and check the draft remains. Review and confirm once.
+4. Expect only the start notice for NOTICE-DEMO. Reload settings and check 8 and 10 persist. In Fixture Industries switch to **Review History** and back to **Needs Review**. Expect zero overdue and one pending. Check **Overview** for the disclosure and approvals required before external use.
+5. Platform **Audit history** should show one PLATFORM SETTINGS UPDATED event, actor, reason and changes from 7 to 8 and 30 to 10. Close both windows to clean up.
+
+The organization administrator follows up with the sustainability reviewer on overdue rows, then escalates unresolved work to the product lead. Warnings do not change classification or send messages. The preview uses a row imported seven UTC calendar days ago. Restart the preview if the UTC date changes during the walkthrough.
+
+## Phase 1E Step 13 — Audit inspector and combined TC-08
+
+Audit event times and date filters use UTC. For individual or bulk review decisions, expand **Inspect event** and choose **View private explanation**. This fetches only the selected decision's original note with `audit.read` in the current organization scope. Routine listings omit private notes. Hide the explanation or collapse the event to clear it. See [Correction 3](docs/PHASE_1E_VERIFICATION.md#correction-3).
+
+Keep Docker running. Use `npm --prefix backend run preview:audit` at the repository root. Allow setup to finish before interacting with the two Edge windows. The isolated scenario imports the sample, disables the freight factor, then simulates a two-tonne retirement in Fixture Industries. Both windows open Audit history. No additional changes are needed.
+
+1. In the platform window, find FACTOR UPDATED. Expect governed configuration, EF-IN-FREIGHT-2026-V1, Enabled → Disabled and “Review freight baseline”. Expand **Inspect event**. Check the administrator role and ID, event time, affected factor ID and audit reference.
+2. Copy the actor ID alone. Apply it with **Factor updated**, **Emission factors**, and a UTC date range covering the event. Expect one result. Set **Affected area** to **User accounts** and apply again. Expect no matches. Try a reversed date range. Clear filters and check the full list returns. Check the filters and expanded event at phone width.
+3. In Fixture Industries, expand **Simulated retirement**. Expect manual decision, organization administrator, target, timestamp, certificate, 2026-Q3, two tonnes at INR 1,150, cost INR 2,300, available budget INR 10,000 → 7,700 and inventory 3,200 → 3,198. Check **Batch uploaded** shows product processing. Filtering for **Factor updated** should return no matches. Clear filters.
+4. In the platform window filter for **Offset retired**. Expect no matches. Choose **Organizations** → **Details** for Fixture Industries → **View audit history**. Check the scope and compare the same simulated retirement and audit reference. Expand **Organization scope** and choose **Return to platform**. Confirm the factor update returns and the tenant retirement disappears.
+5. Close both original windows to clean up. All data in this preview is disposable.
+
+## Phase 1E Correction 5 — Platform access
+
+With Docker running, run `npm --prefix backend run preview:audit -- --boundary` from the repository root. This opens four independent Edge sessions against a disposable database. Wait until the platform organization administrator comes to the front. Check the role and workspace in each header.
+
+1. **Platform organization administrator** — Administration shows Reporting settings, Emission factors and Mapping rules. Users & access and Audit history are hidden. Reports offers only Standard emissions.
+2. **Platform auditor** — Reports offers only Standard emissions. Administration is hidden.
+3. **System administrator** — Check Users & access and Audit history in platform scope. Open Organizations → Fixture Industries → Details → View audit history. Find Transaction deferred and select View private explanation. Return to platform scope.
+4. **Fixture Industries organization administrator** — Check Users & access, Audit history and Audit evidence report. Open the same deferred transaction and view its private explanation.
+
+No changes or exports are needed. Close all four windows to allow cleanup.
+
+## Phase 1E Step 14 — Local acceptance
+
+Run `node --test scripts/acceptance-coverage.test.mjs` separately to check that missing scenarios, incomplete results and wrong browser modes fail verification. The [case map](scripts/acceptance-coverage.mjs) links 25 cases to 31 distinct tests.
+
+Open the [five-role demonstration and acceptance guide](docs/LOCAL_ACCEPTANCE.md) for setup, expected values, control checks, and the evidence map. Keep Docker running and run these commands separately at the repository root.
+
+```sh
+npm --prefix backend run acceptance
+npm --prefix backend run preview:acceptance
+```
+
+The first command rehearses fresh lockfile installs, dependency audits, type generation, unit and database tests, performance and production Edge checks in an isolated copy. The second opens five temporary sessions for the owner walkthrough. Allow the organization administrator window to come to the front before interacting. Close all five preview windows for cleanup. Neither command requires the regular demo credentials. Use `npm --prefix backend run test:acceptance` for the five-role scenario alone.

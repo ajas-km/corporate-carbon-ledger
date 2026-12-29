@@ -1,7 +1,8 @@
+import type { ReviewWarning } from '../lib/api';
 import { formatTonnes } from './emissions';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
-import { ReviewActions, HistoryEntry, type Decision } from './ReviewActions';
+import { ReviewActions, HistoryEntry, RuleBasis, type RuleMatch, type Decision } from './ReviewActions';
 import Recalculate from './Recalculate';
 import LedgerUpload, { Batch, BatchResult, OpenRows } from './LedgerUpload';
 
@@ -12,10 +13,10 @@ type Transaction = {
   cleanedAmount: number; accountCode: string; mappedCategory: string; calculationStatus: string;
   exclusionReason: string; reviewReason: string; estimatedEmissionsKgCo2e: number;
   estimatedEmissionsTonnesCo2e: number; batch: { batchCode: string; fileName: string; excludeTax: boolean } | null;
-  classification?: { ruleName?: string; priority?: number; score?: number; outcome: string };
-  emissionFactorSnapshot?: { factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
+  classification?: RuleMatch;
+  emissionFactorSnapshot?: { effectiveFrom?: string; effectiveTo?: string | null; factorCode: string; version: string; sourceName: string; valueKgCo2ePerUnit: number };
 };
-const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
+export const categories = ['FREIGHT_LOGISTICS', 'RAW_MATERIALS_METALS', 'PACKAGING', 'CLOUD_IT_SERVICES',
   'OFFICE_FACILITIES', 'BUSINESS_TRAVEL', 'PROFESSIONAL_SERVICES', 'UNMAPPED'];
 const labels: Record<string, string> = {
   FREIGHT_LOGISTICS: 'Freight & logistics', RAW_MATERIALS_METALS: 'Raw materials & metals',
@@ -26,7 +27,7 @@ const labels: Record<string, string> = {
   CURRENCY_MISMATCH: 'No applicable factor in this currency', NO_MATCHING_FACTOR: 'No applicable emission factor',
   LOW_CONFIDENCE: 'No qualifying category rule',
 };
-function label(key: string) {
+export function label(key: string) {
   return labels[key] ?? (key.slice(0, 1) + key.slice(1).toLowerCase().replaceAll('_', ' '));
 }
 function reason(row: Transaction) {
@@ -42,12 +43,12 @@ type Filters = Record<string, string>;
 type View = 'Upload' | 'Batches' | 'Transactions';
 
 function useLedger<T>(path: string) {
-  const [result, setResult] = useState<{ path: string; data?: T; total?: number; pages?: number; error?: string }>();
+  const [result, setResult] = useState<{ path: string; warning?: ReviewWarning; data?: T; total?: number; pages?: number; error?: string }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     api<T>('ledger/' + path, undefined, controller.signal).then(({ data, meta }) => {
-      if (!controller.signal.aborted) setResult({ path, data, total: meta.pagination?.total, pages: meta.pagination?.totalPages });
+      if (!controller.signal.aborted) setResult({ path, data, warning: meta.reviewWarning, total: meta.pagination?.total, pages: meta.pagination?.totalPages });
     }).catch(err => {
       if (controller.signal.aborted) return;
       if (err instanceof ApiError && [401, 403].includes(err.status)) window.location.reload();
@@ -96,14 +97,38 @@ export function PendingCount() {
   return total == null ? null : <span className="queueCount" title="Pending across all periods"> {total}</span>;
 }
 
-function queueAge(createdAt: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 60000));
+function queueAge(createdAt: string, asOf?: string) {
+  const now = asOf ? Date.parse(asOf) : Date.now();
+  const start = Date.parse(createdAt);
+  const days = Math.floor(now / 86400000) - Math.floor(start / 86400000);
+  if (days > 0) return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
   if (!Number.isFinite(minutes)) return 'Queue age unavailable';
   if (minutes < 1) return 'Queued just now';
   if (minutes < 60) return 'Pending for ' + minutes + ' min';
-  if (minutes < 1440) return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
-  const days = Math.floor(minutes / 1440);
-  return 'Pending for ' + days + (days === 1 ? ' day' : ' days');
+  return 'Pending for ' + Math.floor(minutes / 60) + ' hr';
+}
+
+const filterLabels: Record<string, string> = {
+  reportingPeriod: 'Period', batchCode: 'Batch', mappedCategory: 'Category',
+  currency: 'Currency', vendor: 'Vendor', search: 'Search',
+};
+
+function QueueSummary({ warning, filters, total }: { warning: ReviewWarning; filters: Filters; total?: number }) {
+  const applied = Object.entries(filters).filter(([key]) => key in filterLabels)
+    .map(([key, value]) => filterLabels[key] + ' · ' + (key === 'mappedCategory' ? label(value) : value));
+  return <div className="record queueSummary">
+    <div><b>{warning.overdue} overdue · {total} pending</b>
+      <small>{applied.join(' / ') || 'All pending transactions'}</small>
+      {warning.reasons.length > 0 && <ul aria-label="Pending by review reason">
+        {warning.reasons.map(({ reason, count }) => <li key={reason}>
+          <b>{count}</b> {reason === 'NONE' ? 'Reason not recorded' : label(reason)}
+        </li>)}
+      </ul>}
+      <small>Warning after {warning.reviewDays} calendar days from import (UTC). Pending rows do not contribute to reported emissions.</small>
+      {warning.overdue > 0 && <small>The organization administrator follows up with the sustainability reviewer, then the product lead if unresolved. No automatic notification is sent.</small>}
+    </div>
+  </div>;
 }
 
 function ReviewHistory() {
@@ -170,13 +195,14 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
   const params = new URLSearchParams(filters);
   if (review) params.set('calculationStatus', 'NEEDS_REVIEW');
   if (batch) params.set('batchId', batch.batchId);
-  const { data, feedback, refresh, total, pages } = useLedger<(Transaction | HistoryItem)[]>(
+  const { data, feedback, refresh, total, pages, warning } = useLedger<(Transaction | HistoryItem)[]>(
     (history ? 'batches?' : 'transactions?') + params);
   const status = history ? 'status' : 'calculationStatus';
   const choices = history ? ['COMPLETED', 'PARTIAL_REVIEW', 'PROCESSING', 'UPLOADED', 'FAILED']
     : ['CALCULATED', 'EXCLUDED', 'NEEDS_REVIEW', 'ERROR'];
   return <section className="panel ledgerList">
     <h2 ref={title} tabIndex={-1}>{review ? 'Review queue' : history ? 'Batch history' : 'Transactions'}</h2>
+    {review && warning && <QueueSummary warning={warning} filters={filters} total={total}/>}
     {recalculate && <Recalculate batch={recalculate} close={() => setRecalculate(undefined)}
       saved={onRecalculated && (text => {
         setRecalculate(undefined);
@@ -269,7 +295,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
             <small>{item.txnDate.slice(0, 10)} · {item.reportingPeriod}</small>
             {!batch && <small>{item.batch?.batchCode}</small>}</span>
           <span><b className={item.calculationStatus}>{label(item.calculationStatus)}</b><small>{reason(item)}</small>
-            {review && <small>{queueAge(item.createdAt)}</small>}</span>
+            {review && <small>{warning && item.createdAt < warning.cutoff && <strong>Overdue · </strong>}{queueAge(item.createdAt, warning?.asOf)}</small>}</span>
           <span>{money(item.cleanedAmount, item.currency)}<small>Cleaned spend</small></span>
           <span>{formatTonnes(item.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e <b aria-hidden="true">›</b></span>
         </button></div>)}
@@ -279,7 +305,7 @@ function List({ source, history, review, onSaved, onRecalculated, filters, updat
         <button disabled={page >= pages} onClick={() => update({ ...filters, page: String(page + 1) })}>Next</button>
       </div>}
     </>}
-    {selected && <Detail review={review} saved={onSaved && (text => {
+    {selected && <Detail review={review} asOf={warning?.asOf} saved={onSaved && (text => {
       setSelected(undefined);
       setSelection([]);
       setNotice(text);
@@ -314,7 +340,7 @@ function BulkDialog({ selection, close, saved }: {
   </dialog>;
 }
 
-function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text: string) => void; id: string; close: () => void }) {
+function Detail({ id, close, review, asOf, saved }: { review?: boolean; asOf?: string; saved?: (text: string) => void; id: string; close: () => void }) {
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: row, feedback } = useLedger<Transaction>('transactions/' + id);
@@ -335,7 +361,7 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
       <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
       </div>
-      {review && <p>{queueAge(row.createdAt)} · Imported {new Date(row.createdAt).toLocaleString()}</p>}
+      {review && <p>{queueAge(row.createdAt, asOf)} · Imported {new Date(row.createdAt).toUTCString()}</p>}
       {row.decisionReason && <p>Last decision reason · {label(row.decisionReason)}</p>}
       <dl>
         <dt>Original spend</dt><dd>{money(row.rawAmount, row.currency)}</dd>
@@ -347,12 +373,18 @@ function Detail({ id, close, review, saved }: { review?: boolean; saved?: (text:
         <dt>Cleaned spend</dt><dd>{money(row.cleanedAmount, row.currency)}</dd>
         <dt>Category</dt><dd>{label(row.mappedCategory)}</dd>
         {rule?.ruleName && <>
-          <dt>Matched rule</dt><dd>{rule.ruleName} · Priority {rule.priority}</dd>
-          <dt>Rule confidence</dt><dd>{Number(((rule.score ?? 0) * 100).toFixed(2))}%</dd>
+          <dt>{rule.outcome === 'EXCLUDED' ? 'Exclusion rule' : 'Matched rule'}</dt><dd><RuleBasis rule={rule}/></dd>
+          {rule.score !== undefined && <><dt>Rule confidence</dt><dd>{Number((rule.score * 100).toFixed(2))}%</dd></>}
+        </>}
+        {!rule && ['TAX_OR_DUTY', 'NON_EMISSION_TRANSFER'].includes(row.exclusionReason) && <>
+          <dt>Exclusion rule</dt><dd>Rule details not recorded</dd>
         </>}
         {factor && <>
           <dt>Factor</dt><dd>{factor.factorCode} · {factor.version}</dd>
           <dt>Source</dt><dd>{factor.sourceName}</dd>
+          <dt>Effective at calculation</dt><dd>{factor.effectiveFrom
+            ? factor.effectiveFrom.slice(0, 10) + ' to ' + (factor.effectiveTo?.slice(0, 10) ?? 'open end')
+            : 'Dates not recorded'}</dd>
         </>}
       </dl>
       {factor && <div className="basis">

@@ -5,9 +5,12 @@ import { AuditLog, Organization, User } from '../models/index.js';
 import { forbidden, notFound } from '../middleware/access.js';
 import { ApiError } from '../middleware/http.js';
 
+const treasuryNumbers = new Set(['allocatedAmount', 'tonnesToRetire', 'pricePerTonne', 'availableTonnes',
+  'totalIssuedTonnes', 'vintageYear', 'projectVersion']);
+
 // Compare the original JSON token before accepting a rounded JavaScript number.
 export function treasuryReviver(key, value, context) {
-  if (!['allocatedAmount', 'tonnesToRetire'].includes(key) || typeof value !== 'number') return value;
+  if (!treasuryNumbers.has(key) || typeof value !== 'number') return value;
   const token = context?.source;
   if (!token || !/^\d{1,14}(?:\.\d{1,2})?$/.test(token)) return null;
   return minorUnits(token) === minorUnits(value) ? value : null;
@@ -33,12 +36,12 @@ export function budgetView({ allocatedAmount = 0, spentAmount = 0, currency, fis
   return { allocatedAmount, spentAmount, currency, fiscalYear, remainingAmount: Math.max(0, balance) / 100 };
 }
 
-export async function updateBudget(actor, scope, input) {
+export async function updateBudget(actor, scope, input, sessionVersion) {
   return mongoose.connection.transaction(async session => {
     const org = await Organization.findOne({ _id: scope.organizationId, status: 'ACTIVE' }).session(session);
     if (!org) throw notFound();
     const current = await User.exists({ _id: actor.id, organizationId: org._id, role: actor.role,
-      status: 'ACTIVE', mustChangePassword: false }).session(session);
+      status: 'ACTIVE', mustChangePassword: false, sessionVersion }).session(session);
     if (!current) throw forbidden();
 
     const before = budgetView(org.greenTreasuryBudget);

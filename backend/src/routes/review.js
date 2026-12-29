@@ -3,6 +3,7 @@ import { evidence } from '../services/evidence.js';
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { requireCurrentActor } from '../services/access.js';
 import { AuditLog, EmissionFactor, LedgerBatch, LedgerTransaction, Organization, TransactionHistory } from '../models/index.js';
 import { categories } from '../models/fields.js';
 import { forbidden, notFound, objectId } from '../middleware/access.js';
@@ -71,6 +72,7 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
   const scope = req.scope;
   const actor = req.identity.user;
   const result = await mongoose.connection.transaction(async session => {
+    await requireCurrentActor(actor, req.sessionVersion, session);
     const selected = await LedgerTransaction.find({ ...scope, _id: { $in: ids } }).session(session);
     if (selected.length !== ids.length) throw notFound();
     const byId = new Map(selected.map(row => [row.id, row]));
@@ -140,7 +142,7 @@ async function processReview(req, res, { input, previewId, ids, versions, multip
     return { ...impact, auditId: audit.id, ...(multiple ? { updatedCount: ids.length } :
       { after: changes[0].after, transaction: first }) };
   });
-  success(req, res, reviewView(req.identity.user, result));
+  success(req, res, reviewView(req.identity, result));
 }
 
 export async function history(req, res) {
@@ -152,5 +154,5 @@ export async function history(req, res) {
     TransactionHistory.find(req.scope).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     TransactionHistory.countDocuments(req.scope),
   ]);
-  success(req, res, reviewView(req.identity.user, records), 200, { page, limit, total, totalPages: Math.ceil(total / limit) });
+  success(req, res, reviewView(req.identity, records), 200, { page, limit, total, totalPages: Math.ceil(total / limit) });
 }
