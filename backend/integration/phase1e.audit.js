@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
+
+function fixturePassword() {
+  let value;
+  do {
+    value = randomBytes(24).toString('base64url');
+  } while (!/[A-Z]/.test(value) || !/\d/.test(value));
+  return value;
+}
 
 // Separate browser contexts and real first-login sessions in the disposable platform workspace.
 async function platformMembers(browser, admin, origin, button) {
@@ -19,7 +27,7 @@ async function platformMembers(browser, admin, origin, button) {
     });
     assert.equal(login.status(), 200);
     const changed = await page.request.post('/api/v1/auth/change-password', {
-      headers: { origin }, data: { currentPassword: temporaryPassword, newPassword: 'New9' + randomUUID() },
+      headers: { origin }, data: { currentPassword: temporaryPassword, newPassword: fixturePassword() },
     });
     assert.equal(changed.status(), 200);
     await page.goto('/dashboard');
@@ -51,7 +59,7 @@ export async function auditWalkthrough(origin, storageState, rehearsal) {
     await tenant.goto('/login');
     await tenant.getByText('Create a workspace').click();
     const values = { fullName: 'Fixture Owner', organizationName: 'Fixture Industries',
-      email: 'owner@example.org', password: 'Demo9' + randomUUID() };
+      email: 'owner@example.org', password: fixturePassword() };
     for (const [key, value] of Object.entries(values)) await tenant.locator('input[name="' + key + '"]').fill(value);
     await buy('Create workspace');
     await buy('Upload file');

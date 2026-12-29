@@ -281,7 +281,7 @@ Use a clean test organization per scenario. E53–54 gives the seven-row fixture
 | S39 | BR-12 | - | 1D | Retire simulated tonnes → gross unchanged | Step 7 isolated API tests passed. Owner verified. |
 | S39 | BR-13 | - | 1C | Open report → scope, period, methodology and coverage present | Step 9 implemented and owner verified |
 | S39 | BR-14 | - | 1C | Inspect demo data → illustrative status prevents external-use confusion | [Step 10 checks](PHASE_1C_VERIFICATION.md). Checkpoint owner verified |
-| S39 | BR-15 | - | 1E | Cancel sensitive admin confirmation → no change | [Step 2 existing user changes](PHASE_1E_VERIFICATION.md), broader coverage pending |
+| S39 | BR-15 | - | 1E | Review scope and consequences before confirming a high-impact admin action. Cancel without applying changes. | [Step 2 user access](PHASE_1E_VERIFICATION.md#step-2--existing-user-access) and Edge cancellation checks for [password reissue](../backend/integration/phase1e.provision.js), [suspension](../backend/integration/phase1e.organizations.js), [reporting settings](../backend/integration/phase1e.settings.js), [factors](../backend/integration/phase1e.registry.js), [rules](../backend/integration/phase1e.mapping.js), [catalog](../backend/integration/phase1e.catalog.js) and [platform settings](../backend/integration/phase1e.governance.js). |
 | S39 | BR-16 | - | 1A | Trigger error → safe explanation and recovery step | [Step 14](LOCAL_ACCEPTANCE.md) · Invalid file and Overview retry checks |
 
 ## Additional user stories
