@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import dynamic from 'next/dynamic';
 import styles from './Overview.module.css';
+import { hostedDemo } from '../lib/demo';
 
 const Hotspots = dynamic(() => import('./Hotspots'), { loading: () => <p role="status">Loading contributors…</p> });
 
@@ -142,7 +143,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
             gross={data.emissions.grossEstimatedTonnesCo2e ?? 0} pending={data.ledgerHealth.needsReviewTransactions}/>
         </> :
           <section className="welcome">
-            <span className="eyebrow">Scope 3 · Local demo</span>
+            <span className="eyebrow">Scope 3 · {hostedDemo ? 'Demo' : 'Local demo'}</span>
             <h2>{periods.length ? 'No transactions in this period' : 'Start your emissions estimate'}</h2>
             <p>{periods.length ? 'Monthly and quarterly uploads are reported separately.' :
               canUpload ? 'Choose the seven-invoice sample or upload an illustrative ledger. You can check the settings before saving.' :

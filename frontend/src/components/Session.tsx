@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, Identity, message } from '../lib/api';
 import AuthForm from './AuthForm';
 import Workspace from './Workspace';
+import { hostedDemo, startupNotice } from '../lib/demo';
 
 type Page = 'login' | 'register' | 'change-password' | 'dashboard';
 
@@ -71,7 +72,9 @@ export default function Session({ page }: { page: Page }) {
   }
 
   if (identity === undefined) return <main className="loading" role="status">
-    {error || 'Checking your session…'}
+    {error || (hostedDemo
+      ? <><strong>Preparing your workspace…</strong><span>{startupNotice}</span></>
+      : 'Checking your session…')}
     {error && <><button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
       <a href="/status">System status</a></>}
   </main>;

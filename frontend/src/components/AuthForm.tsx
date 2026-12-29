@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { api, Identity, message } from '../lib/api';
 import Brand from './Brand';
+import { demoLabel, hostedDemo } from '../lib/demo';
 
 function Password({ name, label, fresh = false }: { name: string; label: string; fresh?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -94,9 +95,10 @@ export default function AuthForm({ mode, identity, signOut, notice, signedOut }:
         <div className="switch">{changing
           ? <>{!forced && <Link href="/dashboard">Back to workspace</Link>} <button disabled={busy} onClick={signOut}>Sign out</button></>
           : joining ? <>Already registered? <Link href="/login">Sign in</Link></>
+          : hostedDemo ? 'This demo requires an account. Contact the project administrator for access.'
           : <>New organization? <Link href="/register">Create a workspace</Link></>}</div>
       </div>
-      <footer>Local demo <span>·</span> <a href="/status">System status</a></footer>
+      <footer>{demoLabel} <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;
 }

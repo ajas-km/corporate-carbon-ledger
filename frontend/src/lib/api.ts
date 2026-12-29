@@ -1,3 +1,6 @@
+import { hostedDemo } from './demo';
+import { startupRead } from './startup';
+
 export type ReviewWarning = {
   reviewDays: number; overdue: number; cutoff: string; asOf: string;
   reasons: { reason: string; count: number }[];
@@ -13,13 +16,15 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, body?: Record<string, string | string[] | boolean | number | null> | FormData, signal?: AbortSignal, method?: 'POST' | 'PATCH') {
-  const response = await fetch('/api/v1/' + path, {
-    method: body ? method ?? 'POST' : 'GET',
-    headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
-    body: body instanceof FormData ? body : body && JSON.stringify(body),
-    credentials: 'same-origin', cache: 'no-store',
-    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout((path.startsWith('ledger/batches/') || path.includes('/bulk-review')) ? 90000 : 15000)]),
-  });
+  const response = hostedDemo && path === 'auth/me' && !body && !method
+    ? await startupRead(path, signal)
+    : await fetch('/api/v1/' + path, {
+      method: body ? method ?? 'POST' : 'GET',
+      headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      body: body instanceof FormData ? body : body && JSON.stringify(body),
+      credentials: 'same-origin', cache: 'no-store',
+      signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout((path.startsWith('ledger/batches/') || path.includes('/bulk-review')) ? 90000 : 15000)]),
+    });
   const json = await response.json();
   if (!response.ok || !json.success) {
     const error = json.error;

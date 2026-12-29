@@ -36,6 +36,7 @@ footer { text-align: center; font-size: 13px; margin-top: 26px; }
 footer span { padding: 0 6px; }
 .alert { font-size: 14px; background: #fff0e5; color: #843c11; padding: 12px; border-radius: 8px; }
 .loading { display: grid; justify-items: center; gap: 12px; margin: 30vh auto; }
+.loading > span { max-width: 42ch; padding: 0 16px; text-align: center; color: #536e66; }
 .workspace { min-height: 100dvh; display: grid; grid-template-columns: 255px minmax(0,1fr); overflow-wrap: anywhere; }
 .rail { display: flex; flex-direction: column; padding: 32px 18px; gap: 38px; }
 .rail nav { display: grid; gap: 5px; }

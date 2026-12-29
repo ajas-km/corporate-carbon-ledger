@@ -13,6 +13,7 @@ import { api, ApiError, Identity, message } from '../lib/api';
 import dynamic from 'next/dynamic';
 import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
+import { demoLabel } from '../lib/demo';
 import Ledger, { Review, PendingCount } from './Ledger';
 
 type Event = AuditEvidence & {
@@ -256,7 +257,7 @@ export default function Workspace({ identity, signOut, error, updateBasis }: Pro
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
       </section> : tab === 'Administration' && sections.length > 0 ? <Administration batches={() => open('batches', '')} sections={sections} identity={identity} updateBasis={updateBasis}/> : null}
-      <footer>Local demo <span>·</span> <a href="/status">System status</a></footer>
+      <footer>{demoLabel} <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;
 }

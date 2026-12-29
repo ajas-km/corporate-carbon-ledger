@@ -2,6 +2,8 @@
 
 import styles from './status.module.css';
 import { useEffect, useState } from 'react';
+import { hostedDemo, startupNotice } from '../../lib/demo';
+import { startupRead } from '../../lib/startup';
 
 type Status = 'Checking' | 'Connected' | 'Unavailable';
 
@@ -14,7 +16,7 @@ export default function Home() {
     const controller = new AbortController();
     async function check() {
       try {
-        const res = await fetch('/api/v1/health', {
+        const res = hostedDemo ? await startupRead('health', controller.signal) : await fetch('/api/v1/health', {
           cache: 'no-store',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
         });
@@ -37,14 +39,15 @@ export default function Home() {
     <main className={styles.status}>
       <header><span aria-hidden="true">◒</span> Carbon Ledger</header>
       <section>
-        <small>LOCAL WORKSPACE</small>
+        <small>{hostedDemo ? 'DEMO WORKSPACE' : 'LOCAL WORKSPACE'}</small>
         <h1>System status</h1>
         <div role="status">
           <p>Ledger API <b>{api}</b></p>
           <p>MongoDB replica set <b>{api === 'Unavailable' ? 'Unknown' : db}</b></p>
         </div>
-        {api === 'Unavailable' ? <aside>Start the backend and check again.</aside>
-          : db === 'Unavailable' && <aside>Check Docker and wait for the database to start.</aside>}
+        {hostedDemo && api === 'Checking' && <div>{startupNotice}</div>}
+        {api === 'Unavailable' ? <aside>{hostedDemo ? 'The demo service is unavailable. Please try again.' : 'Start the backend and check again.'}</aside>
+          : db === 'Unavailable' && <aside>{hostedDemo ? 'The database is temporarily unavailable. Please try again.' : 'Check Docker and wait for the database to start.'}</aside>}
         <button disabled={api === 'Checking'} onClick={() => {
           setApi('Checking');
           setDb('Checking');
