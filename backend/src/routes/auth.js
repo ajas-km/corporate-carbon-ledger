@@ -26,6 +26,9 @@ export function authRouter(config) {
   }
 
   router.post('/register', attempts, async (req, res) => {
+    if (config.registrationDisabled) {
+      throw new ApiError(403, 'REGISTRATION_DISABLED', 'Demo access requires an existing account.');
+    }
     signIn(req, res, await register(validate(registerSchema, req.body)), 201);
   });
   router.post('/login', attempts, async (req, res) => {
