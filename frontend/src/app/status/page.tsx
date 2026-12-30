@@ -39,14 +39,14 @@ export default function Home() {
     <main className={styles.status}>
       <header><span aria-hidden="true">◒</span> Carbon Ledger</header>
       <section>
-        <small>{hostedDemo ? 'DEMO WORKSPACE' : 'LOCAL WORKSPACE'}</small>
+        {!hostedDemo && <small>LOCAL WORKSPACE</small>}
         <h1>System status</h1>
         <div role="status">
           <p>Ledger API <b>{api}</b></p>
-          <p>MongoDB replica set <b>{api === 'Unavailable' ? 'Unknown' : db}</b></p>
+          <p>{hostedDemo ? 'Database' : 'MongoDB replica set'} <b>{api === 'Unavailable' ? 'Unknown' : db}</b></p>
         </div>
         {hostedDemo && api === 'Checking' && <div>{startupNotice}</div>}
-        {api === 'Unavailable' ? <aside>{hostedDemo ? 'The demo service is unavailable. Please try again.' : 'Start the backend and check again.'}</aside>
+        {api === 'Unavailable' ? <aside>{hostedDemo ? 'Service temporarily unavailable. Please try again.' : 'Start the backend and check again.'}</aside>
           : db === 'Unavailable' && <aside>{hostedDemo ? 'The database is temporarily unavailable. Please try again.' : 'Check Docker and wait for the database to start.'}</aside>}
         <button disabled={api === 'Checking'} onClick={() => {
           setApi('Checking');

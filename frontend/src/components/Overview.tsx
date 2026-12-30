@@ -118,7 +118,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
   const budget = data?.greenTreasury;
   return <div className={styles.overview}>
     <div className={styles.toolbar}>
-      <span>Illustrative data · Spend-based estimates</span>
+      <span>Spend-based estimates</span>
       <button disabled={!data || (period === 'latest' && !data.reportingPeriod)} onClick={() => reports(data?.reportingPeriod ?? '')}>Export reports →</button>
       <label>Reporting period
         <select value={period} onChange={event => selectPeriod(event.target.value)}>
@@ -135,7 +135,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
     </div>
     {current?.error ? <div className="alert" role="alert">{current.error}
       <button onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry</button></div> :
-      !data ? <p role="status">Loading overview…</p> : <>
+      !data ? <div className="pendingCards" role="status" aria-label="Loading overview"><i/><i/><i/></div> : <>
         {!hotspotsOnly && <RetirementWarning periods={data.excessPeriods}/>}
         {data.hasLedgerData ? <>
           {!hotspotsOnly && <Metrics data={data} open={open} canReview={canReview}/>}
@@ -143,15 +143,16 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
             gross={data.emissions.grossEstimatedTonnesCo2e ?? 0} pending={data.ledgerHealth.needsReviewTransactions}/>
         </> :
           <section className="welcome">
-            <span className="eyebrow">Scope 3 · {hostedDemo ? 'Demo' : 'Local demo'}</span>
+            <span className="eyebrow">Scope 3 emissions</span>
             <h2>{periods.length ? 'No transactions in this period' : 'Start your emissions estimate'}</h2>
             <p>{periods.length ? 'Monthly and quarterly uploads are reported separately.' :
-              canUpload ? 'Choose the seven-invoice sample or upload an illustrative ledger. You can check the settings before saving.' :
+              canUpload ? (hostedDemo ? 'Upload a CSV or JSON ledger and review the settings before saving.' :
+                'Choose the seven-invoice sample or upload an illustrative ledger. You can check the settings before saving.') :
                 'Estimates will appear once your team uploads a ledger.'}</p>
             {periods.length ? <button className="prepare" onClick={() => selectPeriod('latest')}>Show latest period</button> :
               canUpload && <div className={styles.start}>
-                <button className="prepare" onClick={() => open('sample', '')}>Load sample ledger</button>
-                <button className="prepare" onClick={() => open('file', '')}>Upload file</button>
+                {!hostedDemo && <button className="prepare" onClick={() => open('sample', '')}>Load sample ledger</button>}
+                <button className="prepare" onClick={() => open('file', '')}>{hostedDemo ? 'Upload ledger' : 'Upload file'}</button>
               </div>}
           </section>}
         {!hotspotsOnly && <section className={'panel ' + styles.budget}><h2>Organization budget</h2>

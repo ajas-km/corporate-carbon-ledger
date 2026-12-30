@@ -1,6 +1,7 @@
 import { formatTonnes } from './emissions';
 import { useEffect, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
+import { hostedDemo } from '../lib/demo';
 
 type Defaults = { baseCurrency: string; excludeTaxByDefault: boolean };
 const months = 'January February March April May June July August September October November December'.split(' ');
@@ -50,7 +51,7 @@ export default function LedgerUpload({ initialSample, openRows, onUploaded }: Up
 }
 
 function UploadSettings({ initialSample, baseCurrency, excludeTaxByDefault, openRows, onUploaded }: Defaults & UploadProps) {
-  const [sample, setSample] = useState(initialSample);
+  const [sample, setSample] = useState(!hostedDemo && initialSample);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -108,15 +109,15 @@ function UploadSettings({ initialSample, baseCurrency, excludeTaxByDefault, open
 
   return <section className="panel upload">
     <h2>Prepare ledger upload</h2>
-    <p>Use illustrative data only. Uploading saves the batch and its transactions in this workspace.</p>
+    <p>Upload synthetic data only. This saves the batch and its transactions in your workspace.</p>
     <fieldset disabled={saving} onChange={() => setFailure(undefined)}>
-    <label>Source<select value={sample ? 'sample' : 'file'} onChange={e => {
+    {!hostedDemo && <label>Source<select value={sample ? 'sample' : 'file'} onChange={e => {
       choose();
       setSample(e.target.value === 'sample');
     }}>
       <option value="file">Upload file (CSV or JSON)</option>
       <option value="sample">Sample ledger</option>
-    </select></label>
+    </select></label>}
     {sample ? <div className="selection" role="status">
       <b>sample_ledger_2026_q3.csv</b> · 7 illustrative invoices
       <p>{periodRange('2026', 'Q3')} · INR · Exclude tax</p>
@@ -197,7 +198,7 @@ export function BatchResult({ batch, reset, openRows }: { batch: Batch; reset?: 
     {reset && <h2 tabIndex={-1} ref={node => { node?.focus(); }}>Ledger upload complete</h2>}
     <p>{batch.fileName} · {batch.reportingPeriod} · {batch.batchCode}</p>
     <div className="estimate">
-      <span className="eyebrow">Scope 3 estimate · Illustrative data</span>
+      <span className="eyebrow">Scope 3 estimate</span>
       <h2>{formatTonnes(s.estimatedEmissionsTonnesCo2e, 4, 4)} tCO₂e</h2>
       <span>{s.totalRows} transactions · {batch.status === 'PARTIAL_REVIEW' ? 'Review needed' : batch.status.toLowerCase()}</span>
     </div>

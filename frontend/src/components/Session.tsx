@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, Identity, message } from '../lib/api';
 import AuthForm from './AuthForm';
 import Workspace from './Workspace';
-import { hostedDemo, startupNotice } from '../lib/demo';
+import Brand from './Brand';
 
 type Page = 'login' | 'register' | 'change-password' | 'dashboard';
 
@@ -15,6 +15,13 @@ export default function Session({ page }: { page: Page }) {
   const [error, setError] = useState('');
   const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const checking = identity === undefined && !error;
+  useEffect(() => {
+    if (!checking) return setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, [checking]);
 
   useEffect(() => {
     let pending: AbortController;
@@ -71,16 +78,27 @@ export default function Session({ page }: { page: Page }) {
     window.location.replace('/login#signed-out');
   }
 
-  if (identity === undefined) return <main className="loading" role="status">
-    {error || (hostedDemo
-      ? <><strong>Preparing your workspace…</strong><span>{startupNotice}</span></>
-      : 'Checking your session…')}
-    {error && <><button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
-      <a href="/status">System status</a></>}
-  </main>;
+  const connection = identity === undefined && (error
+    ? <div className="alert" role="alert">{error} <button type="button" onClick={() => {
+        setError(''); setAttempt(attempt + 1);
+      }}>Retry</button> <a href="/status">System status</a></div>
+    : slow && <p role="status">Connecting to your workspace… This may take a moment.</p>);
+  if (identity === undefined && (page === 'dashboard' || page === 'change-password')) {
+    return <main className="workspace">
+      <aside className="rail"><Brand/></aside>
+      <div className="content">
+        <h1>{page === 'dashboard' ? 'Overview' : 'Change your password'}</h1>
+        {connection}
+        {!error && <div className="pendingCards" role="status" aria-label="Checking your session">
+          <i/><i/><i/>
+        </div>}
+      </div>
+    </main>;
+  }
   if (page === 'dashboard') return identity && <Workspace key={identity.user.id + identity.user.role}
     updateBasis={(country, baseCurrency) => setIdentity(current => current?.user.id === identity.user.id
       ? { ...current, organization: { ...current.organization, country, baseCurrency } } : current)}
     identity={identity} signOut={signOut} error={error} />;
-  return <AuthForm mode={page} identity={identity} signOut={signOut} notice={error} signedOut={signedOut} />;
+  return <AuthForm mode={page} identity={identity ?? null} signOut={signOut}
+    checking={identity === undefined} connection={connection} notice={identity === undefined ? '' : error} signedOut={signedOut} />;
 }

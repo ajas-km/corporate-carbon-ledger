@@ -83,7 +83,6 @@ export default function Ledger({ initialSample, initialPeriod, initialView, canR
     <div className="ledgerNav" role="group" aria-label="Ledger views">
       {views.map(item => <button key={item} aria-pressed={item === view}
         onClick={() => setView(item)}>{item}</button>)}
-      <small>Illustrative data</small>
     </div>
     {view === 'Upload' && canUpload ? <LedgerUpload initialSample={initialSample} openRows={openRows} onUploaded={onUploaded}/> :
       view === 'Batches' ? <List key="history" onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
@@ -356,7 +355,7 @@ function Detail({ id, close, review, asOf, saved }: { review?: boolean; asOf?: s
     {!row ? feedback : <>
       <h3>{row.externalTxnId || 'Row ' + row.rowNumber} · {row.vendorName}</h3>
       <p>{row.txnDate.slice(0, 10)} · {row.reportingPeriod} · {row.batch?.fileName}</p>
-      <small>{row.batch?.batchCode} · Row {row.rowNumber} · Illustrative data</small>
+      <small>{row.batch?.batchCode} · Row {row.rowNumber}</small>
       <p>{row.description || 'No description'} · Account {row.accountCode || 'unspecified'}</p>
       <div className="basis"><b>{label(row.calculationStatus)}</b> · {reason(row)}
         {row.calculationStatus !== 'CALCULATED' && <p>Zero contribution to estimated emissions.</p>}
