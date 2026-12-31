@@ -55,12 +55,28 @@ export default function Session({ page }: { page: Page }) {
     }
     void restore();
     const refresh = () => { if (document.visibilityState === 'visible') void restore(); };
-    const onShow = (event: PageTransitionEvent) => { if (event.persisted) void restore(); };
+    // A cached dashboard may belong to a session that has since signed out.
+    const onHide = (event: PageTransitionEvent) => {
+      if (event.persisted && (page === 'dashboard' || page === 'change-password')) {
+        pending.abort();
+        document.documentElement.hidden = true;
+      }
+    };
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      if (document.documentElement.hidden) {
+        window.location.reload();
+        return;
+      }
+      void restore();
+    };
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pagehide', onHide);
     window.addEventListener('pageshow', onShow);
     return () => {
       pending.abort();
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pagehide', onHide);
       window.removeEventListener('pageshow', onShow);
     };
   }, [attempt, page, router]);
@@ -87,7 +103,7 @@ export default function Session({ page }: { page: Page }) {
     return <main className="workspace">
       <aside className="rail"><Brand/></aside>
       <div className="content">
-        <h1>{page === 'dashboard' ? 'Overview' : 'Change your password'}</h1>
+        <h1>{page === 'dashboard' ? 'Workspace' : 'Change your password'}</h1>
         {connection}
         {!error && <div className="pendingCards" role="status" aria-label="Checking your session">
           <i/><i/><i/>

@@ -13,7 +13,8 @@ import { api, ApiError, Identity, message } from '../lib/api';
 import dynamic from 'next/dynamic';
 import Overview, { type Destination } from './Overview';
 import Brand from './Brand';
-import { demoLabel } from '../lib/demo';
+import { demoLabel, hostedDemo } from '../lib/demo';
+import { navigate, useWorkspaceNavigation, type Tab } from '../lib/workspaceNavigation';
 import Ledger, { Review, PendingCount } from './Ledger';
 
 type Event = AuditEvidence & {
@@ -43,10 +44,17 @@ const directories = [
 ] as const;
 type DirectoryOption = typeof directories[number];
 
-function Administration({ sections, identity, updateBasis, batches }: { batches: () => void; sections: DirectoryOption[]; identity: Identity; updateBasis: UpdateBasis }) {
-  const [selected, select] = useState(sections[0].resource);
+const adminViews: Record<DirectoryOption['resource'], string> = {
+  users: 'users', 'audit-logs': 'audit', organizations: 'organizations', 'reporting-settings': 'reporting',
+  'emission-factors': 'factors', 'mapping-rules': 'rules', 'platform-settings': 'platform', projects: 'projects',
+};
+
+function Administration({ view, sections, identity, updateBasis, batches }: { view: string; batches: () => void; sections: DirectoryOption[]; identity: Identity; updateBasis: UpdateBasis }) {
   const [tenant, setTenant] = useState('');
-  const active = sections.find(section => section.resource === selected) ?? sections[0];
+  const active = sections.find(section => adminViews[section.resource] === view) ?? sections[0];
+  function select(resource: DirectoryOption['resource']) {
+    if (active.resource !== resource) navigate('Administration', adminViews[resource]);
+  }
   return <>
     {sections.length > 1 ? <div className="ledgerNav" role="group" aria-label="Administration sections">
       {sections.map(({ resource, label }) => <button key={resource} aria-pressed={active.resource === resource}
@@ -217,24 +225,33 @@ export default function Workspace({ identity, signOut, error, updateBasis }: Pro
   const allowed = (key: string) => permissions.includes(key);
   const canUpload = allowed('ledger.upload');
   const sections = directories.filter(section => allowed(section.permission));
-  const tabs = ['Overview', ...(allowed('ledger.read') ? ['Ledger', 'Review', 'Hotspots', 'Compare periods'] : []),
-    ...(allowed('treasury.read') ? ['Treasury'] : []), ...(allowed('reports.export') ? ['Reports'] : []),
-    ...(sections.length ? ['Administration'] : []), 'My account'];
-  const [tab, setTab] = useState('Overview');
+  const tabs: Tab[] = ['Overview'];
+  if (allowed('ledger.read')) tabs.push('Ledger', 'Review');
+  if (allowed('analytics.read')) tabs.push('Hotspots', 'Compare periods');
+  if (allowed('treasury.read')) tabs.push('Treasury');
+  if (allowed('reports.export')) tabs.push('Reports');
+  if (sections.length) tabs.push('Administration');
+  tabs.push('My account');
+  const { tab, view, period, baseline } = useWorkspaceNavigation(tabs);
   const [uploadVersion, setUploadVersion] = useState(0);
-  const [reportPeriod, setReportPeriod] = useState('latest');
-  const [period, selectPeriod] = useState('latest');
-  const [entry, setEntry] = useState<{ destination: Destination; scope: string }>();
+  const selectPeriod = (value: string) => navigate(tab, '', value);
+  const ledgerView = view === 'transactions' ? 'Transactions' :
+    view === 'batches' || !canUpload ? 'Batches' : 'Upload';
+  function switchTab(next: Tab) {
+    if (tab === next) return;
+    const shared = ['Overview', 'Hotspots', 'Treasury', 'Reports'];
+    navigate(next, '', shared.includes(tab) && shared.includes(next) ? period : 'latest');
+  }
   function open(destination: Destination, scope: string) {
-    setEntry({ destination, scope });
-    setTab(destination === 'review' ? 'Review' : 'Ledger');
+    if (destination === 'review') navigate('Review', '', scope || 'latest');
+    else navigate('Ledger', destination === 'file' ? 'upload' : destination, scope || 'latest');
   }
 
   return <main className="workspace">
     <aside className="rail">
       <Brand/>
       <nav aria-label="Workspace">{tabs.map(label => <button key={label}
-        aria-current={tab === label ? 'page' : undefined} onClick={() => { if (tab !== label) { setEntry(undefined); setReportPeriod('latest'); } setTab(label); }}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
+        aria-current={tab === label ? 'page' : undefined} onClick={() => switchTab(label)}>{label}{label === 'Review' && <PendingCount key={tab + uploadVersion}/>}</button>)}</nav>
       <button className="exit" onClick={signOut}>Sign out</button>
     </aside>
     <div className="content">
@@ -243,20 +260,18 @@ export default function Workspace({ identity, signOut, error, updateBasis }: Pro
       <h1>{tab}</h1>
       {tab === 'Treasury' && allowed('treasury.read') ? <Treasury period={period} selectPeriod={selectPeriod}
         canEdit={allowed('treasury.budget')} canQuote={allowed('treasury.quote')}
-        canRetire={allowed('treasury.retire')} organization={organization.name}/> : tab === 'Reports' && allowed('reports.export') ? <Reports initialPeriod={reportPeriod} audit={allowed('audit.export')}/> :
-        tab === 'Compare periods' && allowed('analytics.read') ? <Comparison/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={scope => { setReportPeriod(scope); setTab('Reports'); }} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
+        canRetire={allowed('treasury.retire')} organization={organization.name}/> : tab === 'Reports' && allowed('reports.export') ? <Reports key={period} period={period} setPeriod={selectPeriod} audit={allowed('audit.export')}/> :
+        tab === 'Compare periods' && allowed('analytics.read') ? <Comparison period={period} baseline={baseline}/> : tab === 'Overview' || tab === 'Hotspots' ? <Overview reports={scope => navigate('Reports', '', scope)} hotspotsOnly={tab === 'Hotspots'} period={period} selectPeriod={selectPeriod} open={open}
         canUpload={canUpload} canReview={allowed('ledger.review')}/> :
         tab === 'Ledger' && allowed('ledger.read') ? <Ledger
-          initialSample={entry?.destination === 'sample'} initialPeriod={entry?.scope}
-          initialView={entry?.destination === 'transactions' ? 'Transactions' :
-            entry?.destination === 'batches' ? 'Batches' : undefined}
+          initialSample={!hostedDemo && view === 'sample'} period={period} view={ledgerView}
           canRecalculate={allowed('ledger.recalculate')} canReview={allowed('ledger.review')}
           canUpload={canUpload} onUploaded={() => setUploadVersion(v => v + 1)}/> :
-        tab === 'Review' && allowed('ledger.read') ? <Review initialPeriod={entry?.scope}
+        tab === 'Review' && allowed('ledger.read') ? <Review period={period} past={view === 'history'}
           onChanged={() => setUploadVersion(v => v + 1)} canReview={allowed('ledger.review')}/> : tab === 'My account' ? <section className="panel">
         <h2>{user.fullName}</h2><p>{user.email}</p><p>{organization.name} · {organization.country} · {organization.baseCurrency}</p>
         <a href="/change-password">Change password</a>
-      </section> : tab === 'Administration' && sections.length > 0 ? <Administration batches={() => open('batches', '')} sections={sections} identity={identity} updateBasis={updateBasis}/> : null}
+      </section> : tab === 'Administration' && sections.length > 0 ? <Administration view={view} batches={() => open('batches', '')} sections={sections} identity={identity} updateBasis={updateBasis}/> : null}
       <footer>{demoLabel} <span>·</span> <a href="/status">System status</a></footer>
     </div>
   </main>;

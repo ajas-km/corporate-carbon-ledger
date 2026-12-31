@@ -1,6 +1,7 @@
 import type { ReviewWarning } from '../lib/api';
+import { navigate, validPeriod } from '../lib/workspaceNavigation';
 import { formatTonnes } from './emissions';
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from '../lib/api';
 import { ReviewActions, HistoryEntry, RuleBasis, type RuleMatch, type Decision } from './ReviewActions';
 import Recalculate from './Recalculate';
@@ -64,30 +65,65 @@ function useLedger<T>(path: string) {
 }
 
 type LedgerProps = {
-  initialSample: boolean; initialPeriod?: string; initialView?: 'Batches' | 'Transactions';
+  initialSample: boolean; period: string; view: View;
   canRecalculate: boolean; canReview: boolean; canUpload: boolean; onUploaded: () => void;
 };
 
-export default function Ledger({ initialSample, initialPeriod, initialView, canRecalculate, canReview, canUpload, onUploaded }: LedgerProps) {
-  const [view, setView] = useState<View>(initialView ?? (canUpload ? 'Upload' : 'Batches'));
-  const [history, setHistory] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
-  const [transactions, setTransactions] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
-  const [batch, setBatch] = useState<Batch>();
+function usePeriodFilters(tab: 'Ledger' | 'Review', view: string, period: string) {
+  const [local, setLocal] = useState<Filters>({});
+  const filters = validPeriod(period) ? { ...local, reportingPeriod: period } : local;
+  function update({ reportingPeriod, ...rest }: Filters) {
+    setLocal(rest);
+    const next = validPeriod(reportingPeriod) ? reportingPeriod : 'latest';
+    if (next !== period) navigate(tab, view, next);
+  }
+  return [filters, update] as const;
+}
+
+export default function Ledger({ initialSample, period, view, canRecalculate, canReview, canUpload, onUploaded }: LedgerProps) {
+  const [history, setHistory] = usePeriodFilters('Ledger', 'batches', period);
+  const [transactions, setTransactions] = usePeriodFilters('Ledger', 'transactions', period);
+  // Only an opaque key travels with the entry. Batch details stay in this Ledger instance.
+  type Drilldown = { batch: Batch; filters: Filters };
+  const entries = useRef(new Map<string, Drilldown>());
+  const [selection, setSelection] = useState<Drilldown>();
+  useEffect(() => {
+    function restore(event: PopStateEvent) {
+      const entry = entries.current.get(event.state?.drilldownKey);
+      startTransition(() => setSelection(entry));
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  const active = selection?.batch.reportingPeriod === period ? selection : undefined;
+  const batch = active?.batch;
   const openRows: OpenRows = (source, status) => {
-    setBatch(source);
-    setTransactions(status ? { calculationStatus: status } : {});
-    setView('Transactions');
+    const key = crypto.randomUUID();
+    const entry: Drilldown = { batch: source, filters: status ? { calculationStatus: status } : {} };
+    entries.current.set(key, entry);
+    setSelection(entry);
+    navigate('Ledger', 'transactions', source.reportingPeriod, '', key);
   };
   const views: View[] = canUpload ? ['Upload', 'Batches', 'Transactions'] : ['Batches', 'Transactions'];
   return <div className="ledger">
     <div className="ledgerNav" role="group" aria-label="Ledger views">
       {views.map(item => <button key={item} aria-pressed={item === view}
-        onClick={() => setView(item)}>{item}</button>)}
+        onClick={() => {
+          if (item === view) return;
+          setSelection(undefined);
+          navigate('Ledger', item.toLowerCase(), period);
+        }}>{item}</button>)}
     </div>
     {view === 'Upload' && canUpload ? <LedgerUpload initialSample={initialSample} openRows={openRows} onUploaded={onUploaded}/> :
-      view === 'Batches' ? <List key="history" onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
-      <List onSaved={canReview ? onUploaded : undefined} key={batch?.batchId ?? 'all'} filters={transactions} update={setTransactions} batch={batch}
-        clearBatch={() => { setBatch(undefined); setTransactions({}); }} openRows={openRows}/>}
+      view === 'Batches' ? <List key={'history'+period} onRecalculated={canRecalculate ? onUploaded : undefined} history filters={history} update={setHistory} openRows={openRows}/> :
+      <List onSaved={canReview ? onUploaded : undefined} key={(batch?.batchId ?? 'all')+period}
+        filters={active ? { ...active.filters, reportingPeriod: period } : transactions}
+        update={active ? filters => setSelection({ ...active, filters }) : setTransactions}
+        batch={batch} clearBatch={() => {
+          entries.current.delete(window.history.state?.drilldownKey);
+          setSelection(undefined);
+          setTransactions({});
+        }} openRows={openRows}/>}
   </div>;
 }
 
@@ -144,17 +180,16 @@ function ReviewHistory() {
   </section>;
 }
 
-export function Review({ initialPeriod, canReview, onChanged }: { initialPeriod?: string; canReview: boolean; onChanged: () => void }) {
-  const [past, setPast] = useState(false);
-  const [filters, setFilters] = useState<Filters>(initialPeriod ? { reportingPeriod: initialPeriod } : {});
+export function Review({ period, past, canReview, onChanged }: { period: string; past: boolean; canReview: boolean; onChanged: () => void }) {
+  const [filters, setFilters] = usePeriodFilters('Review', '', period);
   return <div className="ledger">
     <div className="ledgerNav" role="group" aria-label="Review views">
-      <button aria-pressed={!past} onClick={() => setPast(false)}>Needs Review</button>
-      <button aria-pressed={past} onClick={() => setPast(true)}>Review History</button>
+      <button aria-pressed={!past} onClick={() => navigate('Review', '', period)}>Needs Review</button>
+      <button aria-pressed={past} onClick={() => navigate('Review', 'history', period)}>Review History</button>
       <small>{canReview ? 'Individual review' : 'Read-only access'}</small>
     </div>
     {past ? <ReviewHistory/> :
-      <List review onSaved={canReview ? onChanged : undefined} filters={filters} update={setFilters}/>}
+      <List key={period} review onSaved={canReview ? onChanged : undefined} filters={filters} update={setFilters}/>}
   </div>;
 }
 
