@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { api, message } from '../lib/api';
+import { navigate } from '../lib/workspaceNavigation';
 import { Drilldown, names } from './Hotspots';
 import styles from './Hotspots.module.css';
 
@@ -141,22 +142,23 @@ function Results({ result }: { result: Result }) {
   </>;
 }
 
-function SelectPeriods({ periods }: { periods: string[] }) {
-  const [target, setTarget] = useState(periods[0]);
-  const [base, setBase] = useState('');
+type Selection = { period: string; baseline: string };
+
+function SelectPeriods({ periods, period, baseline: base }: Selection & { periods: string[] }) {
+  const target = periods.includes(period) ? period : periods[0];
   if (!target) return <p className="panel">No reporting periods yet. Two populated months or quarters are needed.</p>;
   const options = periods.filter(p => p !== target && quarter(p) === quarter(target));
-  const baseline = base || options.find(p => p < target) || options[0];
+  const baseline = options.includes(base) ? base : options.find(p => p < target) || options[0];
   const gap = baseline ? indexOfPeriod(target) - indexOfPeriod(baseline) : 0;
   const path = 'analytics/comparison?' + new URLSearchParams({ baseline, comparison: target });
   return <div className={styles.compare}>
     <section className={'panel ' + styles.panel}>
       <div className={styles.head}>
-        <label>Baseline period<select disabled={!baseline} value={baseline ?? ''} onChange={e => setBase(e.target.value)}>
+        <label>Baseline period<select disabled={!baseline} value={baseline ?? ''} onChange={e => navigate('Compare periods', '', target, e.target.value)}>
           {!baseline && <option value="">None available</option>}
           {options.map(p => <option key={p}>{p}</option>)}</select></label>
-        <button disabled={!baseline} onClick={() => { setTarget(baseline); setBase(target); }}>⇄ Swap</button>
-        <label>Comparison period<select value={target} onChange={e => { setTarget(e.target.value); setBase(''); }}>
+        <button disabled={!baseline} onClick={() => navigate('Compare periods', '', baseline, target)}>⇄ Swap</button>
+        <label>Comparison period<select value={target} onChange={e => navigate('Compare periods', '', e.target.value)}>
           {periods.map(p => <option key={p}>{p}</option>)}</select></label>
       </div>
       {!baseline ? <p>Choose a comparison period with another populated {quarter(target) ? 'quarter' : 'month'}. Only like periods can be compared.</p> :
@@ -167,8 +169,8 @@ function SelectPeriods({ periods }: { periods: string[] }) {
   </div>;
 }
 
-export default function Comparison() {
+export default function Comparison(selection: Selection) {
   return <Load<{ availablePeriods: string[] }> path="analytics/overview?reportingPeriod=latest">
-    {data => <SelectPeriods periods={data.availablePeriods}/>}
+    {data => <SelectPeriods periods={data.availablePeriods} {...selection}/>}
   </Load>;
 }

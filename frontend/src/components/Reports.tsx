@@ -75,8 +75,9 @@ function Confirm({ choice, data, query, close }: {
   </dialog>;
 }
 
-export default function Reports({ initialPeriod, audit }: { initialPeriod: string; audit: boolean }) {
-  const [period, setPeriod] = useState(initialPeriod);
+export default function Reports({ period, setPeriod, audit }: {
+  period: string; setPeriod: (period: string) => void; audit: boolean;
+}) {
   const [category, setCategory] = useState('');
   const [vendor, setVendor] = useState('');
   const [choice, setChoice] = useState<Choice>();

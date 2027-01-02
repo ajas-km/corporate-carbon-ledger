@@ -35,7 +35,15 @@ footer, small, .switch, .panel p, time { color: #536e66; }
 footer { text-align: center; font-size: 13px; margin-top: 26px; }
 footer span { padding: 0 6px; }
 .alert { font-size: 14px; background: #fff0e5; color: #843c11; padding: 12px; border-radius: 8px; }
-.loading { display: grid; justify-items: center; gap: 12px; margin: 30vh auto; }
+.authSpinner { display: inline-block; vertical-align: middle; width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+.pendingCards { display: grid; gap: 16px; margin-top: 20px; grid-template-columns: repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+.pendingCards i { height: 130px; border-radius: 14px; background: #e1ebe6; }
+@media (prefers-reduced-motion: no-preference) {
+  .authSpinner { animation: authSpin .8s linear infinite; }
+  .pendingCards i { animation: cardPulse 1s ease-in-out infinite alternate; }
+}
+@keyframes authSpin { to { transform: rotate(360deg); } }
+@keyframes cardPulse { to { opacity: .48; } }
 .workspace { min-height: 100dvh; display: grid; grid-template-columns: 255px minmax(0,1fr); overflow-wrap: anywhere; }
 .rail { display: flex; flex-direction: column; padding: 32px 18px; gap: 38px; }
 .rail nav { display: grid; gap: 5px; }

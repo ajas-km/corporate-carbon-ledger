@@ -134,7 +134,7 @@ export default function Overview({ reports, hotspotsOnly, period, selectPeriod, 
     </div>
     {current?.error ? <div className="alert" role="alert">{current.error}
       <button onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry</button></div> :
-      !data ? <p role="status">Loading overview…</p> : <>
+      !data ? <div className="pendingCards" role="status" aria-label="Loading overview"><i/><i/><i/></div> : <>
         {!hotspotsOnly && <RetirementWarning periods={data.excessPeriods}/>}
         {data.hasLedgerData ? <>
           {!hotspotsOnly && <Metrics data={data} open={open} canReview={canReview}/>}
