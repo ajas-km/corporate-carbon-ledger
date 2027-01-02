@@ -23,9 +23,11 @@ type Props = {
   signOut: () => Promise<void>;
   notice: string;
   signedOut: boolean;
+  checking: boolean;
+  connection: React.ReactNode;
 };
 
-export default function AuthForm({ mode, identity, signOut, notice, signedOut }: Props) {
+export default function AuthForm({ mode, identity, signOut, notice, signedOut, checking, connection }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const joining = mode === 'register';
@@ -36,7 +38,7 @@ export default function AuthForm({ mode, identity, signOut, notice, signedOut }:
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || checking) return;
     const body = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     if (changing && body.newPassword !== body.confirm) return setError('The new passwords do not match.');
     delete body.confirm;
@@ -89,7 +91,11 @@ export default function AuthForm({ mode, identity, signOut, notice, signedOut }:
           </>}
           {(joining || changing) && <small>Use at least 8 characters, including an uppercase letter and a number.</small>}
           {(error || notice) && <div className="alert" role="alert">{error || notice}</div>}
-          <button className="primary" disabled={busy}>{busy ? 'Please wait…' : action}<span aria-hidden="true">→</span></button>
+          {connection}
+          <button className="primary" disabled={busy || checking} aria-busy={busy || checking}>
+            {busy ? (mode === 'login' ? 'Signing in…' : 'Please wait…') : action}
+            {busy || checking ? <span className="authSpinner" aria-hidden="true"/> : <span aria-hidden="true">→</span>}
+          </button>
         </form>
         <div className="switch">{changing
           ? <>{!forced && <Link href="/dashboard">Back to workspace</Link>} <button disabled={busy} onClick={signOut}>Sign out</button></>

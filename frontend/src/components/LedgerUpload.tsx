@@ -108,7 +108,7 @@ function UploadSettings({ initialSample, baseCurrency, excludeTaxByDefault, open
 
   return <section className="panel upload">
     <h2>Prepare ledger upload</h2>
-    <p>Use illustrative data only. Uploading saves the batch and its transactions in this workspace.</p>
+    <p>Use illustrative data only. Choose the sample ledger or a CSV or JSON file. Review the settings before uploading. Uploading saves the batch and its transactions in this workspace.</p>
     <fieldset disabled={saving} onChange={() => setFailure(undefined)}>
     <label>Source<select value={sample ? 'sample' : 'file'} onChange={e => {
       choose();
